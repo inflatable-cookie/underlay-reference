@@ -12,10 +12,10 @@ import {
   import { adminCommands,
   type Category,
   type SuggestionRequestOptions } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { resolveRedirectTo } from "@inflatable-cookie/underlay/client/route-protection";
-  import { extractApiError } from "$lib/utils/api-errors";
-  import ProjectForm from "$lib/forms/ProjectForm.svelte";
+  import { extractApiError } from "#lib/utils/api-errors.js";
+  import ProjectForm from "#lib/forms/ProjectForm.svelte";
   
   // Navigation context
   const defaultBackHref = "/projects";

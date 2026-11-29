@@ -17,7 +17,7 @@ import { render, screen, fireEvent } from "@testing-library/svelte";
 // ============================================================================
 
 // For real components, import from your lib:
-// import Badge from "$lib/components/Badge.svelte";
+// import Badge from "#lib/components/Badge.svelte";
 
 // Example: Test component behavior patterns without real Svelte components
 describe("Component testing patterns", () => {

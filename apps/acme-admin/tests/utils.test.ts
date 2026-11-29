@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { extractApiError } from "$lib/utils/api-errors";
+import { extractApiError } from "#lib/utils/api-errors.js";
 
 describe("extractApiError", () => {
 	it("returns a message for null/undefined errors", () => {

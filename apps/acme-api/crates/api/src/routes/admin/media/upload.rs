@@ -121,6 +121,7 @@ pub(crate) async fn delete_version_blobs(
     }
 
     let mut first_err = None;
+    // conformance: allow row-enrichment-loop: delete each object and retain the first error while attempting all keys
     for key in keys {
         if let Err(e) = blob.delete_object_key(&key).await {
             tracing::error!("Failed to delete blob {}: {}", key, e);

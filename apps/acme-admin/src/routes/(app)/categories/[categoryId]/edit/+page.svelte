@@ -17,10 +17,10 @@ import {
   import type { PageData } from "./$types";
   import type { Category } from "@api-client";
   import { adminCommands } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { extractApiError,
-  isPreconditionFailed } from "$lib/utils/api-errors";
-  import CategoryForm from "$lib/forms/CategoryForm.svelte";
+  isPreconditionFailed } from "#lib/utils/api-errors.js";
+  import CategoryForm from "#lib/forms/CategoryForm.svelte";
   import { goto } from "$app/navigation";
 
   interface Props {

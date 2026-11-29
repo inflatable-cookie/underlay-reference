@@ -11,10 +11,10 @@ import {
   goto } from "$app/navigation";
   import { adminCommands,
   type Category } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { resolveRedirectTo } from "@inflatable-cookie/underlay/client/route-protection";
-  import { extractApiError } from "$lib/utils/api-errors";
-  import CategoryForm from "$lib/forms/CategoryForm.svelte";
+  import { extractApiError } from "#lib/utils/api-errors.js";
+  import CategoryForm from "#lib/forms/CategoryForm.svelte";
     
   // Navigation context
   const defaultBackHref = "/categories";

@@ -2,7 +2,7 @@
   "name": "underlay-reference",
   "private": true,
   "version": "0.0.1",
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/acme-admin",
     "apps/acme-front",
@@ -10,6 +10,9 @@
     "packages/acme-ui"
   ],
   "devDependencies": {
-    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#v0.11.0"
+    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#v0.12.0",
+    "@inflatable-cookie/nightfire": ">=0.7.0 <0.8",
+    "@inflatable-cookie/poodle-core": "0.5.1",
+    "@inflatable-cookie/poodle-svelte": "0.5.1"
   }
 }

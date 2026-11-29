@@ -23,7 +23,7 @@
   import CheckSquare from "lucide-svelte/icons/check-square";
   import Trash2 from "lucide-svelte/icons/trash-2";
 
-  import { auth, authLoading, currentUser } from "$lib/stores/auth";
+  import { auth, authLoading, currentUser } from "#lib/stores/auth.js";
   import * as userCommands from "@api-client/commands/user-commands.js";
   import type { UserProject, UserTask } from "@api-client/commands/user-commands.js";
   import type { PageData } from "./$types";

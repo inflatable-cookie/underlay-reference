@@ -16,9 +16,9 @@
     TaskPriority,
     TaskStatus
   } from "@api-client";
-  import { auth } from "$lib/stores/auth";
-  import { isPreconditionFailed } from "$lib/utils/api-errors";
-  import TaskForm from "$lib/forms/TaskForm.svelte";
+  import { auth } from "#lib/stores/auth.js";
+  import { isPreconditionFailed } from "#lib/utils/api-errors.js";
+  import TaskForm from "#lib/forms/TaskForm.svelte";
 
   interface Props {
     data: PageData;

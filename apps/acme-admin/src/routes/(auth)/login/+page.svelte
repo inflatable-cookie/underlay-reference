@@ -3,12 +3,12 @@ import {
   LoginPage
 } from "@inflatable-cookie/underlay/patterns";
 import {
-  browser } from "$app/environment";
+  browser } from "$app/env";
   import { goto } from "$app/navigation";
   import { onMount } from "svelte";
   import { auth,
   authLoading,
-  currentUser } from "$lib/stores/auth";
+  currentUser } from "#lib/stores/auth.js";
   import { authCommands } from "@api-client";
     import { toPublicKeyRequestOptions, assertionToJson } from "@inflatable-cookie/underlay/utils/webauthn";
 

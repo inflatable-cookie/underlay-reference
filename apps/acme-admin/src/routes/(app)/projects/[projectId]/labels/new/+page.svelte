@@ -7,9 +7,9 @@
   import { useAuthenticatedData } from "@inflatable-cookie/underlay/runtime/auth";
   import { consumeNavigationContext } from "@inflatable-cookie/underlay/runtime/navigation";
   import { adminCommands, type Project } from "@api-client";
-  import { auth } from "$lib/stores/auth";
-  import { extractApiError } from "$lib/utils/api-errors";
-  import LabelForm from "$lib/forms/LabelForm.svelte";
+  import { auth } from "#lib/stores/auth.js";
+  import { extractApiError } from "#lib/utils/api-errors.js";
+  import LabelForm from "#lib/forms/LabelForm.svelte";
 
   let { data }: { data: PageData } = $props();
 

@@ -193,6 +193,7 @@ impl AcmeLocalAuthService {
             };
 
         let alert_types = evaluate_alerts(counts, &config);
+        // conformance: allow row-enrichment-loop: each alert has an independent cooldown and failure must not suppress other alerts
         for alert_type in alert_types {
             let already_emitted = match has_recent_alert_in_table(
                 &self.pool,

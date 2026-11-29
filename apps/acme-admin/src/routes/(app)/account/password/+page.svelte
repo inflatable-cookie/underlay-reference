@@ -18,7 +18,7 @@ import {
   TextInput as PoodleTextInput
 } from "@inflatable-cookie/poodle-svelte";
 import { authCommands } from "@api-client";
-import { auth } from "$lib/stores/auth";
+import { auth } from "#lib/stores/auth.js";
 
   // Page data - fetched when auth is ready
   const pageData = useAuthenticatedData(

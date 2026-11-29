@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
   import { adminCommands, type JobSummary, type ScheduledTaskDetail } from "@api-client";
   import {
     SystemScheduledTaskDetailPage,
@@ -7,7 +7,7 @@
     type SystemScheduledTaskDetailItem
   } from "@inflatable-cookie/underlay/templates";
 
-  const taskId = $derived.by(() => $page.params.id ?? "");
+  const taskId = $derived.by(() => page.params.id ?? "");
 
   function normalizeTask(task: ScheduledTaskDetail): SystemScheduledTaskDetailItem {
     return {

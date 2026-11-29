@@ -4,8 +4,8 @@
   import { useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
   import { EntityListPage, toPagedListResult } from "@inflatable-cookie/underlay/templates";
   import { adminCommands, type CategoryWithCounts } from "@api-client";
-  import { CategoryListCard } from "$lib/cards";
-  import { auth } from "$lib/stores/auth";
+  import { CategoryListCard } from "#lib/cards/index.js";
+  import { auth } from "#lib/stores/auth.js";
 
   interface Props {
     title?: string;

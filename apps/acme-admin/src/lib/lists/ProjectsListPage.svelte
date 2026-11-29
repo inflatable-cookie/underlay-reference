@@ -3,9 +3,9 @@
   import { EntityListPage, toPagedListResult } from "@inflatable-cookie/underlay/templates";
   import { gotoWithContext } from "@inflatable-cookie/underlay/client/navigation";
   import type { QueryParams } from "@inflatable-cookie/underlay/client/query";
-  import { ProjectListCard } from "$lib/cards";
+  import { ProjectListCard } from "#lib/cards/index.js";
   import { adminCommands, type ProjectWithCounts } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
 
   interface Props {

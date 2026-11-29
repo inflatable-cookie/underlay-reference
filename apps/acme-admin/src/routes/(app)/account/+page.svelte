@@ -25,7 +25,7 @@ import {
   type UserProfile,
   type UserProfileUpdate } from "@api-client";
   import { auth,
-  currentUser } from "$lib/stores/auth";
+  currentUser } from "#lib/stores/auth.js";
       import { Settings } from "lucide-svelte";
 
   // Fetch user profile when auth is ready

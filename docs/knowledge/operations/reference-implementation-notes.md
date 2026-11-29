@@ -39,12 +39,9 @@ records.
 
 ## Scratch
 
-Agent and proof scratch lives under
-`/Volumes/Builds/scratch/underlay/<unique-run>` on the mounted Builds volume.
-Home-directory and drive-root scratch are not allowed, and the retired `~/ur.*`
-fixtures stay retired; do not recreate them. A missing mount refuses the
-placement instead of falling back to a home or system temp path. Colima host
-mounts are for an explicitly authorized future run only.
+Use a unique scratch directory under `AGENTS_SCRATCH_DIR` from
+`.agents.local.env` when set; otherwise use system temp via `mktemp -d`.
+Delete only scratch your own checks created, and leave unknown state alone.
 
 ## acme-api details
 

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
   import { adminCommands, type JobDetail } from "@api-client";
   import {
     SystemJobDetailPage,
     type SystemJobDetailItem
   } from "@inflatable-cookie/underlay/templates";
-  import { getJobStatusTone } from "$lib/utils/accents";
+  import { getJobStatusTone } from "#lib/utils/accents.js";
 
-  const jobId = $derived.by(() => $page.params.id ?? "");
+  const jobId = $derived.by(() => page.params.id ?? "");
 
   function normalizeJob(job: JobDetail): SystemJobDetailItem {
     return {

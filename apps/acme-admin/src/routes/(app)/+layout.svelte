@@ -10,15 +10,15 @@ import {
   setContext,
   onMount } from "svelte";
 	import { goto } from "$app/navigation";
-	import { page } from "$app/stores";
+	import { page } from "$app/state";
 	import { ToastHost } from "@inflatable-cookie/poodle-svelte";
 	import { Drawer } from "@inflatable-cookie/poodle-svelte";
 	import Menu from "lucide-svelte/icons/menu";
 	import X from "lucide-svelte/icons/x";
 	import PanelRight from "lucide-svelte/icons/panel-right";
-		import { auth, authLoading, currentUser } from "$lib/stores/auth";
-	import AdminNavList from "$lib/ui/AdminNavList.svelte";
-	import AdminUserMenu from "$lib/ui/AdminUserMenu.svelte";
+		import { auth, authLoading, currentUser } from "#lib/stores/auth.js";
+	import AdminNavList from "#lib/ui/AdminNavList.svelte";
+	import AdminUserMenu from "#lib/ui/AdminUserMenu.svelte";
 	import { ErrorBoundary as AdminErrorBoundary } from "@inflatable-cookie/poodle-svelte";
 
 	// Configure global auth handlers for useAuthenticatedData
@@ -56,7 +56,7 @@ import {
 	};
 
 	const currentSection = $derived.by(() => {
-		const path = $page.url.pathname;
+		const path = page.url.pathname;
 		if (path.startsWith("/categories") || path.startsWith("/projects")) return "acme";
 		if (path.startsWith("/media")) return "media";
 		if (path.startsWith("/system")) return "system";
@@ -131,7 +131,7 @@ import {
 			<nav class="admin-mobile-overlay__nav" aria-label="Main">
 				<AdminNavList
 					currentSection={currentSection}
-					currentPath={$page.url.pathname}
+					currentPath={page.url.pathname}
 					onNavigate={closeMobileMenu}
 					variant="mobile"
 				/>
@@ -151,7 +151,7 @@ import {
 					<span class="admin-nav__title">Acme</span>
 					<span class="admin-nav__env">Admin</span>
 				</a>
-				<AdminNavList currentSection={currentSection} currentPath={$page.url.pathname} variant="desktop" />
+				<AdminNavList currentSection={currentSection} currentPath={page.url.pathname} variant="desktop" />
 				<AdminUserMenu currentUser={$currentUser} variant="desktop" />
 			</div>
 		</nav>

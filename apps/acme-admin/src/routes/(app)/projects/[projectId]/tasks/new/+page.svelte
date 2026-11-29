@@ -9,8 +9,8 @@
   import type { NightfireValue } from "@inflatable-cookie/nightfire/validation";
   import { prepareNightfireForSave } from "@inflatable-cookie/nightfire/validation";
   import { adminCommands, type Label, type Project, TaskPriority } from "@api-client";
-  import { auth } from "$lib/stores/auth";
-  import TaskForm from "$lib/forms/TaskForm.svelte";
+  import { auth } from "#lib/stores/auth.js";
+  import TaskForm from "#lib/forms/TaskForm.svelte";
 
   interface Props {
     data: PageData;

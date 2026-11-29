@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { goto } from "$app/navigation";
-	import { auth, currentUser } from "$lib/stores/auth";
+	import { auth, currentUser } from "#lib/stores/auth.js";
 	import * as healthCommands from "@api-client/commands/health-commands.js";
 	import { Button } from "@inflatable-cookie/poodle-svelte";
 

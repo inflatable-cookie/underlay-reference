@@ -25,6 +25,7 @@ Object.defineProperty(window, "matchMedia", {
 // Mock IntersectionObserver for lazy-loading components
 class MockIntersectionObserver implements IntersectionObserver {
 	readonly root: Element | null = null;
+	readonly scrollMargin = "0px";
 	readonly rootMargin: string = "";
 	readonly thresholds: ReadonlyArray<number> = [];
 

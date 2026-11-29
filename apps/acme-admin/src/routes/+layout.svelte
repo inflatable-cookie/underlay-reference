@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import favicon from '$lib/assets/favicon.svg';
-	import { resolveAdminPageTitle } from '$lib/utils/page-title';
+	import { page } from '$app/state';
+	import favicon from '#lib/assets/favicon.svg';
+	import { resolveAdminPageTitle } from '#lib/utils/page-title.js';
 	import { IconProvider } from "@inflatable-cookie/poodle-svelte";
-	import { icons } from "$lib/icons.generated";
+	import { icons } from "#lib/icons.generated.js";
 	import "@inflatable-cookie/poodle-core/tokens/styles.css";
 	import "@inflatable-cookie/poodle-core/tokens/theme-eclipse.css";
 	import "@inflatable-cookie/poodle-core/tokens/density-compact.css";
@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>{resolveAdminPageTitle($page.route.id, $page.url.pathname)}</title>
+	<title>{resolveAdminPageTitle(page.route.id, page.url.pathname)}</title>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 

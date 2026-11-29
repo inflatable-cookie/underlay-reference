@@ -21,7 +21,7 @@ import {
   TextInput
   } from "@inflatable-cookie/poodle-svelte";
     import { navigateOnCancel } from "@inflatable-cookie/underlay/client/navigation";
-  import { categorySelectionHistory } from "$lib/stores/selection-history";
+  import { categorySelectionHistory } from "#lib/stores/selection-history.js";
   import { untrack } from "svelte";
   import type { Category, CategoryWithCounts, SuggestionRequestOptions } from "@api-client";
   import ProjectCategorySelector from "./ProjectCategorySelector.svelte";

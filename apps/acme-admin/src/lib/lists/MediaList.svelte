@@ -4,7 +4,7 @@
   import type { QueryParams } from "@inflatable-cookie/underlay/client/query";
   import { MediaListPage, toPagedListResult } from "@inflatable-cookie/underlay/templates";
   import { mediaCommands } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
 
   interface Props {
     title?: string;

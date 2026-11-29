@@ -38,12 +38,12 @@ acme-auth = { path = "../auth" }
 acme-domain = { path = "../domain" }
 
 # Auth dependencies
-validator = { version = "0.20", features = ["derive"] }
-utoipa = { version = "5.5", features = ["chrono", "uuid"] }
-utoipa-swagger-ui = { version = "9", features = ["axum"] }
-webauthn-rs-proto = "0.5.4"
+validator = { version = "0.21", features = ["derive"] }
+utoipa = { version = "6", features = ["chrono", "uuid"] }
+utoipa-swagger-ui = { version = "10", features = ["axum"] }
+webauthn-rs-proto = "0.6.2"
 once_cell = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
 uuid = { workspace = true }
 
@@ -52,7 +52,7 @@ acme-test-utils = { path = "../test-utils" }
 # LocalAdapter (dev-only seam) for exercising the validated upload helpers.
 underlay-blob = { workspace = true, features = ["local"] }
 underlay-testing = { workspace = true, features = ["server"] }
-axum-test = "20"
+axum-test = "21"
 tower = "0.5"
 http-body-util = "0.1"
 sqlx = { workspace = true }

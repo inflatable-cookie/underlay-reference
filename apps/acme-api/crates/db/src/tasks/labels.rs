@@ -289,6 +289,7 @@ pub async fn set_task_labels(
         .await?;
 
     // Add new labels
+    // conformance: allow row-enrichment-loop: ordered inserts preserve the existing partial-failure behavior
     for label_id in label_ids {
         sqlx::query(
             r#"

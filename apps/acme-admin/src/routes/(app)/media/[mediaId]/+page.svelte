@@ -68,12 +68,12 @@ import {
   MediaVersionState
 } from "@api-client";
 import { gotoWithContext } from "@inflatable-cookie/underlay/client/navigation";
-import { auth, authLoading, currentUser } from "$lib/stores/auth";
-import { isPreconditionFailed } from "$lib/utils/api-errors";
-import MediaActionsMenu from "$lib/components/MediaActionsMenu.svelte";
-import { MAX_FILE_SIZE, replaceUpload } from "$lib/utils/upload-pipeline";
-import { publicApiConfig } from "$lib/config/public-api";
-import { browser } from "$app/environment";
+import { auth, authLoading, currentUser } from "#lib/stores/auth.js";
+import { isPreconditionFailed } from "#lib/utils/api-errors.js";
+import MediaActionsMenu from "#lib/components/MediaActionsMenu.svelte";
+import { MAX_FILE_SIZE, replaceUpload } from "#lib/utils/upload-pipeline.js";
+import { publicApiConfig } from "#lib/config/public-api.js";
+import { browser } from "$app/env";
 
   interface Props {
     data: PageData;

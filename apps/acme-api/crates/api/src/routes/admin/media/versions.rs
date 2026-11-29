@@ -19,6 +19,7 @@ pub async fn list_versions(
     {
         Ok((rows, total)) => {
             let mut items = Vec::with_capacity(rows.len());
+            // conformance: allow row-enrichment-loop: bounded page uses per-version snapshot reads and tolerates individual read failures
             for row in rows {
                 let renditions = media::list_media_renditions(pool, row.id)
                     .await

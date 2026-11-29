@@ -7,23 +7,26 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {
-    "@sveltejs/adapter-static": "^3.0.10",
-    "@sveltejs/kit": "^2.70.2",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.4.1",
     "@sveltejs/vite-plugin-svelte": "^7.2.0",
-    "@types/node": "^25.3.0",
-    "svelte": "^5.56.8",
+    "@types/node": "^26.6.11",
+    "svelte": "^5.59.2",
     "svelte-check": "^4.7.4",
-    "typescript": "^5.9.3",
+    "typescript": "6.0.3",
     "vite": "^8.2.0",
-    "vitest": "^4.1.10"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@acme/ui": "workspace:*",
-    "@inflatable-cookie/nightfire": ">=0.6.0 <0.7",
-    "@inflatable-cookie/poodle-core": "0.4.11",
-    "@inflatable-cookie/poodle-svelte": "0.4.11",
-    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#v0.11.0",
+    "@inflatable-cookie/nightfire": ">=0.7.0 <0.8",
+    "@inflatable-cookie/poodle-core": "0.5.1",
+    "@inflatable-cookie/poodle-svelte": "0.5.1",
+    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#v0.12.0",
     "acme-client": "workspace:*",
     "lucide-svelte": "^1.0.1"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
   }
 }
