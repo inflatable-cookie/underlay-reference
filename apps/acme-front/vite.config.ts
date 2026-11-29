@@ -1,3 +1,4 @@
+import adapter from "@sveltejs/adapter-static";
 /// <reference types="node" />
 
 import { sveltekit } from "@sveltejs/kit/vite";
@@ -36,7 +37,7 @@ export default defineConfig({
         });
       },
     },
-    sveltekit() as PluginOption,
+    sveltekit({ adapter: adapter({ fallback: "200.html", strict: true }), alias: { "@app": "src", "@api-client": "../../packages/acme-client/src" }, prerender: { handleUnseenRoutes: "ignore" } }) as PluginOption,
   ],
   build: {
     chunkSizeWarningLimit: 1200,

@@ -42,7 +42,7 @@ async function loadStore(overrides: Partial<Record<string, unknown>> = {}) {
 	vi.doMock("$app/navigation", () => ({
 		goto: gotoMock
 	}));
-	vi.doMock("$app/environment", () => ({
+	vi.doMock("$app/env", () => ({
 		browser: true
 	}));
 	vi.doMock("@api-client", () => ({

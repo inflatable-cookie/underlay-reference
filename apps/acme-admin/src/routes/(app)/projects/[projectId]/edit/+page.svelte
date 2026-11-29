@@ -21,10 +21,10 @@ import {
   Category,
   SuggestionRequestOptions } from "@api-client";
   import { adminCommands } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { extractApiError,
-  isPreconditionFailed } from "$lib/utils/api-errors";
-  import ProjectForm from "$lib/forms/ProjectForm.svelte";
+  isPreconditionFailed } from "#lib/utils/api-errors.js";
+  import ProjectForm from "#lib/forms/ProjectForm.svelte";
   import { goto } from "$app/navigation";
     import { PageLoading } from "@inflatable-cookie/poodle-svelte";
 

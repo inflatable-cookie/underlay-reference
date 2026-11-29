@@ -5,7 +5,7 @@
   import type { NavigationContext } from "@inflatable-cookie/underlay/runtime/navigation";
   import { EntityListPage, toPagedListResult, type FilterConfig } from "@inflatable-cookie/underlay/templates";
   import { adminCommands, type Label } from "@api-client";
-  import { LabelListCard } from "$lib/cards";
+  import { LabelListCard } from "#lib/cards/index.js";
 
   interface Props {
     projectId: string;

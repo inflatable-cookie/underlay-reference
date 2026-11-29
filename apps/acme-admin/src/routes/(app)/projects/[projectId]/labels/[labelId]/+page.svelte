@@ -6,7 +6,7 @@
   } from "@inflatable-cookie/underlay/templates";
   import { Code, TimeAgo } from "@inflatable-cookie/poodle-svelte";
   import { adminCommands, type Label } from "@api-client";
-  import LabelActionsMenu from "$lib/menus/LabelActionsMenu.svelte";
+  import LabelActionsMenu from "#lib/menus/LabelActionsMenu.svelte";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();

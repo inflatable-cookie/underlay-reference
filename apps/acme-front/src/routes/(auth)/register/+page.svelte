@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { Button, Callout, Field, TextInput } from "@inflatable-cookie/poodle-svelte";
 
   let displayName = $state("");

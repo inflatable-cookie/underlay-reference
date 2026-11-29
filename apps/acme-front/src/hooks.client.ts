@@ -1,5 +1,5 @@
 import { configureAcmeClient } from "@api-client/utils/client-factory.js";
-import { resolvePublicApiConfig } from "$lib/config/public-api";
+import { resolvePublicApiConfig } from "#lib/config/public-api.js";
 
 const apiConfig = resolvePublicApiConfig();
 

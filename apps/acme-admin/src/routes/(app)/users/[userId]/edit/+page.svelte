@@ -20,10 +20,10 @@ import {
   type UserDetail,
   type UserRole,
   type UserStatus } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { extractApiError,
-  isPreconditionFailed } from "$lib/utils/api-errors";
-  import UserForm from "$lib/forms/UserForm.svelte";
+  isPreconditionFailed } from "#lib/utils/api-errors.js";
+  import UserForm from "#lib/forms/UserForm.svelte";
 
   interface Props {
     data: PageData;

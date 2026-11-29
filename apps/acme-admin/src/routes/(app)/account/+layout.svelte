@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
   import { goto } from "$app/navigation";
   import { PageHeader } from "@inflatable-cookie/poodle-svelte";
   import { Tabs, type TabItem } from "@inflatable-cookie/poodle-svelte";
@@ -22,7 +22,7 @@
   };
 
   // Get current tab from pathname
-  const currentTab = $derived(routeToTab[$page.url.pathname] ?? "overview");
+  const currentTab = $derived(routeToTab[page.url.pathname] ?? "overview");
   const tabItems = $derived<TabItem[]>([
     { value: "overview", label: "Overview" },
     { value: "password", label: "Password" },
@@ -36,16 +36,16 @@
 
   // Sync local state with URL changes (back/forward navigation)
   $effect(() => {
-    if ($page.url.pathname !== lastSyncedPath) {
+    if (page.url.pathname !== lastSyncedPath) {
       activeTab = currentTab;
-      lastSyncedPath = $page.url.pathname;
+      lastSyncedPath = page.url.pathname;
     }
   });
 
   // Navigate when user clicks a different tab
   $effect(() => {
     const route = tabToRoute[activeTab];
-    if (route && route !== $page.url.pathname) {
+    if (route && route !== page.url.pathname) {
       lastSyncedPath = route;
       goto(route);
     }

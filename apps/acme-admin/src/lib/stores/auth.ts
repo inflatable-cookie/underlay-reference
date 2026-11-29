@@ -9,7 +9,7 @@
  * - Redirect on auth failure
  *
  * Usage:
- *   import { auth } from '$lib/stores/auth';
+ *   import { auth } from '#lib/stores/auth.js';
  *
  *   // In components
  *   {#if $auth.loading}
@@ -29,7 +29,7 @@
 
 import { writable, derived, get } from 'svelte/store';
 import { goto } from '$app/navigation';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import {
   createAuthManager,
   type LoginUser,

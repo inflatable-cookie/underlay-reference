@@ -8,10 +8,10 @@
   import { copyToClipboard, useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
   import { gotoWithContext } from "@inflatable-cookie/underlay/client/navigation";
   import { goto } from "$app/navigation";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import type { PageData } from "./$types";
   import { adminCommands, type Category } from "@api-client";
-  import ProjectsListPage from "$lib/lists/ProjectsListPage.svelte";
+  import ProjectsListPage from "#lib/lists/ProjectsListPage.svelte";
   import { Code, Pill, TimeAgo } from "@inflatable-cookie/poodle-svelte";
 
   interface Props {

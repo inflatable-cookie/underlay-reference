@@ -24,7 +24,7 @@
   import Plus from "lucide-svelte/icons/plus";
   import FolderOpen from "lucide-svelte/icons/folder-open";
 
-  import { auth, authLoading, currentUser } from "$lib/stores/auth";
+  import { auth, authLoading, currentUser } from "#lib/stores/auth.js";
   import * as userCommands from "@api-client/commands/user-commands.js";
   import type { UserProject } from "@api-client/commands/user-commands.js";
 

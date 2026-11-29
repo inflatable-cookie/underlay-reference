@@ -5,7 +5,7 @@
   import type { MediaActionsMenuItem, TemplateSurface } from "@inflatable-cookie/underlay/templates";
   import type { NavigationContext } from "@inflatable-cookie/underlay/runtime/navigation";
   import { mediaCommands, type MediaDetail, type MediaSummary } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
 
   type MediaItem = MediaSummary | MediaDetail;
 

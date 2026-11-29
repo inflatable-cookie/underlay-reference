@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createPageListQueryState } from "@inflatable-cookie/underlay/patterns";
-  import { MediaList } from "$lib/lists";
+  import { MediaList } from "#lib/lists/index.js";
 
   const listQuery = createPageListQueryState({ mode: "url" });
 </script>

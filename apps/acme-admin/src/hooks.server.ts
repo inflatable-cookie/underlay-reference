@@ -5,19 +5,19 @@ import {
   generateNonce,
 } from "@inflatable-cookie/underlay/server";
 import { UnderlayHttpError } from "@inflatable-cookie/underlay/client/errors";
-import { dev } from "$app/environment";
-import type { Handle, HandleServerError } from "@sveltejs/kit";
-import { env as privateEnv } from "$env/dynamic/private";
+import { dev } from "$app/env";
+import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
+import { CSP_REPORT_ONLY } from "$app/env/private";
 
 import { configureAcmeClient } from "@api-client";
-import { resolvePublicApiConfig } from "$lib/config/public-api";
+import { resolvePublicApiConfig } from "#lib/config/public-api.js";
 
 const config = resolvePublicApiConfig();
 
 configureAcmeClient(config);
 
-const cspReportOnly = privateEnv.CSP_REPORT_ONLY
-  ? privateEnv.CSP_REPORT_ONLY === "true"
+const cspReportOnly = CSP_REPORT_ONLY
+  ? CSP_REPORT_ONLY === "true"
   : dev;
 
 const cspConfig = createCspConfig({

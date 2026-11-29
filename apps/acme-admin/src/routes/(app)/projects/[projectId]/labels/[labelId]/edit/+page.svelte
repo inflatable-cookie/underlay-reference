@@ -7,10 +7,10 @@
   import { useAuthenticatedData } from "@inflatable-cookie/underlay/runtime/auth";
   import { computeBackInfo, consumeNavigationContext } from "@inflatable-cookie/underlay/runtime/navigation";
   import { adminCommands, type Label, type Project } from "@api-client";
-  import { auth } from "$lib/stores/auth";
-  import { extractApiError, isPreconditionFailed } from "$lib/utils/api-errors";
-  import LabelForm from "$lib/forms/LabelForm.svelte";
-  import LabelActionsMenu from "$lib/menus/LabelActionsMenu.svelte";
+  import { auth } from "#lib/stores/auth.js";
+  import { extractApiError, isPreconditionFailed } from "#lib/utils/api-errors.js";
+  import LabelForm from "#lib/forms/LabelForm.svelte";
+  import LabelActionsMenu from "#lib/menus/LabelActionsMenu.svelte";
 
   let { data }: { data: PageData } = $props();
 

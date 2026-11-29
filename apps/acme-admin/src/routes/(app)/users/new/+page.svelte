@@ -13,10 +13,10 @@ import {
   type UserStatus,
   UserRole as UserRoleConst,
   UserStatus as UserStatusConst } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { resolveRedirectTo } from "@inflatable-cookie/underlay/client/route-protection";
-  import { extractApiError } from "$lib/utils/api-errors";
-  import UserForm from "$lib/forms/UserForm.svelte";
+  import { extractApiError } from "#lib/utils/api-errors.js";
+  import UserForm from "#lib/forms/UserForm.svelte";
   
   const defaultBackHref = "/users";
   const { backInfo, returnTo } = consumeNavigationContext("Back to users", defaultBackHref);

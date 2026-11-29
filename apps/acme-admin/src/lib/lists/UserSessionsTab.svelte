@@ -1,7 +1,7 @@
 <script lang="ts">
   import { UserSessionsList } from "@inflatable-cookie/underlay/templates";
   import { adminCommands } from "@api-client";
-  import { getSessionStatusTone } from "$lib/utils/accents";
+  import { getSessionStatusTone } from "#lib/utils/accents.js";
 
   interface Props {
     userId: string;

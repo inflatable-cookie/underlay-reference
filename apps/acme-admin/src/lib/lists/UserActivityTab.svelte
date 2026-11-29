@@ -1,7 +1,7 @@
 <script lang="ts">
   import { UserActivityList } from "@inflatable-cookie/underlay/templates";
   import { adminCommands } from "@api-client";
-  import { getActivityTone } from "$lib/utils/accents";
+  import { getActivityTone } from "#lib/utils/accents.js";
 
   interface Props {
     userId: string;

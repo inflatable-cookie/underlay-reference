@@ -1,3 +1,4 @@
+import adapter from "@sveltejs/adapter-static";
 /// <reference types="node" />
 
 import { sveltekit } from "@sveltejs/kit/vite";
@@ -11,7 +12,7 @@ const apiClientSrc = fileURLToPath(
 );
 
 export default defineConfig({
-  plugins: [devtoolsJson(), sveltekit() as PluginOption],
+  plugins: [devtoolsJson(), sveltekit({ adapter: adapter({ fallback: "index.html", strict: true }), alias: { "@app": "src", "@api-client": "../../packages/acme-client/src", "acme-client": "../../packages/acme-client/src" }, prerender: { handleUnseenRoutes: "ignore" } }) as PluginOption],
   build: {
     chunkSizeWarningLimit: 1200,
   },

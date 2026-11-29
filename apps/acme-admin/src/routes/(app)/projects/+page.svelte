@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createPageListQueryState } from "@inflatable-cookie/underlay/patterns";
-  import ProjectsListPage from "$lib/lists/ProjectsListPage.svelte";
+  import ProjectsListPage from "#lib/lists/ProjectsListPage.svelte";
 
   const listQuery = createPageListQueryState({ mode: "url" });
 </script>

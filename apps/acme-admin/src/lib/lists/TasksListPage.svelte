@@ -9,9 +9,9 @@
     Select
   } from "@inflatable-cookie/poodle-svelte";
   import { adminCommands, TaskStatus, type TaskWithLabels } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
-  import { TaskListCard } from "$lib/cards";
+  import { TaskListCard } from "#lib/cards/index.js";
 
   interface Props {
     projectId: string;

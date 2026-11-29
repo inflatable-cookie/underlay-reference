@@ -8,7 +8,7 @@
 	import Image from "lucide-svelte/icons/image";
 	import Settings from "lucide-svelte/icons/settings";
 	import Box from "lucide-svelte/icons/box";
-	import { auth } from "$lib/stores/auth";
+	import { auth } from "#lib/stores/auth.js";
 
 	let stats = $state<DashboardStats | null>(null);
 	let statsError = $state<string | null>(null);

@@ -3,7 +3,7 @@
   import { gotoWithContext } from "@inflatable-cookie/underlay/client/navigation";
   import { EntityActionsMenu } from "@inflatable-cookie/underlay/templates";
   import { adminCommands, type Label } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
 
   interface Props {
     label: Label;

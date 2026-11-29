@@ -14,7 +14,7 @@ import {
   import { tick } from "svelte";
   import { PageLoading } from "@inflatable-cookie/poodle-svelte";
   import { authCommands } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
     import { toPublicKeyCreationOptions, credentialCreationToJson } from "@inflatable-cookie/underlay/utils/webauthn";
 
   // Passkey type

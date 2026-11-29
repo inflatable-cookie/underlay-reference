@@ -28,12 +28,12 @@
     type UserRole,
     UserRole as UserRoleConst
   } from "@api-client";
-  import { auth } from "$lib/stores/auth";
-  import { UserActivityTab, UserSessionsTab } from "$lib/lists";
+  import { auth } from "#lib/stores/auth.js";
+  import { UserActivityTab, UserSessionsTab } from "#lib/lists/index.js";
   import {
     getUserRoleTone,
     getUserStatusTone
-  } from "$lib/utils/accents";
+  } from "#lib/utils/accents.js";
 
   interface Props {
     data: { userId: string };

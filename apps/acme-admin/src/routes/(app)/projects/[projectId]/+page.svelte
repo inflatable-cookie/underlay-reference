@@ -9,8 +9,8 @@
   } from "@inflatable-cookie/underlay/templates";
   import { NightfireRenderer } from "@inflatable-cookie/nightfire/renderer";
   import { gotoWithContext } from "@inflatable-cookie/underlay/client/navigation";
-  import TasksListPage from "$lib/lists/TasksListPage.svelte";
-  import { LabelsList } from "$lib/lists";
+  import TasksListPage from "#lib/lists/TasksListPage.svelte";
+  import { LabelsList } from "#lib/lists/index.js";
   import {
     Code,
     Pill,
@@ -22,9 +22,9 @@
     adminCommands,
     type Project
   } from "@api-client";
-  import { auth } from "$lib/stores/auth";
+  import { auth } from "#lib/stores/auth.js";
   import { useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
-  import { getProjectStatusTone } from "$lib/utils/accents";
+  import { getProjectStatusTone } from "#lib/utils/accents.js";
 
   let { data }: { data: PageData } = $props();
   const toastStore = useToasts();

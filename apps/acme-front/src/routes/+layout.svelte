@@ -1,5 +1,5 @@
 <script lang="ts">
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '#lib/assets/favicon.svg';
 	import "@inflatable-cookie/poodle-core/tokens/styles.css";
 	import "@inflatable-cookie/poodle-core/tokens/theme-iceberg.css";
 	import "@inflatable-cookie/poodle-core/tokens/density-comfortable.css";

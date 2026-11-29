@@ -77,6 +77,7 @@ async fn run_project_report_batch(
     let mut projects_missing = 0;
     let mut errors = 0;
 
+    // conformance: allow row-enrichment-loop: each report is generated and logged independently before the batch retries failures
     for project_id in project_ids {
         match build_project_report(pool, *project_id).await {
             Ok(Some(report)) => {
