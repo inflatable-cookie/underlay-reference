@@ -106,14 +106,10 @@ Open papercuts are tracked in Nucleus.
 
 ## Scratch
 
-Agent and proof scratch belongs on the mounted Builds volume:
-`/Volumes/Builds/scratch/underlay/<unique-run>`. Never use the home directory
-or a drive root for scratch, and never recreate the retired `~/ur.*` fixtures.
-A missing mounted volume refuses the placement; do not silently fall back to a
-home or system temp path or invent a mount. Colima host mounts are allowed only
-when an explicitly authorized future run needs them. Delete only scratch your
-own finite checks created, and leave unknown state alone. Product-managed temp
-files are not agent scratch and keep their existing behavior.
+Use a unique scratch directory under `AGENTS_SCRATCH_DIR` from
+`.agents.local.env` when set; otherwise use system temp via `mktemp -d`.
+Delete only scratch your own finite checks created; leave unknown state alone.
+Product-managed temp files keep their existing behavior.
 
 ## Env And Secret Authority
 
