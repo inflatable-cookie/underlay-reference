@@ -50,14 +50,23 @@ js_root = true
 [tasks."qa:security"]
 run = "./node_modules/.bin/underlay-consumer-security ."
 run_in = "host"
+visibility = "public"
+group = "Validation"
+description = "Check the released Underlay consumer security contract."
 
 [tasks."qa:workspace-shape"]
 run = "./node_modules/.bin/underlay-workspace-shape ."
 run_in = "host"
+visibility = "public"
+group = "Validation"
+description = "Check the single-root-workspace package layout."
 
 [tasks."qa:env-authority"]
 run = "./node_modules/.bin/underlay-env-authority ."
 run_in = "host"
+visibility = "internal"
+group = "Validation"
+description = "Check environment and required-secret authority files."
 
 [tasks."qa:conformance"]
 run = [
@@ -65,6 +74,37 @@ run = [
   { task = "qa:workspace-shape" },
   { task = "qa:env-authority" },
 ]
+group = "Validation"
+description = "Run the released Underlay workspace and environment conformance checks."
+
+# Keep commands named in repo and bundle docs visible, while hiding
+# implementation-only helpers from the default task inventory.
+[tasks."dev:hybrid:down"]
+visibility = "public"
+
+[tasks."dev:hybrid:session"]
+visibility = "public"
+
+[tasks."dev:hybrid:release:up"]
+visibility = "public"
+
+[tasks."profile:api"]
+visibility = "public"
+
+[tasks."profile:jobs"]
+visibility = "public"
+
+[tasks."metrics:error-log"]
+visibility = "public"
+
+[tasks."smoke:error-logging"]
+visibility = "public"
+
+[tasks."validate:error-reporting"]
+visibility = "public"
+
+[tasks."workspace:js:prepare"]
+visibility = "public"
 
 # Repo-owned secret authority. The Effigy bundle declares the shared consumer
 # key set; these entries make this app's settled startup requirements
@@ -105,3 +145,5 @@ run = [
   { task = "acme-api/migration:apply" },
   { task = "acme-api/migration:apply:overlay" },
 ]
+group = "Operations"
+description = "Reset and rebuild the local database schema and dev overlay."
