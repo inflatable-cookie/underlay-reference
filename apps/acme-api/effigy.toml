@@ -28,7 +28,7 @@ description = "Build all API workspace crates."
 [tasks."test:db"]
 run = "cd {repo} && if [ \"$EFFIGY_PROFILE_DATABASE\" != \"acme\" ] || [ -z \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" ] || [ \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" = \"$EFFIGY_PROFILE_FRONT_DECLARED\" ]; then echo 'run DB tests through effigy dev:test disposable profile'; exit 2; fi && oxide test --workspace -- --include-ignored --test-threads=1"
 run_in = "host"
-visibility = "internal"
+visibility = "public"
 group = "Validation"
 description = "Run API database tests inside the disposable test profile."
 
