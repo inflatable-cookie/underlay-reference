@@ -13,40 +13,80 @@ run_in = "host"
 [test.suites.vitest]
 run = "bun run test"
 
-[tasks]
-dev = [
+[tasks.dev]
+run = [
   { task = "config:generate" },
   { task = "clean" },
   { task = "sync" },
-  "cd {repo} && bun x vite dev --host 0.0.0.0 --force"
+  "cd {repo} && bun x vite dev --host 0.0.0.0 --force",
 ]
-build = [
-  { task = "config:generate" },
-  "cd {repo} && bun x vite build"
-]
-preview = "cd {repo} && bun x vite preview"
+group = "Development"
+description = "Run the admin development server."
 
-clean = "cd {repo} && rm -rf .svelte-kit node_modules/.vite"
-sync = "cd {repo} && bun x svelte-kit sync"
-"config:generate" = "cd {repo} && bun scripts/generate-public-config.ts"
-prepare = [
+[tasks.build]
+run = [
   { task = "config:generate" },
-  "cd {repo} && bun x svelte-kit sync || echo ''"
+  "cd {repo} && bun x vite build",
 ]
+group = "Build"
+description = "Build the admin app for production."
 
-check = [
+[tasks.preview]
+run = "cd {repo} && bun x vite preview"
+group = "Development"
+description = "Preview the production admin build locally."
+
+[tasks.clean]
+run = "cd {repo} && rm -rf .svelte-kit node_modules/.vite"
+visibility = "internal"
+
+[tasks.sync]
+run = "cd {repo} && bun x svelte-kit sync"
+visibility = "internal"
+
+[tasks."config:generate"]
+run = "cd {repo} && bun scripts/generate-public-config.ts"
+visibility = "internal"
+
+[tasks.prepare]
+run = [
+  { task = "config:generate" },
+  "cd {repo} && bun x svelte-kit sync || echo ''",
+]
+visibility = "public"
+group = "Development"
+description = "Generate public runtime config and synchronize SvelteKit."
+
+[tasks.check]
+run = [
   { task = "config:generate" },
   { task = "sync" },
-  "cd {repo} && bun x svelte-check --tsconfig ./tsconfig.json"
+  "cd {repo} && bun x svelte-check --tsconfig ./tsconfig.json",
 ]
-"check:watch" = [
-  { task = "sync" },
-  "cd {repo} && bun x svelte-check --tsconfig ./tsconfig.json --watch"
-]
+group = "Validation"
+description = "Run Svelte type checks for the admin app."
 
-health = [{ task = "check" }]
-validate = [
+[tasks."check:watch"]
+run = [
+  { task = "sync" },
+  "cd {repo} && bun x svelte-check --tsconfig ./tsconfig.json --watch",
+]
+visibility = "internal"
+
+[tasks.health]
+run = [{ task = "check" }]
+group = "Validation"
+description = "Run the admin health check."
+
+[tasks.validate]
+run = [
   { task = "check" },
-  { task = "build" }
+  { task = "build" },
 ]
-qa = [{ task = "validate" }]
+group = "Validation"
+description = "Type-check and build the admin app."
+
+[tasks.qa]
+run = [{ task = "validate" }]
+group = "Validation"
+description = "Run the admin validation sequence."

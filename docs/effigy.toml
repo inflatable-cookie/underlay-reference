@@ -4,34 +4,47 @@ minimum_effigy_version = "0.7.0"
 [catalog]
 alias = "acme-docs"
 
-[tasks]
-health = [
-  { task = "check:rollout admin-freshness" },
-]
+[tasks.health]
+run = [{ task = "check:rollout admin-freshness" }]
+group = "Validation"
+description = "Run the stable documentation rollout checks."
 
-validate = [
+[tasks.validate]
+run = [
   { task = "check:rollout admin-freshness" },
   { task = "check:rollout auth-security-alerting" },
   { task = "check:rollout reorder-conflict" },
 ]
+group = "Validation"
+description = "Run all current documentation rollout checks."
 
-qa = [
+[tasks.qa]
+run = [
   { task = "validate" },
   { task = "qa:docs" },
 ]
+group = "Validation"
+description = "Run documentation rollout checks and docs QA."
 
-# `docs check` resolves explicit paths from the invoking task's cwd, which is
-# this catalog's directory (Effigy guide 085, v0.15 migration). Spell catalog
-# files cwd-relative and repository files `../`-relative.
-"qa:docs" = [
+[tasks."qa:docs"]
+run = [
   { task = "docs check links README.md knowledge/README.md" },
   { task = "docs check forbidden AGENTS.md README.md ../AGENTS.md ../package.json --forbid '--repo .'" },
   { task = "qa:northstar" },
 ]
+visibility = "public"
+group = "Validation"
+description = "Check documentation links, forbidden patterns, and Northstar structure."
 
-"qa:northstar" = [
+[tasks."qa:northstar"]
+run = [
   { task = "docs check contains ../AGENTS.md --require 'Effigy Agent Skill' --require 'effigy acme-docs/qa:docs' --require 'docs/README.md' --require 'docs/knowledge/README.md'" },
   { task = "docs check contains README.md --require 'knowledge/README.md'" },
 ]
+visibility = "public"
+group = "Validation"
+description = "Check required docs entry points and Northstar references."
 
-"check:rollout" = [{ rhai = "scripts/rollout-checks.rhai" }]
+[tasks."check:rollout"]
+run = [{ rhai = "scripts/rollout-checks.rhai" }]
+visibility = "internal"

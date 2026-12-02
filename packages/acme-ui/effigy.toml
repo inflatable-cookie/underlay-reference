@@ -10,8 +10,22 @@ js = "bun"
 [task_defaults]
 run_in = "host"
 
-[tasks]
-health = [{ task = "check" }]
-validate = [{ task = "check" }]
-qa = [{ task = "validate" }]
-check = "cd {repo} && bun x svelte-check --tsconfig ./tsconfig.json"
+[tasks.health]
+run = [{ task = "check" }]
+group = "Validation"
+description = "Run the shared UI package health check."
+
+[tasks.validate]
+run = [{ task = "check" }]
+group = "Validation"
+description = "Validate the shared UI package."
+
+[tasks.qa]
+run = [{ task = "validate" }]
+group = "Validation"
+description = "Run the shared UI validation sequence."
+
+[tasks.check]
+run = "cd {repo} && bun x svelte-check --tsconfig ./tsconfig.json"
+group = "Validation"
+description = "Run Svelte type checks for the shared UI package."

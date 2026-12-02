@@ -13,13 +13,30 @@ run_in = "host"
 [test.suites.vitest]
 run = "bun run test"
 
-[tasks]
-build = "cd {repo} && bun run tsc -p tsconfig.json"
-check = "cd {repo} && bun run check"
+[tasks.build]
+run = "cd {repo} && bun run tsc -p tsconfig.json"
+group = "Build"
+description = "Compile the TypeScript API client."
 
-qa = [{ task = "validate" }]
-health = [{ task = "check" }]
-validate = [
+[tasks.check]
+run = "cd {repo} && bun run check"
+group = "Validation"
+description = "Run TypeScript and package checks for the API client."
+
+[tasks.qa]
+run = [{ task = "validate" }]
+group = "Validation"
+description = "Run the API client validation sequence."
+
+[tasks.health]
+run = [{ task = "check" }]
+group = "Validation"
+description = "Run the API client health check."
+
+[tasks.validate]
+run = [
   { task = "check" },
-  { task = "build" }
+  { task = "build" },
 ]
+group = "Validation"
+description = "Check and compile the API client package."

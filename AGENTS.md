@@ -143,9 +143,8 @@ aliases, then start a fresh agent context. Do not add a repository-local copy;
 plain `effigy init` does not install or refresh the skill.
 
 The installed skill and `effigy` executable are separate. Check the executable
-with `command -v effigy`; when host-wide admission is needed, require
-`effigy admission status --json` to report `effigy.admission.status.v1`.
-Repository selectors and runtime guardrails remain in this file.
+with `command -v effigy`. Repository selectors and runtime guardrails remain in
+this file.
 
 <!-- oxide:begin -->
 <!-- oxide:workspaces: apps/acme-api -->
