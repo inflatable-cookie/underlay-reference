@@ -1,6 +1,6 @@
 use tracing::{error, info};
 
-use acme_db::{ensure_database_url, run_dev_seeds, run_migrations};
+use acme_db::{dev_database_url, run_dev_seeds, run_migrations, DbPool};
 
 enum Mode {
     Schema,
@@ -30,37 +30,31 @@ fn fail(err: impl std::fmt::Display, context: &str) -> ! {
 
 #[tokio::main]
 async fn main() {
-    ensure_database_url();
-    match parse_mode() {
-        Mode::Schema => apply_schema().await,
-        Mode::Overlay => apply_overlay().await,
-    }
-}
-
-async fn apply_schema() {
-    match underlay_devtools::migrate_from_env_with("DATABASE_URL", |pool| {
-        Box::pin(run_migrations(pool))
-    })
-    .await
-    {
-        Ok(_) => {
-            info!("dev database schema migrations complete");
-            println!("Dev database schema migrations complete.");
-        }
-        Err(err) => fail(err, "failed to run DB migrations"),
-    }
-}
-
-async fn apply_overlay() {
-    let database_url = match underlay_devtools::require_env("DATABASE_URL") {
+    let mode = parse_mode();
+    let database_url = match dev_database_url() {
         Ok(url) => url,
-        Err(err) => fail(err, "failed to read DATABASE_URL"),
+        Err(err) => fail(err, "failed to resolve the database URL"),
     };
     let pool = match underlay_devtools::connect(&database_url).await {
         Ok(pool) => pool,
-        Err(err) => fail(err, "failed to connect for dev overlay"),
+        Err(err) => fail(err, "failed to connect to the database"),
     };
-    if let Err(err) = run_dev_seeds(&pool).await {
+    match mode {
+        Mode::Schema => apply_schema(&pool).await,
+        Mode::Overlay => apply_overlay(&pool).await,
+    }
+}
+
+async fn apply_schema(pool: &DbPool) {
+    if let Err(err) = run_migrations(pool).await {
+        fail(err, "failed to run DB migrations");
+    }
+    info!("dev database schema migrations complete");
+    println!("Dev database schema migrations complete.");
+}
+
+async fn apply_overlay(pool: &DbPool) {
+    if let Err(err) = run_dev_seeds(pool).await {
         fail(err, "failed to run dev seeds");
     }
     info!("dev overlay complete");

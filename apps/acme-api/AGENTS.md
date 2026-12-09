@@ -13,8 +13,9 @@
 - Register routes in the family builder they belong to (`routes/runtime.rs`,
   `routes/shared/router.rs`, `routes/front/router.rs`, `routes/admin/router.rs`).
   Never register a route in `main.rs`.
-- Read env in bootstrap only. Handlers and services take typed config or
-  extractors. Every env key must appear in root `config/env-manifest.txt`.
+- Never read env directly. Bootstrap calls `acme_infra::load_config`; handlers
+  and services take typed config or extractors. Declare app env keys in
+  `AcmeSection::env_keys` and root `config/env.toml`.
 - Client IP used for auth, lockout, rate limiting, or audit comes from the
   peer-aware `RequestContext`. Never parse forwarding headers in a handler.
 - There is no `.env` file. Non-secret values live in the root `config/` stack.
@@ -51,10 +52,10 @@ Repo notes:
 Use `../../docs/` as the reference-app docs authority. Do not create package-local planning or report docs.
 
 - `../../docs/knowledge/operations/reference-implementation-notes.md`
-- <https://github.com/inflatable-cookie/underlay/blob/v0.12.0/docs/guides/040-rust-backend.md>
-- <https://github.com/inflatable-cookie/underlay/blob/v0.12.0/docs/guides/050-database.md>
-- <https://github.com/inflatable-cookie/underlay/blob/v0.12.0/docs/guides/055-background-jobs.md>
-- <https://github.com/inflatable-cookie/underlay/blob/v0.12.0/docs/guides/070-api-handlers.md>
+- <https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/guides/040-rust-backend.md>
+- <https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/guides/050-database.md>
+- <https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/guides/055-background-jobs.md>
+- <https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/guides/070-api-handlers.md>
 
 ## Internal Writing Style
 

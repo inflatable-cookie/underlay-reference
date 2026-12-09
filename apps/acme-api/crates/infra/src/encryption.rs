@@ -61,16 +61,6 @@ impl EncryptionService {
         Ok(Self { cipher })
     }
 
-    /// Create encryption service from environment variable.
-    ///
-    /// Reads `ENCRYPTION_KEY` from environment (base64 encoded).
-    /// Returns None if the key is not set.
-    pub fn from_env() -> Option<Self> {
-        std::env::var("ENCRYPTION_KEY")
-            .ok()
-            .and_then(|key| Self::from_base64_key(&key).ok())
-    }
-
     /// Encrypt plaintext and return base64-encoded ciphertext.
     ///
     /// Format: base64(nonce || ciphertext || tag)

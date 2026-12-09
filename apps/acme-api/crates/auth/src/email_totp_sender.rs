@@ -2,16 +2,16 @@
 
 use std::sync::Arc;
 
-use acme_infra::EmailConfig;
+use acme_infra::EmailBranding;
 use async_trait::async_trait;
 use underlay_auth_email_totp::{EmailTotpError, EmailTotpResult, EmailTotpSender};
-use underlay_email::{EmailAddress, EmailContext, EmailManager, EmailTemplateEngine};
+use underlay_email::{EmailAddress, EmailManager, EmailTemplateEngine};
 
 /// Acme implementation of email TOTP sender.
 pub struct AcmeEmailTotpSender {
     email_manager: Arc<EmailManager>,
     email_templates: Arc<EmailTemplateEngine>,
-    email_config: EmailConfig,
+    email_branding: EmailBranding,
 }
 
 impl AcmeEmailTotpSender {
@@ -19,12 +19,12 @@ impl AcmeEmailTotpSender {
     pub fn new(
         email_manager: Arc<EmailManager>,
         email_templates: Arc<EmailTemplateEngine>,
-        email_config: EmailConfig,
+        email_branding: EmailBranding,
     ) -> Self {
         Self {
             email_manager,
             email_templates,
-            email_config,
+            email_branding,
         }
     }
 }
@@ -39,11 +39,7 @@ impl EmailTotpSender for AcmeEmailTotpSender {
         expiry_minutes: i32,
     ) -> EmailTotpResult<()> {
         // Create email context
-        let mut context = EmailContext::with_app_info(
-            &self.email_config.app_name,
-            &self.email_config.app_url,
-            &self.email_config.support_email,
-        );
+        let mut context = self.email_branding.context();
         context.set("code", code);
         context.set("expiry_minutes", expiry_minutes);
         context.set("purpose", purpose);
@@ -56,12 +52,12 @@ impl EmailTotpSender for AcmeEmailTotpSender {
 
         // Build subject based on purpose
         let subject = match purpose {
-            "login" => format!("Your {} login code", self.email_config.app_name),
+            "login" => format!("Your {} login code", self.email_branding.app_name),
             "password_change" => {
-                format!("Your {} password change code", self.email_config.app_name)
+                format!("Your {} password change code", self.email_branding.app_name)
             }
-            "password_reset" => format!("Reset your {} password", self.email_config.app_name),
-            _ => format!("Your {} verification code", self.email_config.app_name),
+            "password_reset" => format!("Reset your {} password", self.email_branding.app_name),
+            _ => format!("Your {} verification code", self.email_branding.app_name),
         };
 
         // Build plain text body

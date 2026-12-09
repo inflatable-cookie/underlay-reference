@@ -195,9 +195,9 @@ async fn safe_methods_are_never_challenged() {
 
 #[tokio::test]
 async fn disabled_protection_lets_a_cookie_mutation_through() {
-    // Only reachable in local/effigy/test: `acme_infra::resolve_csrf_protection`
-    // rejects the disablement in every deployed environment, so this state
-    // cannot be constructed by a deployed runtime.
+    // Only reachable in local/effigy/test: config validation rejects
+    // `web.cookies.csrf_protection = false` in every deployed environment, so a
+    // deployed runtime cannot construct this state.
     assert_eq!(
         status(
             false,

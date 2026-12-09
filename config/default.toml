@@ -1,41 +1,28 @@
-[public_api]
-base_url = "https://api.acme.test"
+# Base config for every environment (Underlay's canonical schema).
+#
+# Environment-neutral: URLs, hosts, adapters and credentials belong in
+# config/<ENVIRONMENT>.toml or the environment. Deployed environments require
+# their own overlay.
+
+[app]
+name = "Acme"
+namespaces = ["acme_api"]
+profile_roles = ["api", "front", "admin"]
+
+# `api_version` is what the TypeScript client sends on every request. The API
+# rejects anything outside `supported_versions`.
+[app.urls]
 api_version = "2025-01-01"
-front_url = "https://acme.test"
-admin_url = "https://admin.acme.test"
-
-# Declared API-version vocabulary. `default_version` must stay in step with
-# `[public_api] api_version` above: that is the value the TypeScript client
-# sends on every request, and the server rejects anything outside
-# `supported_versions`. Runtime endpoints are exempt from the header entirely.
-[acme_api.api]
 supported_versions = ["2025-01-01"]
-default_version = "2025-01-01"
 
-[acme_api.database]
+[web.cookies]
+same_site = "strict"
 
-[acme_api.runtime]
-host = "127.0.0.1"
-port = 3000
-public_host = "localhost"
-
-[acme_api.cors]
-allowed_origins = []
-# Cookie name prefix, e.g. "acme_" for "acme_refresh_token". Empty means none.
-cookie_prefix = ""
-# SameSite=Strict for auth cookies. Lax only where a local cross-port dev flow
-# genuinely needs it.
-cookie_same_site_strict = true
-refresh_token_max_age_secs = 2592000
-
-[acme_api.email]
+[services.email]
 default_from = "noreply@acme.example.com"
-app_name = "Acme"
-app_url = "https://acme.example.com"
 support_email = "support@acme.example.com"
-templates_dir = "templates/emails"
 
-[acme_api.auth]
+[auth]
 jwt_access_token_lifetime_minutes = 15
 jwt_refresh_token_lifetime_days = 30
 jwt_issuer = "acme"
@@ -68,9 +55,10 @@ security_alert_distinct_users_threshold = 5
 security_alert_lockouts_threshold = 3
 email_code_expiry_secs = 600
 max_email_codes_per_hour = 5
-webauthn_rp_id = "localhost"
-webauthn_rp_origin = "http://localhost:4174"
-webauthn_rp_name = "Acme"
 argon2_memory_kb = 131072
 argon2_iterations = 4
 argon2_parallelism = 4
+
+# App-only settings. `redis` needs REDIS_URL.
+[acme_api.rate_limit]
+backend = "memory"

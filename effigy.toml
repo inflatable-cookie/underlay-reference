@@ -108,8 +108,8 @@ visibility = "public"
 
 # Repo-owned secret authority. The Effigy bundle declares the shared consumer
 # key set; these entries make this app's settled startup requirements
-# executable rather than only documented. They mirror
-# config/required-secrets.txt, which stays the human-readable authority.
+# executable rather than only documented. config/env.toml declares the same keys
+# and vault targets; `effigy qa:env-authority` checks they agree.
 #
 # Values live in the local Effigy vault, never in a committed file. The
 # bundle's generate hook fills the generatable dev keys on first

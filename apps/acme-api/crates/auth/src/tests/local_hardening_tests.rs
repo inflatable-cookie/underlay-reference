@@ -8,29 +8,10 @@ use super::*;
 
 const TEST_PASSWORD: &str = "Str0ng!Passw0rd!42";
 
-fn ensure_jwt_env() {
-    static INIT: std::sync::Once = std::sync::Once::new();
-    INIT.call_once(|| {
-        if std::env::var("AUTH_JWT_PRIVATE_KEY").is_err() {
-            let (_config, key_pair) =
-                underlay_auth_jwt::JwtConfig::generate().expect("generate JWT key pair");
-            std::env::set_var("AUTH_JWT_PRIVATE_KEY", key_pair.private_key_pkcs8_der_b64);
-            std::env::set_var("AUTH_JWT_PUBLIC_KEY", key_pair.public_key_raw_b64);
-        }
-    });
-}
-
 async fn test_service() -> (AcmeLocalAuthService, sqlx::PgPool) {
-    let url = std::env::var("DATABASE_URL")
-        .or_else(|_| std::env::var("TEST_DATABASE_URL"))
-        .expect("DATABASE_URL or TEST_DATABASE_URL must be set for database tests");
-
-    let pool = sqlx::PgPool::connect(&url)
-        .await
-        .expect("connect to test database");
-
-    ensure_jwt_env();
-    let service = AcmeLocalAuthService::from_env(pool.clone()).expect("build auth service");
+    let pool = acme_test_utils::setup_test_db().await.pool_clone();
+    let service = AcmeLocalAuthService::from_config(pool.clone(), acme_test_utils::test_config())
+        .expect("build auth service");
     (service, pool)
 }
 

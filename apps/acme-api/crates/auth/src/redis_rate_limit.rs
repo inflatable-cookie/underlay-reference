@@ -24,13 +24,6 @@ impl RedisRateLimitBackend {
         Ok(Self { client })
     }
 
-    /// Create a new Redis rate limiter backend from environment.
-    pub fn from_env() -> Result<Self> {
-        let redis_url =
-            std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://localhost:6379".to_string());
-        Self::new(&redis_url)
-    }
-
     /// Get the current timestamp in seconds since UNIX epoch.
     fn current_timestamp_secs() -> u64 {
         SystemTime::now()
@@ -137,21 +130,6 @@ pub enum RateLimitBackendType {
     InMemory,
     /// Redis backend (distributed, multi-instance).
     Redis,
-}
-
-impl std::str::FromStr for RateLimitBackendType {
-    type Err = String;
-
-    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
-        match s.to_lowercase().as_str() {
-            "memory" | "inmemory" | "in-memory" => Ok(Self::InMemory),
-            "redis" => Ok(Self::Redis),
-            _ => Err(format!(
-                "Invalid rate limit backend type: {}. Use 'memory' or 'redis'.",
-                s
-            )),
-        }
-    }
 }
 
 #[cfg(test)]

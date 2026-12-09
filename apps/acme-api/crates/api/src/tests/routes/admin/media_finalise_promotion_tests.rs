@@ -10,7 +10,9 @@ use acme_auth::{
     AcmeLocalAuthProvider, AcmeLocalAuthService, EmailTotpService, UserId, UserPrincipal, UserRole,
 };
 use acme_db::media::{self as db_media, MediaVersionRow};
-use acme_test_utils::{activate_ready_current_failing_after_version_ready, setup_test_db};
+use acme_test_utils::{
+    activate_ready_current_failing_after_version_ready, setup_test_db, test_config,
+};
 use async_trait::async_trait;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -26,20 +28,6 @@ use underlay_media::storage::version_object_key;
 const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01];
 const FORGED_SHA256: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const WRONG_TOKEN: &[u8] = b"other-token-not-the-first-one!!!!";
-
-fn ensure_test_env() {
-    static ONCE: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-    ONCE.get_or_init(|| {
-        let (jwt_cfg, _) =
-            underlay_auth_jwt::JwtConfig::generate().expect("should generate test JWT keys");
-        std::env::set_var("AUTH_JWT_PRIVATE_KEY", jwt_cfg.private_key_b64());
-        std::env::set_var("AUTH_JWT_PUBLIC_KEY", jwt_cfg.public_key_b64());
-        std::env::set_var("ENVIRONMENT", "test");
-        std::env::set_var("WEBAUTHN_RP_ID", "localhost");
-        std::env::set_var("WEBAUTHN_RP_ORIGIN", "http://localhost:3000");
-        std::env::set_var("WEBAUTHN_RP_NAME", "Acme Test");
-    });
-}
 
 fn admin_user() -> AdminUser {
     AdminUser(UserPrincipal {
@@ -339,27 +327,27 @@ impl ReadyCurrentStore for FailAfterVersionReadyStore<'_> {
 }
 
 async fn build_test_state(pool: sqlx::PgPool, blob: Arc<FakeAdapter>) -> AppState {
-    ensure_test_env();
-
     let local_auth = Arc::new(
-        AcmeLocalAuthService::from_env(pool.clone()).expect("should create local auth service"),
+        AcmeLocalAuthService::from_config(pool.clone(), test_config())
+            .expect("should create local auth service"),
     );
     let auth_provider: Arc<dyn AuthProvider> =
         Arc::new(AcmeLocalAuthProvider::new(local_auth.clone()));
 
-    let app_cfg = acme_infra::AppConfig::from_env().expect("should load app config");
+    let email = &test_config().shared.services.email;
     let email_manager = Arc::new(
-        acme_infra::create_email_manager(&app_cfg.email).expect("should create email manager"),
+        acme_infra::create_email_manager(email)
+            .await
+            .expect("should create email manager"),
     );
     let email_templates = Arc::new(
-        acme_infra::create_template_engine(&app_cfg.email)
-            .expect("should create email template engine"),
+        acme_infra::create_template_engine(email).expect("should create email template engine"),
     );
     let email_totp = Arc::new(EmailTotpService::new(
         pool.clone(),
         email_manager.clone(),
         email_templates.clone(),
-        app_cfg.email.clone(),
+        acme_infra::EmailBranding::from(email),
     ));
 
     AppState {
@@ -369,7 +357,7 @@ async fn build_test_state(pool: sqlx::PgPool, blob: Arc<FakeAdapter>) -> AppStat
         email_manager,
         email_templates,
         email_totp,
-        email_config: app_cfg.email,
+        email_branding: acme_infra::EmailBranding::from(email),
         blob_adapter: blob,
         job_repository: None,
         config: crate::config::AcmeConfig::default(),

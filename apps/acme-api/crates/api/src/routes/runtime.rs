@@ -56,29 +56,21 @@ pub async fn error_smoke() -> axum::response::Response {
 ///
 /// The version middleware consults this so a runtime endpoint under `/v1` is
 /// never asked for a business API version. Keep it in step with
-/// [`build_runtime_router`]: a runtime route missing from here would start
+/// [`build_runtime_router_for_environment`]: a runtime route missing from here would start
 /// demanding a version header.
 pub fn is_runtime_path(path: &str) -> bool {
     matches!(path, "/v1/health" | "/favicon.ico")
         || path == "/api/openapi.json"
         || path.starts_with("/api/docs")
-        // Debug-only smoke endpoint; see `build_runtime_router`.
+        // Debug-only smoke endpoint; see `build_runtime_router_for_environment`.
         || path == "/v1/dev/error-smoke"
 }
 
 /// Build the runtime family.
 ///
-/// OpenAPI exposure follows the same fail-closed environment resolver used by
-/// application configuration. Unset and unknown environments resolve to
-/// production and serve neither the JSON document nor Swagger UI.
-pub fn build_runtime_router<S>() -> Router<S>
-where
-    S: Clone + Send + Sync + 'static,
-{
-    let environment = Environment::resolve("ENVIRONMENT", Some("ACME_ENV"));
-    build_runtime_router_for_environment(environment)
-}
-
+/// OpenAPI exposure follows the environment `ConfigLoader` resolved. Unknown
+/// names resolve to production and serve neither the JSON document nor
+/// Swagger UI.
 pub(super) fn build_runtime_router_for_environment<S>(environment: Environment) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,

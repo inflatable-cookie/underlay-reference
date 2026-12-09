@@ -1,7 +1,11 @@
-# Optional personal non-secret overrides.
+# Personal non-secret overrides. Copy to config/local.toml (gitignored).
 #
-# [public_api]
-# base_url = "https://api.acme.test"
-#
-# [acme_api.email]
+# [services.email]
 # app_url = "https://admin.acme.test"
+#
+# Running with ENVIRONMENT=local instead of the Effigy stack needs a passkey
+# relying party:
+#
+# [auth]
+# webauthn_rp_id = "localhost"
+# webauthn_rp_origins = ["http://localhost:4174"]

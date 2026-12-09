@@ -55,8 +55,8 @@ mod api_version_tests {
     /// bootstrap. Tests build the same state from the committed defaults
     /// rather than setting env vars.
     fn test_router() -> Router {
-        let versions = acme_api::routes::ApiVersionState::from_behavior(
-            &acme_infra::AppBehaviorConfig::default().api,
+        let versions = acme_api::routes::ApiVersionState::from_urls(
+            &acme_test_utils::test_config().shared.app.urls,
         );
 
         Router::new()
@@ -1691,18 +1691,14 @@ mod bounded_collection_tests {
 }
 
 mod bounded_route_tests {
-    use std::{
-        env,
-        ffi::{OsStr, OsString},
-        sync::{Arc, OnceLock},
-    };
+    use std::sync::Arc;
 
     use acme_api::{config::AcmeConfig, routes, state::AppState};
     use acme_auth::{AcmeLocalAuthService, EmailTotpService};
     use acme_test_utils::{
         cleanup,
         fixtures::{create_test_project, create_test_task, create_test_user},
-        setup_test_db,
+        setup_test_db, test_config,
     };
     use async_trait::async_trait;
     use axum::{body::Body, http::Request, Router};
@@ -1712,9 +1708,6 @@ mod bounded_route_tests {
     use underlay_blob::NoopAdapter;
     use underlay_jobs_postgres::JobRepository;
     use underlay_observability::Environment;
-
-    static TEST_ENV_ONCE: OnceLock<()> = OnceLock::new();
-    static ENVIRONMENT_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     #[derive(Clone)]
     struct FixedUserAuthProvider {
@@ -1737,39 +1730,26 @@ mod bounded_route_tests {
         }
     }
 
-    fn ensure_test_environment() {
-        TEST_ENV_ONCE.get_or_init(|| {
-            let (jwt_cfg, _) =
-                underlay_auth_jwt::JwtConfig::generate().expect("test JWT keys should generate");
-            env::set_var("AUTH_JWT_PRIVATE_KEY", jwt_cfg.private_key_b64());
-            env::set_var("AUTH_JWT_PUBLIC_KEY", jwt_cfg.public_key_b64());
-            env::set_var("ENVIRONMENT", "test");
-            env::set_var("WEBAUTHN_RP_ID", "localhost");
-            env::set_var("WEBAUTHN_RP_ORIGIN", "http://localhost:3000");
-            env::set_var("WEBAUTHN_RP_NAME", "Reference API tests");
-        });
-    }
-
     async fn test_state(pool: sqlx::PgPool, user_id: acme_core::Uuid) -> AppState {
-        ensure_test_environment();
         let local_auth = Arc::new(
-            AcmeLocalAuthService::from_env(pool.clone()).expect("test auth service should build"),
+            AcmeLocalAuthService::from_config(pool.clone(), test_config())
+                .expect("test auth service should build"),
         );
         let auth_provider: Arc<dyn AuthProvider> = Arc::new(FixedUserAuthProvider { user_id });
-        let app_config = acme_infra::AppConfig::from_env().expect("test config should load");
+        let email = &test_config().shared.services.email;
         let email_manager = Arc::new(
-            acme_infra::create_email_manager(&app_config.email)
+            acme_infra::create_email_manager(email)
+                .await
                 .expect("test email manager should build"),
         );
         let email_templates = Arc::new(
-            acme_infra::create_template_engine(&app_config.email)
-                .expect("test email templates should build"),
+            acme_infra::create_template_engine(email).expect("test email templates should build"),
         );
         let email_totp = Arc::new(EmailTotpService::new(
             pool.clone(),
             email_manager.clone(),
             email_templates.clone(),
-            app_config.email.clone(),
+            acme_infra::EmailBranding::from(email),
         ));
 
         AppState {
@@ -1779,7 +1759,7 @@ mod bounded_route_tests {
             email_manager,
             email_templates,
             email_totp,
-            email_config: app_config.email,
+            email_branding: acme_infra::EmailBranding::from(email),
             blob_adapter: Arc::new(NoopAdapter::new()),
             job_repository: Some(Arc::new(JobRepository::new(pool))),
             config: AcmeConfig::default(),
@@ -1819,10 +1799,8 @@ mod bounded_route_tests {
             create_test_task(db.pool(), first_project.id, Default::default()).await,
             create_test_task(db.pool(), first_project.id, Default::default()).await,
         ];
-        let environment_guard = ENVIRONMENT_LOCK.lock().await;
         let state = test_state(db.pool_clone(), acme_core::Uuid(owner.id)).await;
-        drop(environment_guard);
-        let app = routes::build_router_for_environment(Environment::Test).with_state(state);
+        let app = routes::build_router_for_environment(Environment::Test, &[]).with_state(state);
 
         let (status, first_projects) = get_page(app.clone(), "/v1/projects?page=1&limit=1").await;
         assert_eq!(status, axum::http::StatusCode::OK);
@@ -1875,49 +1853,21 @@ mod bounded_route_tests {
         assert_ne!(first_project.id, second_project.id);
     }
 
-    struct RestoreEnvironment(Vec<(&'static OsStr, Option<OsString>)>);
-
-    impl Drop for RestoreEnvironment {
-        fn drop(&mut self) {
-            for (name, prior_value) in &self.0 {
-                if let Some(value) = prior_value {
-                    env::set_var(name, value);
-                } else {
-                    env::remove_var(name);
-                }
-            }
-        }
-    }
-
     #[tokio::test]
     #[ignore = "requires disposable Postgres; run effigy dev:test"]
-    async fn public_build_router_resolves_docs_environment_and_fails_closed() {
-        let _environment_guard = ENVIRONMENT_LOCK.lock().await;
-        let _restore = RestoreEnvironment(vec![
-            (OsStr::new("ENVIRONMENT"), env::var_os("ENVIRONMENT")),
-            (OsStr::new("ACME_ENV"), env::var_os("ACME_ENV")),
-        ]);
+    async fn openapi_is_served_in_development_and_fails_closed_elsewhere() {
         let db = setup_test_db().await;
         let owner = create_test_user(db.pool(), Default::default()).await;
         let state = test_state(db.pool_clone(), acme_core::Uuid(owner.id)).await;
 
-        env::set_var("ENVIRONMENT", "dev");
-        env::remove_var("ACME_ENV");
-        let development = routes::build_router()
-            .with_state(state.clone())
-            .oneshot(
-                Request::builder()
-                    .uri("/api/openapi.json")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .expect("development public router should answer");
-        assert_eq!(development.status(), axum::http::StatusCode::OK);
-
-        for environment in ["production", "staging", "unknown"] {
-            env::set_var("ENVIRONMENT", environment);
-            let response = routes::build_router()
+        // An unrecognised name resolves to production.
+        for (name, expected) in [
+            ("dev", axum::http::StatusCode::OK),
+            ("production", axum::http::StatusCode::NOT_FOUND),
+            ("staging", axum::http::StatusCode::NOT_FOUND),
+            ("unknown", axum::http::StatusCode::NOT_FOUND),
+        ] {
+            let response = routes::build_router_for_environment(Environment::parse(name), &[])
                 .with_state(state.clone())
                 .oneshot(
                     Request::builder()
@@ -1926,27 +1876,9 @@ mod bounded_route_tests {
                         .unwrap(),
                 )
                 .await
-                .expect("non-development public router should answer");
-            assert_eq!(
-                response.status(),
-                axum::http::StatusCode::NOT_FOUND,
-                "OpenAPI must be absent for {environment}"
-            );
+                .expect("router should answer");
+            assert_eq!(response.status(), expected, "OpenAPI exposure for {name}");
         }
-
-        env::remove_var("ENVIRONMENT");
-        env::set_var("ACME_ENV", "unknown");
-        let unknown_alias = routes::build_router()
-            .with_state(state)
-            .oneshot(
-                Request::builder()
-                    .uri("/api/openapi.json")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .expect("unknown alias environment should answer");
-        assert_eq!(unknown_alias.status(), axum::http::StatusCode::NOT_FOUND);
 
         cleanup::delete_user(db.pool(), owner.id)
             .await

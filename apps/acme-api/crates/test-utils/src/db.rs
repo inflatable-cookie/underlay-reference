@@ -5,7 +5,6 @@
 
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
-use std::env;
 use std::sync::OnceLock;
 
 /// Shared multi-thread runtime for tests that exercise code reading a
@@ -61,13 +60,13 @@ impl AsRef<PgPool> for TestDb {
 /// Set up the test database connection pool.
 ///
 /// This function:
-/// 1. Reads DATABASE_URL from environment
+/// 1. Takes the database URL from the test config
 /// 2. Creates a connection pool optimized for testing
 /// 3. Returns a shared pool instance for test reuse
 ///
 /// # Panics
 ///
-/// Panics if DATABASE_URL is not set or connection fails.
+/// Panics if no database URL is configured or the connection fails.
 ///
 /// # Example
 ///
@@ -93,13 +92,16 @@ pub async fn setup_test_db() -> TestDb {
 /// runtime exits. Connection count is kept small so parallel tests stay
 /// within Postgres limits.
 async fn create_test_pool() -> PgPool {
-    let database_url = env::var("DATABASE_URL")
-        .or_else(|_| env::var("TEST_DATABASE_URL"))
+    let postgres = &crate::config::test_config().shared.services.postgres;
+    let database_url = postgres
+        .test_url
+        .as_ref()
+        .or(postgres.url.as_ref())
         .expect("DATABASE_URL or TEST_DATABASE_URL must be set for tests");
 
     PgPoolOptions::new()
         .max_connections(2)
-        .connect(&database_url)
+        .connect(database_url.expose())
         .await
         .expect("Failed to connect to test database")
 }

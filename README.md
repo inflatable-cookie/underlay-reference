@@ -30,8 +30,8 @@ The JavaScript workspace is declared once in the root `package.json`
 package edges use `workspace:*`. `apps/acme-api` is Rust-only and keeps its own
 app-local Cargo workspace, so it is not a JavaScript workspace member.
 
-Committed application dependencies resolve Underlay from the released Git tag
-(`v0.12.0`), not from sibling source paths.
+Committed application dependencies resolve Underlay from Git, not from sibling
+source paths, pinned to the `v0.13.0` tag.
 
 ## Documentation Authority
 
@@ -97,7 +97,7 @@ disposable Postgres profile.
 effigy qa:conformance
 ```
 
-Runs the two released Underlay checkers — workspace shape and env/secret
+Runs the two Underlay checkers — workspace shape and env/secret
 authority — from the installed `@inflatable-cookie/underlay` package. They read
 this repository only; no sibling Underlay checkout is required.
 
@@ -124,8 +124,8 @@ Root `effigy state:local` orchestrates the local schema and dev-overlay stack. P
 ## Config And Secrets Policy
 
 - shared non-secret behavior belongs in the workspace-root config stack:
-  `config/default.toml` plus `config/effigy.toml` (shared dev-stack overlay,
-  loaded when `ENVIRONMENT=effigy`) plus optional `config/local.toml`
+  `config/default.toml` plus `config/<ENVIRONMENT>.toml` (for example
+  `config/effigy.toml`, the shared dev stack) plus optional `config/local.toml`
 - **`config/local.toml` is for personal, machine-local overrides only** — it
   layers last, so anything duplicated from `effigy.toml` silently wins on your
   machine. After pulling the config convergence (2026-08), strip existing
@@ -138,8 +138,8 @@ Root `effigy state:local` orchestrates the local schema and dev-overlay stack. P
 
 ### Secrets Bootstrap
 
-`config/required-secrets.txt` is the human-readable authority; root
-`effigy.toml` makes it executable. `effigy secrets list` shows which keys are
+`config/env.toml` declares every key and its vault targets; root `effigy.toml`
+`[secrets.keys]` must agree. `effigy secrets list` shows which keys are
 unconditional and where each is injected:
 
 ```bash
@@ -168,7 +168,7 @@ Three keys are deliberately not `required = true`, each for a stated reason:
 
 Effigy's `required` flag is a single boolean and cannot express those
 conditions, so the condition is recorded in each declaration's `description`
-and in `config/env-manifest.txt`. Marking them required would block the local
+and in `config/env.toml`. Marking them required would block the local
 loop and claim unused providers are mandatory.
 
 Bootstrap notes:
@@ -186,12 +186,12 @@ Bootstrap notes:
 The reference template consumes Underlay from the released Git repository:
 
 ```json
-"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#v0.12.0",
+"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#v0.13.0",
 "@inflatable-cookie/nightfire": ">=0.7.0 <0.8"
 ```
 
 ```toml
-underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "v0.12.0" }
+underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "v0.13.0" }
 # HTTPS, not ssh: Underlay's own workspace uses this URL, and Cargo builds two
 # copies of nightfire when the two sources differ.
 nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.0" }
@@ -205,7 +205,8 @@ The Rust toolchain is pinned to `1.100.0` (with `rustfmt` and `clippy`) by the
 root `rust-toolchain.toml`. `rust-version` in `apps/acme-api/Cargo.toml` sets the
 matching MSRV for every workspace crate.
 
-These release pins are the supported application dependency shape. Update
+Release tags are the supported application dependency shape (the Underlay
+commit pin above is a temporary pre-release proof). Update
 them as part of a deliberate dependency upgrade; package resolution does not
 link sibling source checkouts.
 
@@ -430,91 +431,48 @@ Keep the workspace-level bootstrap assumptions aligned when you rename the refer
 - child `effigy.toml` aliases where package names change
 - regenerate the single root `bun.lock`; do not add child lockfiles
 
-When you need a different Underlay release, update the tag in every web manifest
+When you need a different Underlay release, update the pin in every web manifest
 and `apps/acme-api/Cargo.toml` workspace dependency, then regenerate the Bun and
 Cargo locks narrowly.
 
 ## Environment Variables
 
-`acme-api` uses layered config precedence (repo-root `config/` stack):
+Config is Underlay's canonical schema, loaded by `underlay-config`
+([contract 031](https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/knowledge/contracts/031-config-and-secrets.md)).
+Later layers win:
 
-1. `config/default.toml` (committed, all environments)
-2. `config/<environment>.toml` (env-named overlay — `config/effigy.toml` for
-   the shared dev stack)
-3. `config/local.toml` (personal overrides, gitignored)
-4. allowlisted environment variables (secrets and runtime wiring)
+1. `config/default.toml` (committed, environment-neutral)
+2. `config/<ENVIRONMENT>.toml` (required for deployed environments)
+3. `config/local.toml` (personal overrides, gitignored; not read in `test` or
+   when deployed)
+4. environment variables (secrets and per-deployment wiring)
 
-Use TOML for app behavior defaults, and env vars for secrets and runtime
-wiring. `.env` files are not part of the runtime contract: there is no
-`.env`, `.env.local`, or `.env.example` in the target posture, and nothing in
-this workspace reads one.
+App-only settings live under `[acme_api.*]`. `.env` files are not read.
 
-Two tracked files are the env authority:
-
-- `config/env-manifest.txt` — the complete environment surface any runtime
-  process may read, with each key's condition recorded inline
-- `config/required-secrets.txt` — the startup-critical subset
-
-Both are static key inventories. They never carry values; secret presence stays
-an operator and runtime concern. `effigy qa:conformance` proves they exist,
-parse, and agree.
-
-For the current `underlay-reference` local shape:
-
-- keep non-secret dev values in the committed root `config/` stack
-- keep personal, machine-local overrides in `config/local.toml`
-- keep local secrets in the Effigy vault, injected at task/container runtime
-- keep `apps/acme-api/effigy.toml` as plain task orchestration (`oxide run ...`), not an env dump
+`config/env.toml` lists every key, its class and when it is required. It never
+carries values. Check it with `effigy qa:env-authority`.
 
 ### Environment classes
 
-`ENVIRONMENT` selects both the behavior class and the config overlay. An unset
-or unrecognised name fails closed to deployed production behavior.
+`ENVIRONMENT` is required. It names the overlay and the behavior class; an
+unrecognised name behaves as production.
 
 | Class | Names | Posture |
 |-------|-------|---------|
-| Non-deployed | `local`, `effigy`, `test` | dev seeds, CORS origin mirroring, and bounded startup warnings are allowed |
-| Deployed | `dev`, `staging`, `production` | fail closed: malformed config, `COOKIE_SECURE=false`, and CSRF disablement are startup errors |
+| Non-deployed | `local`, `effigy`, `test` | dev seeds, CORS origin mirroring and startup warnings are allowed |
+| Deployed | `dev`, `staging`, `production` | fail closed: missing overlay, noop or loopback email, non-https or wildcard CORS, insecure cookies, CSRF off, secrets in files |
 
 ### Startup-critical
 
-```bash
-AUTH_JWT_PRIVATE_KEY=...  # Required everywhere; generated by generate-jwt-env
-AUTH_JWT_PUBLIC_KEY=...   # Required everywhere; generated by generate-jwt-env
-DATABASE_URL=postgres://postgres:postgres@db.acme.test:5432/acme
-                          # Deployed only: local/effigy take it from config/effigy.toml
-ENCRYPTION_KEY=...        # Deployed only: warns in local/effigy/test
-```
+| Key | Required |
+|-----|----------|
+| `AUTH_JWT_PRIVATE_KEY`, `AUTH_JWT_PUBLIC_KEY` | everywhere; generate with `generate-jwt-env` |
+| `DATABASE_URL` | deployed; `effigy` takes it from `config/effigy.toml` |
+| `ENCRYPTION_KEY` | deployed; local-dev warns |
 
-Only the JWT pair is required in every environment. `DATABASE_URL` and
-`ENCRYPTION_KEY` are startup-critical but conditional — see the Secrets
-Bootstrap table above and `config/required-secrets.txt`, which state each
-condition.
-
-### Commonly set
-
-```bash
-ENVIRONMENT=local|effigy|test|dev|staging|production
-HOST=0.0.0.0
-PORT=41001
-PUBLIC_HOST=api.acme.test
-RUST_LOG=debug
-CORS_ORIGINS=https://acme.test,https://admin.acme.test
-COOKIE_DOMAIN=.acme.test
-COOKIE_SECURE=true
-EMAIL_ADAPTER=noop|smtp|ses
-SMTP_HOST=smtp.acme.test
-SMTP_PORT=1025
-SMTP_TLS=none
-ACME_S3_BUCKET=acme-media
-ACME_S3_ENDPOINT=http://s3.acme.test:9000
-ACME_S3_PUBLIC_URL_BASE=https://s3.acme.test/acme-media
-```
-
-Everything else, including the conditional Redis, SES/AWS, OAuth, and
-trusted-proxy keys, is listed with its condition in
-`config/env-manifest.txt`. Do not add a runtime env read without adding it
-there.
+A deployed API also needs, in its overlay: `app.urls`, `web.cors`,
+`services.email` (a real adapter and your own `default_from`),
+`services.s3.bucket` (or `allow_noop = true`) and `auth.webauthn_rp_id`.
 
 ## Adding Your Domain
 

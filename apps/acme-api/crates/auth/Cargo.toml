@@ -27,7 +27,7 @@ underlay-auth-oauth = { workspace = true }
 underlay-auth-password = { workspace = true }
 underlay-auth-state-postgres = { workspace = true }
 underlay-auth-totp = { workspace = true }
-underlay-auth-webauthn = { workspace = true, features = ["danger-allow-state-serialisation"] }
+underlay-auth-webauthn = { workspace = true, features = ["config", "danger-allow-state-serialisation"] }
 underlay-core = { workspace = true }
 underlay-email = { workspace = true, features = ["templates"] }
 underlay-ratelimit = { workspace = true }
@@ -35,6 +35,9 @@ underlay-security-alerts = { workspace = true }
 uuid = { workspace = true }
 webauthn-rs-proto = "0.6.2"
 redis = { version = "1.5", features = ["tokio-comp", "connection-manager"] }
+
+[dev-dependencies]
+acme-test-utils = { path = "../test-utils" }
 
 [lints]
 workspace = true

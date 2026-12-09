@@ -37,22 +37,17 @@ pub use middleware::{
     ApiVersionState, CsrfState,
 };
 
-/// Build the API router using the application's resolved environment.
-///
-/// Convenience for tests and tooling. OpenAPI is available only when the
-/// resolved environment explicitly identifies a development runtime.
-pub fn build_router() -> Router<AppState> {
-    let environment = Environment::resolve("ENVIRONMENT", Some("ACME_ENV"));
-    build_router_for_environment(environment)
-}
-
-/// Build with the already-resolved bootstrap environment.
-pub fn build_router_for_environment(environment: Environment) -> Router<AppState> {
+/// Build the API router from the already-resolved environment and the
+/// `web.cors.allowed_origins` list.
+pub fn build_router_for_environment(
+    environment: Environment,
+    allowed_origins: &[String],
+) -> Router<AppState> {
     // Underlay CORS policy:
-    // - `CORS_ORIGINS` supplies the explicit allowlist in deployed environments
+    // - `web.cors.allowed_origins` is the explicit allowlist
     // - in local dev an empty list mirrors the request origin
     // - credentials are allowed so cookie auth works without reworking CORS
-    let cors = underlay_http::admin_cors_layer_from_env(environment);
+    let cors = underlay_http::admin_cors_layer(environment, allowed_origins.to_vec());
 
     Router::new()
         .merge(runtime::build_runtime_router_for_environment(environment))

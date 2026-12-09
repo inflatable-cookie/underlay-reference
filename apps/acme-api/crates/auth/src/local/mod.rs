@@ -4,14 +4,13 @@ use serde::{Deserialize, Serialize};
 use sqlx::Row;
 use std::time::SystemTime;
 
+use crate::config::AuthConfig;
+use crate::redis_rate_limit::RateLimitBackendType;
 use acme_core::Uuid;
 use acme_db::auth::{
     consume_verification_session, create_verification_session, EmailTotpPurpose,
     VerificationMethod, VerificationSessionRow,
 };
-use acme_infra::AppBehaviorConfig;
-
-use crate::config::AuthConfig;
 
 use underlay_auth::{
     AuthError, AuthResult, Credential, CredentialMetadata, CredentialType, RoleSet, SecretCipher,
@@ -20,8 +19,8 @@ use underlay_auth::{
 use underlay_auth_jwt::{JwtBehaviorDefaults, JwtConfig, JwtService};
 #[allow(unused_imports)] // Prepared for future OAuth implementation
 use underlay_auth_oauth::{
-    GoogleOAuthAppService, GoogleOAuthService, OAuthCallbackRequest, OAuthLoginState, OAuthStart,
-    OAuthTokenCipher, TokenSet,
+    GoogleOAuthAppService, GoogleOAuthConfig, GoogleOAuthService, OAuthCallbackRequest,
+    OAuthLoginState, OAuthStart, OAuthTokenCipher, TokenSet, AUTH_OAUTH_SECRET_KEY_ENV,
 };
 use underlay_auth_password::{
     Argon2Hasher, PasswordHasherExt, PasswordStrengthAnalyzer, PasswordVerifierExt,
@@ -93,7 +92,7 @@ fn map_auth_state_error(err: AuthStateError) -> AuthError {
 /// environment the caller already resolved rather than re-reading it: two
 /// independent resolutions could disagree, and this one gates a secret.
 fn allows_degraded_startup(environment: acme_infra::Environment) -> bool {
-    !acme_infra::startup_posture(environment).is_fatal()
+    !environment.is_deployed()
 }
 
 #[derive(Debug, Clone)]
@@ -236,156 +235,138 @@ impl AcmeLocalAuthService {
     /// Build from the config the binary already loaded.
     ///
     /// Bootstrap owns config resolution. Reloading the stack here would give
-    /// the auth service its own view of the environment and behavior
-    /// defaults, which could silently diverge from the posture `main` already
-    /// validated and enforced.
+    /// the auth service its own view of the environment, which could silently
+    /// diverge from the posture `main` already validated.
     pub fn from_config(pool: sqlx::PgPool, config: &acme_infra::AppConfig) -> AuthResult<Self> {
-        Self::build(pool, &config.behavior, config.env)
-    }
+        let environment = config.env;
+        let auth = &config.shared.auth;
+        let urls = &config.shared.app.urls;
 
-    /// Load config and build. For test harnesses and operator tooling that
-    /// have no `AppConfig` in hand; the API and jobs binaries use
-    /// [`from_config`](Self::from_config).
-    pub fn from_env(pool: sqlx::PgPool) -> AuthResult<Self> {
-        let behavior = AppBehaviorConfig::load()
-            .map_err(|err| AuthError::Internal(format!("failed to load app config: {err}")))?;
-        let environment = acme_infra::Environment::resolve("ENVIRONMENT", Some("ACME_ENV"));
-        Self::build(pool, &behavior, environment)
-    }
-
-    fn build(
-        pool: sqlx::PgPool,
-        behavior: &AppBehaviorConfig,
-        environment: acme_infra::Environment,
-    ) -> AuthResult<Self> {
-        let private_key_b64 = std::env::var("AUTH_JWT_PRIVATE_KEY")
-            .map_err(|_| AuthError::Internal("AUTH_JWT_PRIVATE_KEY not set".to_string()))?;
-        let public_key_b64 = std::env::var("AUTH_JWT_PUBLIC_KEY")
-            .map_err(|_| AuthError::Internal("AUTH_JWT_PUBLIC_KEY not set".to_string()))?;
+        let private_key = auth
+            .jwt_private_key
+            .as_ref()
+            .ok_or_else(|| AuthError::Internal("AUTH_JWT_PRIVATE_KEY not set".to_string()))?;
+        let public_key = auth
+            .jwt_public_key
+            .as_ref()
+            .ok_or_else(|| AuthError::Internal("AUTH_JWT_PUBLIC_KEY not set".to_string()))?;
         let cfg = JwtConfig::from_values(
-            private_key_b64,
-            public_key_b64,
+            private_key.expose().to_owned(),
+            public_key.expose().to_owned(),
             JwtBehaviorDefaults {
-                access_token_lifetime_minutes: behavior.auth.jwt_access_token_lifetime_minutes,
-                refresh_token_lifetime_days: behavior.auth.jwt_refresh_token_lifetime_days,
-                issuer: behavior.auth.jwt_issuer.clone(),
-                audience: behavior.auth.jwt_audience.clone(),
-                leeway_seconds: behavior.auth.jwt_leeway_seconds,
+                access_token_lifetime_minutes: auth.jwt_access_token_lifetime_minutes,
+                refresh_token_lifetime_days: auth.jwt_refresh_token_lifetime_days,
+                issuer: auth.jwt_issuer.clone(),
+                audience: auth.jwt_audience.clone(),
+                leeway_seconds: auth.jwt_leeway_seconds,
             },
         );
         let jwt = JwtService::new(cfg).map_err(AuthError::from)?;
 
-        let rate_limit_backend = std::env::var("RATE_LIMIT_BACKEND")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or_default();
-        let redis_url =
-            std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://localhost:6379".to_string());
+        let rate_limit_backend = match config.app.rate_limit.backend {
+            acme_infra::RateLimitBackend::Memory => RateLimitBackendType::InMemory,
+            acme_infra::RateLimitBackend::Redis => RateLimitBackendType::Redis,
+        };
+        let redis_url = config.app.rate_limit.redis_url.as_ref().map_or_else(
+            || "redis://localhost:6379".to_string(),
+            |url| url.expose().to_owned(),
+        );
 
-        // Behavior, so it comes from typed config only. The old
-        // SESSION_MAX_ABSOLUTE_DAYS override is a warned legacy key.
-        let absolute_session_timeout_days: u64 = behavior.auth.absolute_session_timeout_days;
         let absolute_session_timeout =
-            std::time::Duration::from_secs(absolute_session_timeout_days * 24 * 60 * 60);
+            std::time::Duration::from_secs(auth.absolute_session_timeout_days * 24 * 60 * 60);
 
-        let config = AuthConfig {
-            login_rate_limit_per_hour: behavior.auth.login_rate_limit_per_hour,
-            register_rate_limit_per_hour: behavior.auth.register_rate_limit_per_hour,
-            password_change_rate_limit_per_hour: behavior.auth.password_change_rate_limit_per_hour,
-            passkey_register_rate_limit_per_hour: behavior
-                .auth
-                .passkey_register_rate_limit_per_hour,
-            passkey_login_rate_limit_per_hour: behavior.auth.passkey_login_rate_limit_per_hour,
-            refresh_rate_limit_per_hour: behavior.auth.refresh_rate_limit_per_hour,
-            refresh_fingerprint_strict: behavior.auth.refresh_fingerprint_strict,
+        let auth_config = AuthConfig {
+            login_rate_limit_per_hour: auth.login_rate_limit_per_hour,
+            register_rate_limit_per_hour: auth.register_rate_limit_per_hour,
+            password_change_rate_limit_per_hour: auth.password_change_rate_limit_per_hour,
+            passkey_register_rate_limit_per_hour: auth.passkey_register_rate_limit_per_hour,
+            passkey_login_rate_limit_per_hour: auth.passkey_login_rate_limit_per_hour,
+            refresh_rate_limit_per_hour: auth.refresh_rate_limit_per_hour,
+            refresh_fingerprint_strict: auth.refresh_fingerprint_strict,
             rate_limit_backend,
             redis_url,
-            max_totp_attempts: behavior.auth.max_totp_attempts,
-            max_email_code_attempts: behavior.auth.max_email_code_attempts,
-            max_backup_code_attempts: behavior.auth.max_backup_code_attempts,
-            totp_state_timeout: std::time::Duration::from_secs(
-                behavior.auth.totp_state_timeout_secs,
-            ),
-            email_state_timeout: std::time::Duration::from_secs(
-                behavior.auth.email_state_timeout_secs,
-            ),
+            max_totp_attempts: auth.max_totp_attempts,
+            max_email_code_attempts: auth.max_email_code_attempts,
+            max_backup_code_attempts: auth.max_backup_code_attempts,
+            totp_state_timeout: std::time::Duration::from_secs(auth.totp_state_timeout_secs),
+            email_state_timeout: std::time::Duration::from_secs(auth.email_state_timeout_secs),
             verification_session_timeout: std::time::Duration::from_secs(
-                behavior.auth.verification_session_timeout_secs,
+                auth.verification_session_timeout_secs,
             ),
             rate_limit_cleanup_interval: std::time::Duration::from_secs(
-                behavior.auth.rate_limit_cleanup_interval_secs,
+                auth.rate_limit_cleanup_interval_secs,
             ),
             absolute_session_timeout,
             rate_limit_retry_after_short: std::time::Duration::from_secs(
-                behavior.auth.rate_limit_retry_after_short_secs,
+                auth.rate_limit_retry_after_short_secs,
             ),
             rate_limit_retry_after_long: std::time::Duration::from_secs(
-                behavior.auth.rate_limit_retry_after_long_secs,
+                auth.rate_limit_retry_after_long_secs,
             ),
-            max_failed_logins: behavior.auth.max_failed_logins,
-            lockout_duration: std::time::Duration::from_secs(behavior.auth.lockout_duration_secs),
-            security_alert_window: std::time::Duration::from_secs(
-                behavior.auth.security_alert_window_secs,
-            ),
+            max_failed_logins: auth.max_failed_logins,
+            lockout_duration: std::time::Duration::from_secs(auth.lockout_duration_secs),
+            security_alert_window: std::time::Duration::from_secs(auth.security_alert_window_secs),
             security_alert_cooldown: std::time::Duration::from_secs(
-                behavior.auth.security_alert_cooldown_secs,
+                auth.security_alert_cooldown_secs,
             ),
-            security_alert_failed_attempts_threshold: behavior
-                .auth
-                .security_alert_failed_attempts_threshold,
-            security_alert_distinct_users_threshold: behavior
-                .auth
-                .security_alert_distinct_users_threshold,
-            security_alert_lockouts_threshold: behavior.auth.security_alert_lockouts_threshold,
-            email_code_expiry: std::time::Duration::from_secs(behavior.auth.email_code_expiry_secs),
-            max_email_codes_per_hour: behavior.auth.max_email_codes_per_hour,
+            security_alert_failed_attempts_threshold: auth.security_alert_failed_attempts_threshold,
+            security_alert_distinct_users_threshold: auth.security_alert_distinct_users_threshold,
+            security_alert_lockouts_threshold: auth.security_alert_lockouts_threshold,
+            email_code_expiry: std::time::Duration::from_secs(auth.email_code_expiry_secs),
+            max_email_codes_per_hour: auth.max_email_codes_per_hour,
         };
 
-        let totp = TotpService::new(Some(
-            TotpConfig::default().with_issuer(behavior.auth.totp_issuer.clone()),
-        ));
+        let totp = TotpService::new(Some(match &auth.totp_issuer {
+            Some(issuer) => TotpConfig::default().with_issuer(issuer.clone()),
+            None => TotpConfig::default(),
+        }));
 
         // WebAuthn relying party configuration
-        let webauthn_rp_id = behavior.auth.webauthn_rp_id.clone();
-        let webauthn_rp_origin = behavior.auth.webauthn_rp_origin.clone();
-        let webauthn_rp_name = behavior.auth.webauthn_rp_name.clone();
+        let webauthn_config = WebAuthnConfig::from_section(auth, urls)
+            .map_err(|err| AuthError::Internal(err.to_string()))?;
+        let webauthn_rp_id = webauthn_config.rp_id().to_owned();
+        let webauthn_rp_origin = webauthn_config.rp_origin().to_owned();
+        let webauthn = WebAuthnService::new(webauthn_config)?;
 
-        let webauthn = WebAuthnService::new(WebAuthnConfig::new(
-            webauthn_rp_id.clone(),
-            webauthn_rp_origin.clone(),
-            webauthn_rp_name,
-        ))?;
-
-        let google_oauth = match GoogleOAuthService::from_env() {
-            Ok(provider) => Some(GoogleOAuthAppService::new(provider)),
-            Err(_) => None,
+        // Google login stays disabled unless all three values are configured.
+        let google_oauth = match (
+            &auth.google_client_id,
+            &auth.google_client_secret,
+            &auth.google_redirect_uri,
+        ) {
+            (Some(id), Some(secret), Some(redirect)) => GoogleOAuthService::new(
+                GoogleOAuthConfig::new(id.clone(), secret.expose(), redirect.clone()),
+            )
+            .ok()
+            .map(GoogleOAuthAppService::new),
+            _ => None,
         };
 
-        let oauth_cipher = OAuthTokenCipher::from_env_optional().ok().flatten();
+        let oauth_cipher = auth.oauth_secret_key.as_ref().and_then(|key| {
+            OAuthTokenCipher::from_key_string(AUTH_OAUTH_SECRET_KEY_ENV, key.expose()).ok()
+        });
 
         // Rate limiter with background cleanup
-        let rate_limiter = match config.rate_limit_backend {
-            crate::redis_rate_limit::RateLimitBackendType::InMemory => {
-                DynamicRateLimiter::in_memory(InMemoryBackend::with_cleanup(
-                    config.rate_limit_cleanup_interval,
-                ))
-            }
-            crate::redis_rate_limit::RateLimitBackendType::Redis => {
-                let redis_backend = RedisRateLimitBackend::new(&config.redis_url).map_err(|e| {
-                    AuthError::Internal(format!(
-                        "Failed to connect to Redis for rate limiting: {}",
-                        e
-                    ))
-                })?;
+        let rate_limiter = match auth_config.rate_limit_backend {
+            RateLimitBackendType::InMemory => DynamicRateLimiter::in_memory(
+                InMemoryBackend::with_cleanup(auth_config.rate_limit_cleanup_interval),
+            ),
+            RateLimitBackendType::Redis => {
+                let redis_backend =
+                    RedisRateLimitBackend::new(&auth_config.redis_url).map_err(|e| {
+                        AuthError::Internal(format!(
+                            "Failed to connect to Redis for rate limiting: {}",
+                            e
+                        ))
+                    })?;
                 DynamicRateLimiter::redis(redis_backend)
             }
         };
 
-        // Argon2 password hashing parameters (configurable via environment)
-        // Defaults: 128 MiB memory, 4 iterations, 4 parallelism
-        let argon2_memory_kb: u32 = behavior.auth.argon2_memory_kb;
-        let argon2_iterations: u32 = behavior.auth.argon2_iterations;
-        let argon2_parallelism: u32 = behavior.auth.argon2_parallelism;
+        // Argon2 password hashing parameters, from `[auth]`.
+        let argon2_memory_kb = auth.argon2_memory_kb;
+        let argon2_iterations = auth.argon2_iterations;
+        let argon2_parallelism = auth.argon2_parallelism;
 
         let password_hasher =
             Argon2Hasher::with_params(argon2_memory_kb, argon2_iterations, argon2_parallelism);
@@ -393,8 +374,12 @@ impl AcmeLocalAuthService {
         // Initialize ciphers for TOTP secrets. New writes use the canonical
         // SecretCipher (enc:v1:); the legacy EncryptionService stays as a
         // read-path for rows written before the migration.
-        let totp_cipher = SecretCipher::from_env_var_optional("ENCRYPTION_KEY")?;
-        let encryption = acme_infra::EncryptionService::from_env();
+        let encryption_key = auth.encryption_key.as_ref().map(|key| key.expose());
+        let totp_cipher = encryption_key
+            .map(|key| SecretCipher::from_key_string("ENCRYPTION_KEY", key))
+            .transpose()?;
+        let encryption =
+            encryption_key.and_then(|key| acme_infra::EncryptionService::from_base64_key(key).ok());
         if totp_cipher.is_none() {
             if allows_degraded_startup(environment) {
                 tracing::warn!(
@@ -415,7 +400,7 @@ impl AcmeLocalAuthService {
         )
         .with_config(
             underlay_auth_session::SessionServiceConfig::default()
-                .with_absolute_session_timeout(config.absolute_session_timeout),
+                .with_absolute_session_timeout(auth_config.absolute_session_timeout),
         );
 
         Ok(Self {
@@ -423,7 +408,7 @@ impl AcmeLocalAuthService {
             pool,
             password_hasher,
             password_analyzer: PasswordStrengthAnalyzer::new()
-                .with_min_length(behavior.auth.password_min_length),
+                .with_min_length(auth.password_min_length),
             totp,
             webauthn,
             webauthn_rp_id,
@@ -431,7 +416,7 @@ impl AcmeLocalAuthService {
             google_oauth,
             oauth_cipher,
             rate_limiter,
-            config,
+            config: auth_config,
             totp_cipher,
             encryption,
             sessions,

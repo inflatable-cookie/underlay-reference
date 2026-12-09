@@ -7,8 +7,8 @@
 //! - [`csrf_protection_middleware`] protects cookie-backed browser mutations.
 //!
 //! Neither reads the environment per request. Startup resolves the policy once
-//! (see `acme_infra::resolve_csrf_protection`) and hands the decision here, so
-//! a later environment change cannot weaken a running deployment.
+//! from validated config and hands the decision here, so a later environment
+//! change cannot weaken a running deployment.
 
 use axum::extract::State;
 use axum::http::{header::HeaderName, HeaderValue, Method, Request, StatusCode};
@@ -56,12 +56,12 @@ pub struct ApiVersionState {
 }
 
 impl ApiVersionState {
-    /// Build from the loaded typed config. `AppBehaviorConfig::load` has
-    /// already guaranteed the default is one of the supported versions.
-    pub fn from_behavior(api: &acme_infra::ApiBehaviorDefaults) -> Self {
+    /// Build from `[app.urls]`. Config validation has already guaranteed that
+    /// `api_version` is set and is one of the supported versions.
+    pub fn from_urls(urls: &underlay_config::AppUrlsSection) -> Self {
         Self {
-            supported: Arc::new(api.supported_versions.clone()),
-            default: Arc::new(api.default_version.clone()),
+            supported: Arc::new(urls.supported_versions.clone()),
+            default: Arc::new(urls.api_version.clone().unwrap_or_default()),
         }
     }
 

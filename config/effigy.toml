@@ -1,28 +1,38 @@
-# Shared config overlay for the effigy container dev stack.
+# Overlay for the Effigy dev stack (ENVIRONMENT=effigy).
 #
-# Loaded when ENVIRONMENT=effigy (injected fleet-wide by the effigy bundle's
-# env schema): default.toml -> effigy.toml -> local.toml (personal overrides).
-# Non-secret dev constants only — these are identical for every operator
-# because the container dev environment is uniform. Secrets live in the
-# effigy vault.
+# Non-secret dev constants, identical for every operator. Secrets live in the
+# Effigy vault. Host profiles rewrite the `.test` origins to the checkout's own.
 
-[acme_api.runtime]
+[app.urls]
+api_base_url = "https://api.acme.test"
+front_url = "https://acme.test"
+admin_url = "https://admin.acme.test"
+
+[server]
 host = "0.0.0.0"
 port = 41001
-public_host = "api.acme.test"
 
-[acme_api.database]
+[web.cors]
+allowed_origins = ["https://acme.test", "https://admin.acme.test"]
+
+[web.cookies]
+domain = ".acme.test"
+secure = true
+
+[services.postgres]
 url = "postgres://postgres:secret@postgres.acme.test:5432/acme"
 
-[acme_api.cors]
-allowed_origins = ["https://acme.test", "https://admin.acme.test"]
-cookie_domain = ".acme.test"
-cookie_secure = true
-
-[acme_api.email]
+[services.email]
 app_url = "https://admin.acme.test"
 
-[acme_api.auth]
+[services.s3]
+bucket = "acme-media"
+endpoint_url = "https://s3.acme.test"
+public_base_url = "https://s3.acme.test/acme-media"
+presign_url_base = "https://s3.acme.test"
+path_style = true
+public_read = true
+
+[auth]
 webauthn_rp_id = "admin.acme.test"
-webauthn_rp_origin = "https://admin.acme.test"
-webauthn_rp_name = "Acme"
+webauthn_rp_origins = ["https://admin.acme.test"]

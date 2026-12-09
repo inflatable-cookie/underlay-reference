@@ -18,7 +18,7 @@ async fn business_handler() -> &'static str {
 /// The version vocabulary as it ships in `config/default.toml`, resolved the
 /// same way bootstrap resolves it.
 fn version_state() -> ApiVersionState {
-    ApiVersionState::from_behavior(&acme_infra::AppBehaviorConfig::default().api)
+    ApiVersionState::from_urls(&acme_test_utils::test_config().shared.app.urls)
 }
 
 /// The runtime family layered under the real version middleware, plus one

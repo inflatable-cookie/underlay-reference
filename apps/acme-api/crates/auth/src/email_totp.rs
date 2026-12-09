@@ -10,7 +10,7 @@ use rand::RngExt;
 use thiserror::Error;
 use tracing::{info, instrument, warn};
 use underlay_auth_password::{Argon2Hasher, PasswordHasherExt, PasswordVerifierExt};
-use underlay_email::{EmailContext, EmailManager, EmailTemplateEngine};
+use underlay_email::{EmailManager, EmailTemplateEngine};
 
 use acme_db::auth::{
     check_email_totp_rate_limit, create_email_totp_code, create_verification_session,
@@ -19,7 +19,7 @@ use acme_db::auth::{
     VerificationMethod, VerificationSessionRow,
 };
 use acme_db::DbPool;
-use acme_infra::EmailConfig;
+use acme_infra::EmailBranding;
 
 /// Errors that can occur during email TOTP operations.
 #[derive(Debug, Error)]
@@ -106,7 +106,7 @@ pub struct EmailTotpService {
     pool: DbPool,
     email_manager: Arc<EmailManager>,
     email_templates: Arc<EmailTemplateEngine>,
-    email_config: EmailConfig,
+    email_branding: EmailBranding,
     hasher: Argon2Hasher,
     config: EmailTotpConfig,
 }
@@ -117,13 +117,13 @@ impl EmailTotpService {
         pool: DbPool,
         email_manager: Arc<EmailManager>,
         email_templates: Arc<EmailTemplateEngine>,
-        email_config: EmailConfig,
+        email_branding: EmailBranding,
     ) -> Self {
         Self {
             pool,
             email_manager,
             email_templates,
-            email_config,
+            email_branding,
             hasher: Argon2Hasher::default(),
             config: EmailTotpConfig::default(),
         }
@@ -316,11 +316,7 @@ impl EmailTotpService {
         expiry_minutes: i32,
     ) -> EmailTotpResult<()> {
         // Create email context
-        let mut context = EmailContext::with_app_info(
-            &self.email_config.app_name,
-            &self.email_config.app_url,
-            &self.email_config.support_email,
-        );
+        let mut context = self.email_branding.context();
         context.set("code", code);
         context.set("expiry_minutes", expiry_minutes);
         context.set("purpose", purpose.as_str());
@@ -333,15 +329,15 @@ impl EmailTotpService {
 
         // Build subject based on purpose
         let subject = match purpose {
-            EmailTotpPurpose::Login => format!("Your {} login code", self.email_config.app_name),
+            EmailTotpPurpose::Login => format!("Your {} login code", self.email_branding.app_name),
             EmailTotpPurpose::PasswordChange => {
-                format!("Your {} password change code", self.email_config.app_name)
+                format!("Your {} password change code", self.email_branding.app_name)
             }
             EmailTotpPurpose::SensitiveAction => {
-                format!("Your {} verification code", self.email_config.app_name)
+                format!("Your {} verification code", self.email_branding.app_name)
             }
             EmailTotpPurpose::PasswordReset => {
-                format!("Reset your {} password", self.email_config.app_name)
+                format!("Reset your {} password", self.email_branding.app_name)
             }
         };
 
