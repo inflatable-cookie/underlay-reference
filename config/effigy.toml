@@ -26,9 +26,16 @@ url = "postgres://postgres:secret@postgres.acme.test:5432/acme"
 app_url = "https://admin.acme.test"
 
 [services.s3]
-bucket = "acme-media"
+# The Effigy bundle owns dev bucket provisioning: it creates
+# `<project_name without -dev>-media`, makes it public-read and applies the
+# browser-upload CORS rule. `bundle.project_name` is `underlay-reference-dev`,
+# so the provisioned bucket is `underlay-reference-media`; any other name gets
+# a second, unconfigured bucket and browser uploads miss the CORS rule. The
+# Underlay 0.13 loader binds `EFFIGY_PROFILE_S3_*` but not the bucket name, so
+# this stays literal: keep it in step with `project_name`.
+bucket = "underlay-reference-media"
 endpoint_url = "https://s3.acme.test"
-public_base_url = "https://s3.acme.test/acme-media"
+public_base_url = "https://s3.acme.test/underlay-reference-media"
 presign_url_base = "https://s3.acme.test"
 path_style = true
 public_read = true

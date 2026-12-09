@@ -289,6 +289,21 @@ trusted proxy sets it, never because the header is present.
 | `services.email.adapter` | `EMAIL_ADAPTER` | `noop` or `smtp` (`ses` is not wired) |
 | `acme_api.rate_limit.backend` | `RATE_LIMIT_BACKEND` | `memory` or `redis` |
 
+### Dev Media Bucket
+
+- The Effigy bundle provisions the dev bucket: `<project_name without
+  -dev>-media`, public-read, with the browser-upload CORS rule.
+- `bundle.project_name = "underlay-reference-dev"`, so the bucket is
+  `underlay-reference-media`. `config/effigy.toml` must name exactly that in
+  `services.s3.bucket` and `public_base_url`; a different name makes the app
+  reconcile a second bucket with no CORS rule.
+- Underlay 0.13 binds `EFFIGY_PROFILE_S3_ENDPOINT` and
+  `EFFIGY_PROFILE_S3_PUBLIC_URL`, not the bucket name, so the name stays
+  literal and follows `project_name` by hand.
+- The bundle provisions dev only. Deployed environments keep the API's startup
+  reconcile, which creates and policies the declared bucket and stops a
+  deployed API that cannot reach it.
+
 ## Deployment
 
 For production deployment:
