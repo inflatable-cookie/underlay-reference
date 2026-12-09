@@ -54,30 +54,30 @@ image = "0.25"
 # File type detection by magic bytes
 
 # Underlay crates (pre-release commit; swap to tag v0.13.0 once cut)
-underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-http = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57", features = ["error-logging"] }
-underlay-query = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-observability = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-auth = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-auth-session = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-auth-state-postgres = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-blob = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57", features = ["s3"] }
-underlay-auth-email-totp = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-auth-jwt = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-auth-oauth = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-auth-password = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-auth-totp = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-auth-webauthn = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-audit = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-aws = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-config = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-db = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-devtools = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-email = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57", features = ["templates"] }
-underlay-events = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-jobs = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-jobs-postgres = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-media = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57", features = ["object-keys", "renditions"] }
-underlay-ratelimit = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-security-alerts = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
-underlay-testing = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
+underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-http = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f", features = ["error-logging"] }
+underlay-query = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-observability = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-auth = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-auth-session = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-auth-state-postgres = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-blob = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f", features = ["s3"] }
+underlay-auth-email-totp = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-auth-jwt = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-auth-oauth = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-auth-password = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-auth-totp = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-auth-webauthn = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-audit = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-aws = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-config = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-db = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-devtools = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-email = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f", features = ["templates"] }
+underlay-events = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-jobs = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-jobs-postgres = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-media = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f", features = ["object-keys", "renditions"] }
+underlay-ratelimit = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-security-alerts = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-testing = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }

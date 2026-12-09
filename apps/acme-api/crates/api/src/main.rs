@@ -57,13 +57,13 @@ async fn main() -> anyhow::Result<()> {
 
     // Auth cookies come from `[web.cookies]`; the refresh cookie lives as long
     // as the refresh token it carries.
-    let refresh_max_age = u64::try_from(shared.auth.jwt_refresh_token_lifetime_days)? * 86_400;
-    let cookie_config = underlay_http::AuthCookieConfig::from_section(&shared.web.cookies)?
-        .with_refresh_token_max_age(refresh_max_age);
+    let cookie_config =
+        underlay_http::AuthCookieConfig::from_section(&shared.web.cookies, &shared.auth)?;
 
     let email = &shared.services.email;
     let email_manager = Arc::new(
         create_email_manager(email)
+            .await
             .map_err(|e| anyhow::anyhow!("failed to create email manager: {}", e))?,
     );
 

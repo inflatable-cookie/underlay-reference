@@ -20,7 +20,7 @@ use underlay_auth_jwt::{JwtBehaviorDefaults, JwtConfig, JwtService};
 #[allow(unused_imports)] // Prepared for future OAuth implementation
 use underlay_auth_oauth::{
     GoogleOAuthAppService, GoogleOAuthConfig, GoogleOAuthService, OAuthCallbackRequest,
-    OAuthLoginState, OAuthStart, TokenSet,
+    OAuthLoginState, OAuthStart, OAuthTokenCipher, TokenSet, AUTH_OAUTH_SECRET_KEY_ENV,
 };
 use underlay_auth_password::{
     Argon2Hasher, PasswordHasherExt, PasswordStrengthAnalyzer, PasswordVerifierExt,
@@ -201,6 +201,8 @@ pub struct AcmeLocalAuthService {
     webauthn_rp_origin: String,
     #[allow(dead_code)] // Prepared for future OAuth implementation
     google_oauth: Option<GoogleOAuthAppService>,
+    #[allow(dead_code)] // Prepared for future OAuth implementation
+    oauth_cipher: Option<OAuthTokenCipher>,
     rate_limiter: DynamicRateLimiter,
     config: AuthConfig,
     /// Canonical cipher for new TOTP secret writes (enc:v1: format).
@@ -340,6 +342,10 @@ impl AcmeLocalAuthService {
             _ => None,
         };
 
+        let oauth_cipher = auth.oauth_secret_key.as_ref().and_then(|key| {
+            OAuthTokenCipher::from_key_string(AUTH_OAUTH_SECRET_KEY_ENV, key.expose()).ok()
+        });
+
         // Rate limiter with background cleanup
         let rate_limiter = match auth_config.rate_limit_backend {
             RateLimitBackendType::InMemory => DynamicRateLimiter::in_memory(
@@ -408,6 +414,7 @@ impl AcmeLocalAuthService {
             webauthn_rp_id,
             webauthn_rp_origin,
             google_oauth,
+            oauth_cipher,
             rate_limiter,
             config: auth_config,
             totp_cipher,

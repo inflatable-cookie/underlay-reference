@@ -1738,7 +1738,9 @@ mod bounded_route_tests {
         let auth_provider: Arc<dyn AuthProvider> = Arc::new(FixedUserAuthProvider { user_id });
         let email = &test_config().shared.services.email;
         let email_manager = Arc::new(
-            acme_infra::create_email_manager(email).expect("test email manager should build"),
+            acme_infra::create_email_manager(email)
+                .await
+                .expect("test email manager should build"),
         );
         let email_templates = Arc::new(
             acme_infra::create_template_engine(email).expect("test email templates should build"),

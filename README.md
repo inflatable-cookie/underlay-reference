@@ -32,7 +32,7 @@ app-local Cargo workspace, so it is not a JavaScript workspace member.
 
 Committed application dependencies resolve Underlay from Git, not from sibling
 source paths. They are temporarily pinned to the pre-release commit
-`aae97d21`; the v0.13.0 tags replace it once cut.
+`09bc8dfa`; the v0.13.0 tags replace it once cut.
 
 ## Documentation Authority
 
@@ -187,12 +187,12 @@ Bootstrap notes:
 The reference template consumes Underlay from the released Git repository:
 
 ```json
-"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#aae97d21a2fdcc80ffd94eb12f64892687ae4e57",
+"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f",
 "@inflatable-cookie/nightfire": ">=0.7.0 <0.8"
 ```
 
 ```toml
-underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "aae97d21a2fdcc80ffd94eb12f64892687ae4e57" }
+underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
 # HTTPS, not ssh: Underlay's own workspace uses this URL, and Cargo builds two
 # copies of nightfire when the two sources differ.
 nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.0" }
@@ -439,12 +439,13 @@ Cargo locks narrowly.
 ## Environment Variables
 
 Config is Underlay's canonical schema, loaded by `underlay-config`
-([contract 031](https://github.com/inflatable-cookie/underlay/blob/aae97d21a2fdcc80ffd94eb12f64892687ae4e57/docs/knowledge/contracts/031-config-and-secrets.md)).
+([contract 031](https://github.com/inflatable-cookie/underlay/blob/09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f/docs/knowledge/contracts/031-config-and-secrets.md)).
 Later layers win:
 
 1. `config/default.toml` (committed, environment-neutral)
 2. `config/<ENVIRONMENT>.toml` (required for deployed environments)
-3. `config/local.toml` (personal overrides, gitignored, never when deployed)
+3. `config/local.toml` (personal overrides, gitignored; not read in `test` or
+   when deployed)
 4. environment variables (secrets and per-deployment wiring)
 
 App-only settings live under `[acme_api.*]`. `.env` files are not read.
@@ -471,8 +472,8 @@ unrecognised name behaves as production.
 | `ENCRYPTION_KEY` | deployed; local-dev warns |
 
 A deployed API also needs, in its overlay: `app.urls`, `web.cors`,
-`services.email` (a real adapter), `services.s3.bucket` (or
-`allow_noop = true`) and `auth.webauthn_rp_id`.
+`services.email` (a real adapter and your own `default_from`),
+`services.s3.bucket` (or `allow_noop = true`) and `auth.webauthn_rp_id`.
 
 ## Adding Your Domain
 

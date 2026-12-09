@@ -1,6 +1,6 @@
 # Adopt the Underlay 0.13 config framework
 
-Underlay is pinned to pre-release commit `aae97d21`.
+Underlay is pinned to pre-release commit `09bc8dfa`.
 
 Breaking for existing checkouts and deployments:
 

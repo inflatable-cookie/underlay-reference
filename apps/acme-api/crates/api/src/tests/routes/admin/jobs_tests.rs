@@ -34,8 +34,11 @@ async fn build_test_state(pool: sqlx::PgPool) -> AppState {
         Arc::new(AcmeLocalAuthProvider::new(local_auth.clone()));
 
     let email = &test_config().shared.services.email;
-    let email_manager =
-        Arc::new(acme_infra::create_email_manager(email).expect("should create email manager"));
+    let email_manager = Arc::new(
+        acme_infra::create_email_manager(email)
+            .await
+            .expect("should create email manager"),
+    );
     let email_templates = Arc::new(
         acme_infra::create_template_engine(email).expect("should create email template engine"),
     );

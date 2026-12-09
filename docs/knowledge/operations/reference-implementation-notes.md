@@ -297,10 +297,10 @@ is no router entry point that reads the environment itself.
 
 ## Public config generation
 
-Both `generate-public-config.ts` scripts read `[app.urls]` through the legacy
-`loadConfigStack`, because the pinned Underlay root package exports no
-`loadConfig` or `generatePublicConfig`. Move them to `generatePublicConfig` once
-`@inflatable-cookie/underlay-config` is installable by tag.
+Both `generate-public-config.ts` scripts call `generatePublicConfig` from
+`@inflatable-cookie/underlay/config`, so they load the same stack and env
+bindings as the API. They need `ENVIRONMENT` (Effigy selectors supply `effigy`);
+a deployed build also needs that environment's overlay.
 
 ## Validation quick commands
 

@@ -70,16 +70,8 @@ impl AppSection for AcmeSection {
     }
 
     fn validate(&self, cx: &Context<'_>, report: &mut Report) {
-        if cx.requires(Service::Web) {
-            let urls = &cx.shared().app.urls;
-            match &urls.api_version {
-                None => report.error("app.urls.api_version", "required"),
-                Some(version) if !urls.supported_versions.contains(version) => report.error(
-                    "app.urls.supported_versions",
-                    "must include app.urls.api_version",
-                ),
-                Some(_) => {}
-            }
+        if cx.requires(Service::Web) && cx.shared().app.urls.api_version.is_none() {
+            report.error("app.urls.api_version", "required");
         }
         if cx.requires(Service::Auth)
             && cx.env().is_deployed()

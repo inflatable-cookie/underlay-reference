@@ -221,7 +221,8 @@ win:
 
 1. `config/default.toml` (workspace root, committed, environment-neutral)
 2. `config/<ENVIRONMENT>.toml` (required when deployed)
-3. `config/local.toml` (optional personal overrides, never when deployed)
+3. `config/local.toml` (optional personal overrides; not read in `test` or when
+   deployed)
 4. environment variables
 
 `crates/infra/src/config.rs` declares the one app table, `[acme_api]`, and its

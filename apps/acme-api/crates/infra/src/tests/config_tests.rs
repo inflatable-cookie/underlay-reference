@@ -205,7 +205,7 @@ fn api_version_must_be_a_supported_version() {
         .production()
         .expect_err("unsupported default version");
     assert!(
-        report.to_string().contains("app.urls.supported_versions"),
+        report.to_string().contains("app.urls.api_version"),
         "{report}"
     );
 }
