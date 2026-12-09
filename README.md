@@ -31,8 +31,7 @@ package edges use `workspace:*`. `apps/acme-api` is Rust-only and keeps its own
 app-local Cargo workspace, so it is not a JavaScript workspace member.
 
 Committed application dependencies resolve Underlay from Git, not from sibling
-source paths. They are temporarily pinned to the pre-release commit
-`09bc8dfa`; the v0.13.0 tags replace it once cut.
+source paths, pinned to the `v0.13.0` tag.
 
 ## Documentation Authority
 
@@ -187,12 +186,12 @@ Bootstrap notes:
 The reference template consumes Underlay from the released Git repository:
 
 ```json
-"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f",
+"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#v0.13.0",
 "@inflatable-cookie/nightfire": ">=0.7.0 <0.8"
 ```
 
 ```toml
-underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", rev = "09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f" }
+underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "v0.13.0" }
 # HTTPS, not ssh: Underlay's own workspace uses this URL, and Cargo builds two
 # copies of nightfire when the two sources differ.
 nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.0" }
@@ -439,7 +438,7 @@ Cargo locks narrowly.
 ## Environment Variables
 
 Config is Underlay's canonical schema, loaded by `underlay-config`
-([contract 031](https://github.com/inflatable-cookie/underlay/blob/09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f/docs/knowledge/contracts/031-config-and-secrets.md)).
+([contract 031](https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/knowledge/contracts/031-config-and-secrets.md)).
 Later layers win:
 
 1. `config/default.toml` (committed, environment-neutral)

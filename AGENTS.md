@@ -126,7 +126,7 @@ Product-managed temp files keep their existing behavior.
 ## Shared framework docs
 
 For shared framework conventions, prefer Underlay docs at
-<https://github.com/inflatable-cookie/underlay/tree/09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f/docs/guides/>. Do
+<https://github.com/inflatable-cookie/underlay/tree/v0.13.0/docs/guides/>. Do
 not create parallel planning or report docs elsewhere in this repo.
 
 ## Internal Writing Style

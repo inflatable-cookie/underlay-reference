@@ -52,10 +52,10 @@ Repo notes:
 Use `../../docs/` as the reference-app docs authority. Do not create package-local planning or report docs.
 
 - `../../docs/knowledge/operations/reference-implementation-notes.md`
-- <https://github.com/inflatable-cookie/underlay/blob/09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f/docs/guides/040-rust-backend.md>
-- <https://github.com/inflatable-cookie/underlay/blob/09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f/docs/guides/050-database.md>
-- <https://github.com/inflatable-cookie/underlay/blob/09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f/docs/guides/055-background-jobs.md>
-- <https://github.com/inflatable-cookie/underlay/blob/09bc8dfa490e7dc38ec9d845e3c4e2e7e2122f6f/docs/guides/070-api-handlers.md>
+- <https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/guides/040-rust-backend.md>
+- <https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/guides/050-database.md>
+- <https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/guides/055-background-jobs.md>
+- <https://github.com/inflatable-cookie/underlay/blob/v0.13.0/docs/guides/070-api-handlers.md>
 
 ## Internal Writing Style
 
