@@ -300,7 +300,10 @@ trusted proxy sets it, never because the header is present.
 - Underlay 0.13 binds `EFFIGY_PROFILE_S3_ENDPOINT` and
   `EFFIGY_PROFILE_S3_PUBLIC_URL`, not the bucket name, so the name stays
   literal and follows `project_name` by hand.
-- The bundle provisions dev only. Deployed environments keep the API's startup
+- The bundle provisions dev only. Under `effigy` the app does not create the
+  bucket at startup: it probes it read-only, because a bucket the app created
+  would carry no CORS rule, and a missing bucket logs a warning instead of
+  being silently made. Every other environment keeps the app's startup
   reconcile, which creates and policies the declared bucket and stops a
   deployed API that cannot reach it.
 
