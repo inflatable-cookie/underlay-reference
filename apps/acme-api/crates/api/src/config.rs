@@ -13,8 +13,8 @@ pub use underlay_blob::BlobUploadConfig;
 ///
 /// # Example
 ///
-/// ```ignore
-/// use acme_api::config::AcmeConfig;
+/// ```
+/// use acme_api::config::{AcmeConfig, BlobUploadConfig};
 ///
 /// // Use all defaults
 /// let config = AcmeConfig::default();
@@ -24,7 +24,6 @@ pub use underlay_blob::BlobUploadConfig;
 ///     .with_media(|m| m.max_file_size_mb(100));
 ///
 /// // Or replace media config entirely
-/// use acme_api::config::BlobUploadConfig;
 /// let config = AcmeConfig {
 ///     media: BlobUploadConfig::default().max_file_size_mb(100),
 /// };
@@ -45,7 +44,9 @@ impl AcmeConfig {
     ///
     /// # Example
     ///
-    /// ```ignore
+    /// ```
+    /// use acme_api::config::AcmeConfig;
+    ///
     /// let config = AcmeConfig::default()
     ///     .with_media(|m| m.max_file_size_mb(100));
     /// ```
