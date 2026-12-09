@@ -1,511 +1,211 @@
-use super::*;
+//! Acme's side of the config contract: the committed stack loads, the
+//! `[acme_api]` table is validated, and unsafe deployed settings are refused.
+//!
+//! Every load uses `env_source`, so no test reads or mutates the process
+//! environment.
+
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+use underlay_config::{assert_env_keys_declared, AppSection};
 
-/// Serialize env-mutating tests and clear the host-profile override, which a
-/// developer's `dev:test` or `hybrid:exec` shell exports for the running app.
-fn lock_env() -> std::sync::MutexGuard<'static, ()> {
-    let guard = ENV_LOCK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    std::env::remove_var("EFFIGY_PROFILE_ADMIN_PUBLIC_URL");
-    guard
-}
+use super::*;
 
-fn with_env_var(key: &str, value: Option<&str>) -> Option<String> {
-    let previous = std::env::var(key).ok();
-    match value {
-        Some(value) => std::env::set_var(key, value),
-        None => std::env::remove_var(key),
-    }
-    previous
-}
+const COMMITTED_CONFIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../config");
 
-fn restore_env_var(key: &str, previous: Option<String>) {
-    match previous {
-        Some(value) => std::env::set_var(key, value),
-        None => std::env::remove_var(key),
-    }
-}
+const SECRETS: &[(&str, &str)] = &[
+    ("DATABASE_URL", "postgres://app@db.internal/acme"),
+    ("AUTH_JWT_PRIVATE_KEY", "test-private-key"),
+    ("AUTH_JWT_PUBLIC_KEY", "test-public-key"),
+    ("ENCRYPTION_KEY", "test-encryption-key"),
+];
 
-fn unique_temp_dir() -> PathBuf {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("time went backwards")
-        .as_nanos();
-    std::env::temp_dir().join(format!(
-        "acme-infra-config-tests-{}-{}",
-        std::process::id(),
-        nanos
-    ))
-}
+/// A production overlay that passes every deployed check.
+const SAFE_PRODUCTION: &str = r#"
+[app.urls]
+api_base_url = "https://api.acme.example"
+front_url = "https://acme.example"
+admin_url = "https://admin.acme.example"
 
-fn write_default_toml(base_dir: &Path, content: &str) {
-    let config_dir = base_dir.join("config");
-    std::fs::create_dir_all(&config_dir).expect("failed to create config dir");
-    std::fs::write(config_dir.join("default.toml"), content).expect("failed to write default.toml");
-}
+[web.cors]
+allowed_origins = ["https://acme.example", "https://admin.acme.example"]
 
-#[test]
-fn migrated_behavior_keys_use_typed_config_not_env_overrides() {
-    let _lock = lock_env();
+[web.cookies]
+secure = true
 
-    let test_dir = unique_temp_dir();
-    write_default_toml(
-        &test_dir,
-        r#"
-[email]
-default_from = "typed@example.com"
-app_name = "Typed App"
-app_url = "https://typed.example.com"
-support_email = "support@typed.example.com"
-templates_dir = "typed/templates"
+[services.email]
+adapter = "smtp"
+smtp_host = "smtp.acme.example"
+smtp_tls = "required"
+app_url = "https://admin.acme.example"
+
+[services.s3]
+bucket = "acme-media"
 
 [auth]
-jwt_access_token_lifetime_minutes = 77
-jwt_refresh_token_lifetime_days = 88
-jwt_issuer = "typed-issuer"
-jwt_audience = "typed-audience"
-jwt_leeway_seconds = 99
-webauthn_rp_id = "typed-rp-id"
-webauthn_rp_origin = "https://typed-rp.example.com"
-webauthn_rp_name = "Typed RP"
-argon2_memory_kb = 11111
-argon2_iterations = 12
-argon2_parallelism = 13
-"#,
-    );
+webauthn_rp_id = "admin.acme.example"
+webauthn_rp_origins = ["https://admin.acme.example"]
+"#;
 
-    let original_cwd = std::env::current_dir().expect("failed to get cwd");
-    std::env::set_current_dir(&test_dir).expect("failed to set cwd");
+fn load(
+    dir: &Path,
+    environment: &str,
+    extra: &[(&str, &str)],
+) -> Result<AppConfig, underlay_config::ConfigReport> {
+    let mut vars = vec![("ENVIRONMENT", environment)];
+    vars.extend_from_slice(extra);
+    config_loader()
+        .config_dir(dir)
+        .require(API_SERVICES)
+        .env_source(vars)
+        .load()
+}
 
-    let env_overrides = [
-        ("EMAIL_DEFAULT_FROM", "env@example.com"),
-        ("EMAIL_APP_NAME", "Env App"),
-        ("EMAIL_APP_URL", "https://env.example.com"),
-        ("EMAIL_SUPPORT", "support@env.example.com"),
-        ("EMAIL_TEMPLATES_DIR", "env/templates"),
-        ("AUTH_ACCESS_TOKEN_LIFETIME_MINUTES", "15"),
-        ("AUTH_REFRESH_TOKEN_LIFETIME_DAYS", "30"),
-        ("AUTH_JWT_ISSUER", "env-issuer"),
-        ("AUTH_JWT_AUDIENCE", "env-audience"),
-        ("AUTH_JWT_LEEWAY_SECONDS", "30"),
-        ("WEBAUTHN_RP_ID", "env-rp-id"),
-        ("WEBAUTHN_RP_ORIGIN", "https://env-rp.example.com"),
-        ("WEBAUTHN_RP_NAME", "Env RP"),
-        ("ARGON2_MEMORY_KB", "22222"),
-        ("ARGON2_ITERATIONS", "21"),
-        ("ARGON2_PARALLELISM", "22"),
-    ];
-    let mut previous = Vec::new();
-    for (key, value) in env_overrides {
-        previous.push((key, with_env_var(key, Some(value))));
+/// A scratch config directory: the committed `default.toml` plus overlays.
+struct ScratchConfig(PathBuf);
+
+impl ScratchConfig {
+    fn new(overlay: Option<&str>) -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "acme-config-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&dir).expect("create scratch config dir");
+        std::fs::copy(
+            Path::new(COMMITTED_CONFIG).join("default.toml"),
+            dir.join("default.toml"),
+        )
+        .expect("copy default.toml");
+        if let Some(overlay) = overlay {
+            std::fs::write(dir.join("production.toml"), overlay).expect("write overlay");
+        }
+        Self(dir)
     }
 
-    let config = AppConfig::from_env().expect("valid config stack");
-    assert_eq!(config.email.default_from, "typed@example.com");
-    assert_eq!(config.email.app_name, "Typed App");
-    assert_eq!(config.email.app_url, "https://typed.example.com");
-    assert_eq!(config.email.support_email, "support@typed.example.com");
-    assert_eq!(config.email.templates_dir, "typed/templates");
-    assert_eq!(config.behavior.auth.jwt_access_token_lifetime_minutes, 77);
-    assert_eq!(config.behavior.auth.jwt_refresh_token_lifetime_days, 88);
-    assert_eq!(config.behavior.auth.jwt_issuer, "typed-issuer");
+    fn production(&self) -> Result<AppConfig, underlay_config::ConfigReport> {
+        load(&self.0, "production", SECRETS)
+    }
+}
+
+impl Drop for ScratchConfig {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn env_authority_declares_every_app_key() {
+    assert_env_keys_declared(
+        Path::new(COMMITTED_CONFIG).join("env.toml"),
+        AcmeSection::env_keys(),
+    );
+}
+
+#[test]
+fn committed_stack_loads_in_each_development_environment() {
+    for environment in ["local", "effigy", "test"] {
+        let config = load(Path::new(COMMITTED_CONFIG), environment, &[])
+            .unwrap_or_else(|report| panic!("{environment}: {report}"));
+        assert_eq!(config.app.rate_limit.backend, RateLimitBackend::Memory);
+    }
+}
+
+#[test]
+fn legacy_names_still_select_the_environment_and_database() {
+    let config = config_loader()
+        .config_dir(COMMITTED_CONFIG)
+        .require(DB_TOOL_SERVICES)
+        .env_source([
+            ("ACME_ENV", "test"),
+            ("ACME_DATABASE_URL", "postgres://legacy@localhost/acme"),
+        ])
+        .load::<AcmeSection>()
+        .expect("legacy names should load");
+    assert_eq!(config.env, Environment::Test);
     assert_eq!(
-        config.behavior.auth.jwt_audience.as_deref(),
-        Some("typed-audience")
+        config
+            .shared
+            .services
+            .postgres
+            .url
+            .as_ref()
+            .map(|url| url.expose()),
+        Some("postgres://legacy@localhost/acme")
     );
-    assert_eq!(config.behavior.auth.jwt_leeway_seconds, 99);
-    assert_eq!(config.behavior.auth.webauthn_rp_id, "typed-rp-id");
-    assert_eq!(
-        config.behavior.auth.webauthn_rp_origin,
-        "https://typed-rp.example.com"
-    );
-    assert_eq!(config.behavior.auth.webauthn_rp_name, "Typed RP");
-    assert_eq!(config.behavior.auth.argon2_memory_kb, 11111);
-    assert_eq!(config.behavior.auth.argon2_iterations, 12);
-    assert_eq!(config.behavior.auth.argon2_parallelism, 13);
-
-    for (key, value) in previous {
-        restore_env_var(key, value);
-    }
-    std::env::set_current_dir(original_cwd).expect("failed to restore cwd");
-    std::fs::remove_dir_all(test_dir).expect("failed to remove temp dir");
 }
 
 #[test]
-fn legacy_behavior_key_collection_detects_set_env_keys() {
-    let _lock = lock_env();
-
-    let prev_a = with_env_var("EMAIL_DEFAULT_FROM", Some("legacy@example.com"));
-    let prev_b = with_env_var("AUTH_JWT_ISSUER", Some("legacy-issuer"));
-    let prev_c = with_env_var("ARGON2_ITERATIONS", None);
-
-    let keys = collect_set_legacy_behavior_env_keys();
-    assert!(
-        keys.iter().any(|(k, _)| *k == "EMAIL_DEFAULT_FROM"),
-        "expected EMAIL_DEFAULT_FROM to be detected"
-    );
-    assert!(
-        keys.iter().any(|(k, _)| *k == "AUTH_JWT_ISSUER"),
-        "expected AUTH_JWT_ISSUER to be detected"
-    );
-    assert!(
-        !keys.iter().any(|(k, _)| *k == "ARGON2_ITERATIONS"),
-        "expected ARGON2_ITERATIONS to be absent when unset"
-    );
-
-    restore_env_var("EMAIL_DEFAULT_FROM", prev_a);
-    restore_env_var("AUTH_JWT_ISSUER", prev_b);
-    restore_env_var("ARGON2_ITERATIONS", prev_c);
-}
-
-// ============================================================================
-// Settled startup-failure policy (g09.047)
-// ============================================================================
-//
-// `local`, `effigy`, and `test` are the bounded non-deployed set. Everything
-// else — including `dev`, and including any unrecognised name, which
-// `Environment::parse` resolves to production — fails closed.
-
-#[test]
-fn only_local_effigy_and_test_may_warn_and_continue() {
-    for environment in [Environment::Local, Environment::Effigy, Environment::Test] {
-        assert_eq!(
-            startup_posture(environment),
-            StartupPosture::WarnAndContinue,
-            "{environment:?} is a bounded non-deployed environment and may warn"
-        );
-    }
+fn production_without_an_overlay_is_refused() {
+    let report = ScratchConfig::new(None)
+        .production()
+        .expect_err("a deployed environment needs its overlay");
+    assert!(report.to_string().contains("production.toml"), "{report}");
 }
 
 #[test]
-fn deployed_environments_are_fatal() {
-    for environment in [Environment::Dev, Environment::Staging, Environment::Prod] {
-        assert_eq!(
-            startup_posture(environment),
-            StartupPosture::Fatal,
-            "{environment:?} is deployed and must fail closed"
-        );
-    }
+fn a_safe_production_overlay_loads() {
+    ScratchConfig::new(Some(SAFE_PRODUCTION))
+        .production()
+        .unwrap_or_else(|report| panic!("{report}"));
 }
 
 #[test]
-fn dev_is_deployed_not_a_developer_environment() {
-    // Regression guard: `is_development()` returns true for Dev, so deriving
-    // the boundary from it would let a deployed `dev` runtime boot on code
-    // defaults with insecure cookies.
-    assert!(Environment::Dev.is_development());
-    assert!(startup_posture(Environment::Dev).is_fatal());
-}
-
-#[test]
-fn unrecognised_environment_name_fails_closed() {
-    let parsed = Environment::parse("staging-2");
-    assert_eq!(parsed, Environment::Prod);
-    assert!(startup_posture(parsed).is_fatal());
-}
-
-#[test]
-fn insecure_cookies_are_fatal_only_outside_the_non_deployed_set() {
-    for environment in [Environment::Local, Environment::Effigy, Environment::Test] {
-        assert!(
-            enforce_cookie_secure(environment, false).is_ok(),
-            "{environment:?} may serve a plaintext loopback stack"
-        );
-    }
-
-    for environment in [Environment::Dev, Environment::Staging, Environment::Prod] {
-        let err = enforce_cookie_secure(environment, false)
-            .expect_err("COOKIE_SECURE=false must be fatal in a deployed environment");
-        assert!(matches!(err, ConfigError::InsecureAuthCookies { .. }));
-    }
-}
-
-#[test]
-fn secure_cookies_are_always_accepted() {
-    for environment in [
-        Environment::Local,
-        Environment::Effigy,
-        Environment::Test,
-        Environment::Dev,
-        Environment::Staging,
-        Environment::Prod,
+fn each_unsafe_production_setting_is_refused() {
+    for (from, to, subject) in [
+        (
+            r#"adapter = "smtp""#,
+            r#"adapter = "noop""#,
+            "services.email.adapter",
+        ),
+        ("smtp.acme.example", "127.0.0.1", "services.email.smtp_host"),
+        (
+            r#"["https://acme.example", "https://admin.acme.example"]"#,
+            r#"["*"]"#,
+            "web.cors.allowed_origins[0]",
+        ),
+        ("secure = true", "secure = false", "web.cookies.secure"),
+        (
+            "secure = true",
+            "secure = true\ncsrf_protection = false",
+            "web.cookies.csrf_protection",
+        ),
+        (
+            "[auth]",
+            "[auth]\njwt_private_key = \"in-a-file\"",
+            "jwt_private_key",
+        ),
     ] {
-        assert!(enforce_cookie_secure(environment, true).is_ok());
+        let overlay = SAFE_PRODUCTION.replacen(from, to, 1);
+        let report = ScratchConfig::new(Some(&overlay))
+            .production()
+            .expect_err(subject);
+        assert!(report.to_string().contains(subject), "{subject}: {report}");
     }
 }
 
 #[test]
-fn csrf_disablement_is_rejected_by_every_deployed_environment() {
-    for environment in [Environment::Local, Environment::Effigy, Environment::Test] {
-        assert!(
-            !resolve_csrf_protection(environment, false).expect("allowed in the non-deployed set"),
-            "{environment:?} may disable CSRF"
-        );
-    }
+fn deployed_redis_rate_limiting_needs_a_url() {
+    let overlay = format!("{SAFE_PRODUCTION}\n[acme_api.rate_limit]\nbackend = \"redis\"\n");
+    let scratch = ScratchConfig::new(Some(&overlay));
+    let report = scratch.production().expect_err("redis without a URL");
+    assert!(report.to_string().contains("REDIS_URL"), "{report}");
 
-    for environment in [Environment::Dev, Environment::Staging, Environment::Prod] {
-        let err = resolve_csrf_protection(environment, false)
-            .expect_err("CSRF disablement must be rejected in a deployed environment");
-        assert!(matches!(err, ConfigError::CsrfDisabled { .. }));
-    }
+    let mut vars = SECRETS.to_vec();
+    vars.push(("REDIS_URL", "redis://redis.internal:6379"));
+    load(&scratch.0, "production", &vars).unwrap_or_else(|report| panic!("{report}"));
 }
 
 #[test]
-fn csrf_stays_enabled_when_not_disabled() {
-    for environment in [Environment::Local, Environment::Prod] {
-        assert!(resolve_csrf_protection(environment, true).expect("enabled is always valid"));
-    }
-}
-
-#[test]
-fn csrf_protection_defaults_to_enabled_when_unset() {
-    let _lock = lock_env();
-
-    let previous = with_env_var("CSRF_PROTECTION", None);
-    assert!(csrf_protection_requested(), "unset must mean protected");
-
-    with_env_var("CSRF_PROTECTION", Some("nonsense"));
+fn api_version_must_be_a_supported_version() {
+    let overlay =
+        SAFE_PRODUCTION.replacen("[app.urls]", "[app.urls]\napi_version = \"1999-01-01\"", 1);
+    let report = ScratchConfig::new(Some(&overlay))
+        .production()
+        .expect_err("unsupported default version");
     assert!(
-        !csrf_protection_requested(),
-        "an explicit non-truthy value is a disablement request, resolved by policy"
-    );
-
-    with_env_var("CSRF_PROTECTION", Some(" TRUE "));
-    assert!(
-        csrf_protection_requested(),
-        "value is trimmed and case-folded"
-    );
-
-    restore_env_var("CSRF_PROTECTION", previous);
-}
-
-#[test]
-fn malformed_config_stack_is_fatal_in_a_deployed_environment() {
-    let _lock = lock_env();
-
-    let test_dir = unique_temp_dir();
-    write_default_toml(&test_dir, "this is not = valid toml [[[");
-
-    let original_cwd = std::env::current_dir().expect("failed to read cwd");
-    std::env::set_current_dir(&test_dir).expect("failed to enter temp dir");
-    let previous_env = with_env_var("ENVIRONMENT", Some("production"));
-    let previous_legacy = with_env_var("ACME_ENV", None);
-
-    let result = AppBehaviorConfig::load();
-
-    restore_env_var("ACME_ENV", previous_legacy);
-    restore_env_var("ENVIRONMENT", previous_env);
-    std::env::set_current_dir(original_cwd).expect("failed to restore cwd");
-    std::fs::remove_dir_all(test_dir).expect("failed to remove temp dir");
-
-    let err = result.expect_err("a malformed stack must not degrade to defaults when deployed");
-    assert!(matches!(err, ConfigError::ConfigStack { .. }));
-}
-
-#[test]
-fn malformed_config_stack_falls_back_to_defaults_in_local() {
-    let _lock = lock_env();
-
-    let test_dir = unique_temp_dir();
-    write_default_toml(&test_dir, "this is not = valid toml [[[");
-
-    let original_cwd = std::env::current_dir().expect("failed to read cwd");
-    std::env::set_current_dir(&test_dir).expect("failed to enter temp dir");
-    let previous_env = with_env_var("ENVIRONMENT", Some("local"));
-    let previous_legacy = with_env_var("ACME_ENV", None);
-
-    let result = AppBehaviorConfig::load();
-
-    restore_env_var("ACME_ENV", previous_legacy);
-    restore_env_var("ENVIRONMENT", previous_env);
-    std::env::set_current_dir(original_cwd).expect("failed to restore cwd");
-    std::fs::remove_dir_all(test_dir).expect("failed to remove temp dir");
-
-    let behavior = result.expect("local dev keeps booting on committed defaults");
-    assert_eq!(
-        behavior.runtime.port,
-        AppBehaviorConfig::default().runtime.port
-    );
-}
-
-// ============================================================================
-// Bootstrap-only env boundary (g09.047 review)
-// ============================================================================
-//
-// Behavior knobs live in typed config with committed defaults. The migrated
-// env keys are read only to warn, never to configure, and are absent from
-// config/env-manifest.txt.
-
-#[test]
-fn migrated_behavior_keys_are_declared_legacy() {
-    for key in [
-        "SESSION_MAX_ABSOLUTE_DAYS",
-        "SUPPORTED_API_VERSIONS",
-        "DEFAULT_API_VERSION",
-        "COOKIE_PREFIX",
-        "COOKIE_SAMESITE_STRICT",
-        "REFRESH_TOKEN_MAX_AGE",
-    ] {
-        assert!(
-            LEGACY_BEHAVIOR_ENV_KEYS.iter().any(|(k, _)| *k == key),
-            "{key} moved to typed config and must warn when still set"
-        );
-    }
-}
-
-#[test]
-fn api_version_defaults_are_self_consistent() {
-    let behavior = AppBehaviorConfig::default();
-    assert!(
-        !behavior.api.supported_versions.is_empty(),
-        "an empty supported set would reject every business request"
-    );
-    assert!(
-        behavior
-            .api
-            .supported_versions
-            .contains(&behavior.api.default_version),
-        "the default version must be one the server accepts"
-    );
-}
-
-#[test]
-fn cookie_defaults_are_the_safe_ones() {
-    let behavior = AppBehaviorConfig::default();
-    assert!(
-        behavior.cors.cookie_same_site_strict,
-        "SameSite=Strict is the default; Lax is an explicit local opt-out"
-    );
-    assert!(behavior.cors.refresh_token_max_age_secs > 0);
-}
-
-#[test]
-fn typed_api_and_cookie_config_override_the_defaults() {
-    let _lock = lock_env();
-
-    let test_dir = unique_temp_dir();
-    write_default_toml(
-        &test_dir,
-        r#"
-[api]
-supported_versions = ["2025-01-01", "2026-01-01"]
-default_version = "2026-01-01"
-
-[cors]
-cookie_prefix = "acme_"
-cookie_same_site_strict = false
-refresh_token_max_age_secs = 900
-"#,
-    );
-
-    let original_cwd = std::env::current_dir().expect("failed to read cwd");
-    std::env::set_current_dir(&test_dir).expect("failed to enter temp dir");
-    let previous_env = with_env_var("ENVIRONMENT", Some("local"));
-    let previous_legacy = with_env_var("ACME_ENV", None);
-
-    let result = AppBehaviorConfig::load();
-
-    restore_env_var("ACME_ENV", previous_legacy);
-    restore_env_var("ENVIRONMENT", previous_env);
-    std::env::set_current_dir(original_cwd).expect("failed to restore cwd");
-    std::fs::remove_dir_all(test_dir).expect("failed to remove temp dir");
-
-    let behavior = result.expect("valid config stack");
-    assert_eq!(
-        behavior.api.supported_versions,
-        vec!["2025-01-01".to_string(), "2026-01-01".to_string()]
-    );
-    assert_eq!(behavior.api.default_version, "2026-01-01");
-    assert_eq!(behavior.cors.cookie_prefix, "acme_");
-    assert!(!behavior.cors.cookie_same_site_strict);
-    assert_eq!(behavior.cors.refresh_token_max_age_secs, 900);
-}
-
-#[test]
-fn a_default_version_outside_the_supported_set_falls_back() {
-    let _lock = lock_env();
-
-    let test_dir = unique_temp_dir();
-    write_default_toml(
-        &test_dir,
-        r#"
-[api]
-supported_versions = ["2025-01-01"]
-default_version = "2030-01-01"
-"#,
-    );
-
-    let original_cwd = std::env::current_dir().expect("failed to read cwd");
-    std::env::set_current_dir(&test_dir).expect("failed to enter temp dir");
-    let previous_env = with_env_var("ENVIRONMENT", Some("local"));
-    let previous_legacy = with_env_var("ACME_ENV", None);
-
-    let result = AppBehaviorConfig::load();
-
-    restore_env_var("ACME_ENV", previous_legacy);
-    restore_env_var("ENVIRONMENT", previous_env);
-    std::env::set_current_dir(original_cwd).expect("failed to restore cwd");
-    std::fs::remove_dir_all(test_dir).expect("failed to remove temp dir");
-
-    let behavior = result.expect("valid config stack");
-    assert_eq!(
-        behavior.api.default_version, "2025-01-01",
-        "an unserviceable default must fall back rather than reject every request"
-    );
-}
-
-#[test]
-fn migrated_env_keys_no_longer_configure_anything() {
-    let _lock = lock_env();
-
-    let test_dir = unique_temp_dir();
-    write_default_toml(&test_dir, "[api]\nsupported_versions = [\"2025-01-01\"]\n");
-
-    let original_cwd = std::env::current_dir().expect("failed to read cwd");
-    std::env::set_current_dir(&test_dir).expect("failed to enter temp dir");
-    let previous = [
-        ("ENVIRONMENT", with_env_var("ENVIRONMENT", Some("local"))),
-        ("ACME_ENV", with_env_var("ACME_ENV", None)),
-        (
-            "SUPPORTED_API_VERSIONS",
-            with_env_var("SUPPORTED_API_VERSIONS", Some("1999-01-01")),
-        ),
-        (
-            "DEFAULT_API_VERSION",
-            with_env_var("DEFAULT_API_VERSION", Some("1999-01-01")),
-        ),
-        (
-            "COOKIE_PREFIX",
-            with_env_var("COOKIE_PREFIX", Some("evil_")),
-        ),
-        (
-            "SESSION_MAX_ABSOLUTE_DAYS",
-            with_env_var("SESSION_MAX_ABSOLUTE_DAYS", Some("9999")),
-        ),
-    ];
-
-    let result = AppBehaviorConfig::load();
-
-    for (key, value) in previous {
-        restore_env_var(key, value);
-    }
-    std::env::set_current_dir(original_cwd).expect("failed to restore cwd");
-    std::fs::remove_dir_all(test_dir).expect("failed to remove temp dir");
-
-    let behavior = result.expect("valid config stack");
-    let defaults = AppBehaviorConfig::default();
-    assert_eq!(
-        behavior.api.supported_versions,
-        vec!["2025-01-01".to_string()]
-    );
-    assert_eq!(behavior.api.default_version, "2025-01-01");
-    assert_eq!(behavior.cors.cookie_prefix, defaults.cors.cookie_prefix);
-    assert_eq!(
-        behavior.auth.absolute_session_timeout_days,
-        defaults.auth.absolute_session_timeout_days,
+        report.to_string().contains("app.urls.supported_versions"),
+        "{report}"
     );
 }

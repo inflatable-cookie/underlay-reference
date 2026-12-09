@@ -127,7 +127,7 @@ configuration fails those tests instead of returning early as a pass.
   - `has_recent_alert(...)`
   - `insert_alert_event(...)`
 - Persist alert events in `auth.security_alert_events` with indexes on `created_at` and `(alert_type, ip_address, created_at)`.
-- Config defaults (from `config/default.toml`):
+- Config defaults (`[auth]` in `config/default.toml`):
   - `security_alert_window_secs = 600`
   - `security_alert_cooldown_secs = 1800`
   - `security_alert_failed_attempts_threshold = 20`
@@ -290,11 +290,17 @@ transaction. Their orderings include a unique ID tie-breaker. In particular,
 media reconciliation traverses every usage-edge batch before applying its
 set-diff; it does not treat one batch as the full owner state.
 
-The runtime router resolves `ENVIRONMENT` with the legacy `ACME_ENV` fallback
-and mounts OpenAPI only when that resolved value is a development environment.
-Unset and unknown values fail closed to production. The public `build_router`
-tooling entry point uses the same gate, so tests and offline tools do not get
-an unconditional documentation mount.
+The runtime router takes the environment `ConfigLoader` resolved (including the
+legacy `ACME_ENV` name) and mounts OpenAPI only for a development environment.
+Unknown names resolve to production; an unset `ENVIRONMENT` stops startup. There
+is no router entry point that reads the environment itself.
+
+## Public config generation
+
+Both `generate-public-config.ts` scripts read `[app.urls]` through the legacy
+`loadConfigStack`, because the pinned Underlay root package exports no
+`loadConfig` or `generatePublicConfig`. Move them to `generatePublicConfig` once
+`@inflatable-cookie/underlay-config` is installable by tag.
 
 ## Validation quick commands
 

@@ -3,21 +3,22 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use acme_db::{create_pool, run_migrations};
-use acme_infra::{init_tracing, log_effective_config, AppConfig};
+use acme_db::{create_pool, run_migrations, DbConfig};
+use acme_infra::{
+    create_blob_adapter, init_tracing, load_config, log_effective_config, JOBS_SERVICES,
+};
 use acme_jobs::{
     scheduled_task_definitions, JobRepository, JobRunner, JobRunnerConfig, PgJobNotifier,
     PostgresJobRunnerExt, ScheduledTaskRepository, Scheduler,
 };
 use tracing::{error, info};
-use underlay_blob::{BlobAdapter, NoopAdapter, S3Adapter, S3Config};
 use underlay_media::renditions::RenditionConfig;
 
 #[tokio::main]
 async fn main() {
-    // Load config first. A malformed layered config stack is fatal outside
-    // local/effigy/test; the worker must not run on defaults nobody chose.
-    let app_config = match AppConfig::from_env() {
+    // Load config first. It reports every problem at once and the worker never
+    // runs on a config that failed validation.
+    let app_config = match load_config(JOBS_SERVICES) {
         Ok(config) => config,
         Err(err) => {
             eprintln!("failed to load configuration; job worker exiting: {err}");
@@ -27,15 +28,15 @@ async fn main() {
     init_tracing(&app_config);
     log_effective_config(&app_config);
 
-    let db_url = match app_config.database.url.as_deref() {
-        Some(url) => url,
-        None => {
-            error!("DATABASE_URL is not set; job worker cannot start");
-            return;
+    let db_config = match DbConfig::from_section(&app_config.shared.services.postgres) {
+        Ok(config) => config,
+        Err(err) => {
+            error!(%err, "job worker cannot start");
+            std::process::exit(1);
         }
     };
 
-    let pool = match create_pool(db_url).await {
+    let pool = match create_pool(&db_config).await {
         Ok(pool) => pool,
         Err(err) => {
             error!(%err, "failed to connect to database; job worker exiting");
@@ -50,63 +51,13 @@ async fn main() {
 
     info!("starting acme job worker");
 
-    // Initialize blob adapter for media processing. Mirrors the API binary:
-    // local/dev uses MinIO; production builds real S3 from ACME_S3_* and
-    // refuses to boot with a data-dropping NoopAdapter unless explicitly
-    // opted out.
-    let blob_adapter: Arc<dyn BlobAdapter> = if app_config.env.is_development() {
-        let store = acme_infra::dev_object_store();
-        let s3_config = S3Config::minio_dev(acme_infra::DEV_MEDIA_BUCKET, store.endpoint)
-            .public_url_base(format!(
-                "{}/{}",
-                store.public_url,
-                acme_infra::DEV_MEDIA_BUCKET
-            ))
-            .presign_url_base(store.public_url);
-        match S3Adapter::new(s3_config).await {
-            Ok(adapter) => {
-                if let Err(err) = adapter.ensure_bucket_ready().await {
-                    error!(%err, "failed to reconcile MinIO media bucket");
-                }
-                Arc::new(adapter)
-            }
-            Err(err) => {
-                error!(%err, "failed to create MinIO blob adapter; using noop");
-                Arc::new(NoopAdapter::new())
-            }
+    // Blob storage for media processing, shared with the API binary.
+    let blob_adapter = match create_blob_adapter(&app_config).await {
+        Ok(adapter) => adapter,
+        Err(err) => {
+            error!(%err, "failed to initialise blob storage; job worker exiting");
+            std::process::exit(1);
         }
-    } else if let Ok(bucket) = std::env::var("ACME_S3_BUCKET") {
-        let region = std::env::var("ACME_S3_REGION").unwrap_or_else(|_| "us-east-1".to_string());
-        let mut s3_config = S3Config::new(bucket.clone(), region);
-        if let Ok(endpoint) = std::env::var("ACME_S3_ENDPOINT") {
-            s3_config = s3_config.endpoint_url(endpoint);
-        }
-        if let Ok(public_url_base) = std::env::var("ACME_S3_PUBLIC_URL_BASE") {
-            s3_config = s3_config.public_url_base(public_url_base);
-        }
-        if std::env::var("ACME_S3_PATH_STYLE").as_deref() == Ok("1") {
-            s3_config = s3_config.path_style(true);
-        }
-
-        let adapter = match S3Adapter::new(s3_config).await {
-            Ok(adapter) => adapter,
-            Err(err) => {
-                error!(%err, %bucket, "failed to initialize S3 blob adapter; job worker exiting");
-                std::process::exit(1);
-            }
-        };
-        info!(%bucket, "S3 blob adapter initialised");
-        Arc::new(adapter)
-    } else if std::env::var("ACME_ALLOW_NOOP_BLOB").as_deref() == Ok("1") {
-        tracing::warn!(
-            "ACME_ALLOW_NOOP_BLOB=1 set — media job outputs are discarded (NoopAdapter)"
-        );
-        Arc::new(NoopAdapter::new())
-    } else {
-        error!(
-            "blob storage is not configured (set ACME_S3_BUCKET, or ACME_ALLOW_NOOP_BLOB=1 for a deliberately storage-less deployment); job worker exiting"
-        );
-        std::process::exit(1);
     };
 
     // Rendition config for generated media derivatives.

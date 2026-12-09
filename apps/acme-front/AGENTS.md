@@ -29,8 +29,8 @@ Run `effigy tasks` from `apps/acme-front/` to see what this app owns, and prefer
 Use `../../docs/` as the reference-app docs authority. Do not create package-local planning or report docs.
 
 - `../../docs/knowledge/operations/reference-implementation-notes.md`
-- <https://github.com/inflatable-cookie/underlay/blob/v0.12.0/docs/guides/066-spa-deployment-and-static-auth.md>
-- <https://github.com/inflatable-cookie/underlay/blob/v0.12.0/docs/guides/100-frontend-web.md>
+- <https://github.com/inflatable-cookie/underlay/blob/aae97d21a2fdcc80ffd94eb12f64892687ae4e57/docs/guides/066-spa-deployment-and-static-auth.md>
+- <https://github.com/inflatable-cookie/underlay/blob/aae97d21a2fdcc80ffd94eb12f64892687ae4e57/docs/guides/100-frontend-web.md>
 
 ## Internal Writing Style
 

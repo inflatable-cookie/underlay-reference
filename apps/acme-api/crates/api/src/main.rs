@@ -1,10 +1,12 @@
 //! Acme HTTP API entrypoint.
 
-use acme_db::{create_pool, run_dev_seeds, run_migrations};
-use acme_infra::{create_email_manager, create_template_engine, log_effective_config, AppConfig};
+use acme_db::{create_pool, run_dev_seeds, run_migrations, DbConfig};
+use acme_infra::{
+    create_blob_adapter, create_email_manager, create_template_engine, load_config,
+    log_effective_config, EmailBranding, API_SERVICES,
+};
 use std::sync::Arc;
 use tracing::info;
-use underlay_blob::{BlobAdapter, NoopAdapter, S3Adapter, S3Config};
 
 // Routes and state from the library crate
 use acme_api::config::AcmeConfig;
@@ -13,21 +15,18 @@ use acme_api::state::{AppState, DB_POOL};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // Load config first. A malformed layered config stack is fatal outside
-    // local/effigy/test rather than silently degrading to code defaults.
-    let app_config = AppConfig::from_env()?;
+    // Load config first. It reports every problem at once, including each
+    // unsafe setting in a deployed environment.
+    let app_config = load_config(API_SERVICES)?;
+    let shared = &app_config.shared;
 
     // Initialize tracing with environment-appropriate format
     acme_infra::init_tracing(&app_config);
     log_effective_config(&app_config);
 
-    let db_url = app_config
-        .database
-        .url
-        .clone()
-        .ok_or_else(|| anyhow::anyhow!("DATABASE_URL must be set"))?;
-
-    let pool = create_pool(&db_url).await?;
+    let db_config = DbConfig::from_section(&shared.services.postgres)?;
+    let db_url = db_config.database_url().to_owned();
+    let pool = create_pool(&db_config).await?;
     run_migrations(&pool).await?;
 
     // Run dev seeds only in local dev/test environments against local
@@ -42,8 +41,8 @@ async fn main() -> anyhow::Result<()> {
     }
 
     // Initialize auth service from the already-resolved config authority. It
-    // must not re-resolve ENVIRONMENT or reload the config stack: a second
-    // load could disagree with the posture this binary already enforced.
+    // must not reload the config stack: a second load could disagree with the
+    // posture this binary already validated.
     let local_auth = match acme_auth::AcmeLocalAuthService::from_config(pool.clone(), &app_config) {
         Ok(service) => Arc::new(service),
         Err(err) => {
@@ -56,129 +55,34 @@ async fn main() -> anyhow::Result<()> {
     let auth_provider: Arc<dyn underlay_auth::AuthProvider> =
         Arc::new(acme_auth::AcmeLocalAuthProvider::new(local_auth.clone()));
 
-    // Configure auth cookies. Insecure cookies are fatal outside the bounded
-    // non-deployed set: a deployed runtime must never put a session cookie on
-    // the wire in plaintext.
-    let cookie_secure = app_config.cors.cookie_secure;
-    acme_infra::enforce_cookie_secure(app_config.env, cookie_secure)?;
+    // Auth cookies come from `[web.cookies]`; the refresh cookie lives as long
+    // as the refresh token it carries.
+    let refresh_max_age = u64::try_from(shared.auth.jwt_refresh_token_lifetime_days)? * 86_400;
+    let cookie_config = underlay_http::AuthCookieConfig::from_section(&shared.web.cookies)?
+        .with_refresh_token_max_age(refresh_max_age);
 
-    // Resolve cookie-backed browser mutation protection once, here. The
-    // middleware consumes the decision; it never re-reads the environment per
-    // request, so a later env change cannot weaken a running deployment.
-    let csrf_protection_enabled = acme_infra::resolve_csrf_protection(
-        app_config.env,
-        acme_infra::csrf_protection_requested(),
-    )?;
-
-    // Cookie shape comes from typed config. These are behavior knobs, not
-    // deployment wiring, so they carry committed defaults rather than living
-    // in env; `AppConfig::from_env` warns if the migrated legacy keys are set.
-    let cookies = &app_config.behavior.cors;
-    let same_site = if cookies.cookie_same_site_strict {
-        underlay_http::cookies::SameSite::Strict
-    } else {
-        underlay_http::cookies::SameSite::Lax
-    };
-
-    let mut cookie_config = underlay_http::AuthCookieConfig::new()
-        .with_secure(cookie_secure)
-        .with_same_site(same_site)
-        .with_refresh_token_max_age(cookies.refresh_token_max_age_secs);
-
-    if let Some(domain) = app_config.cors.cookie_domain.clone() {
-        cookie_config = cookie_config.try_with_domain(domain)?;
-    }
-
-    if !cookies.cookie_prefix.is_empty() {
-        cookie_config = cookie_config.try_with_cookie_prefix(cookies.cookie_prefix.clone())?;
-    }
-
-    let email_config = app_config.email.clone();
-
+    let email = &shared.services.email;
     let email_manager = Arc::new(
-        create_email_manager(&email_config)
+        create_email_manager(email)
             .map_err(|e| anyhow::anyhow!("failed to create email manager: {}", e))?,
     );
 
     // Load email templates from disk
     let email_templates = Arc::new(
-        create_template_engine(&email_config)
+        create_template_engine(email)
             .map_err(|e| anyhow::anyhow!("failed to load email templates: {}", e))?,
     );
+    let email_branding = EmailBranding::from(email);
 
     // Initialize email TOTP service
     let email_totp = Arc::new(acme_auth::EmailTotpService::new(
         pool.clone(),
         email_manager.clone(),
         email_templates.clone(),
-        email_config.clone(),
+        email_branding.clone(),
     ));
 
-    // Initialize blob storage adapter.
-    // Local/dev uses the shared MinIO-backed S3 shape; production builds a
-    // real S3 adapter from ACME_S3_* env vars (credentials come from the AWS
-    // default chain: env vars, shared config, or an instance/task role).
-    let blob_adapter: Arc<dyn BlobAdapter> = if app_config.env.is_development() {
-        let store = acme_infra::dev_object_store();
-        let s3_config = S3Config::minio_dev(acme_infra::DEV_MEDIA_BUCKET, store.endpoint)
-            .public_url_base(format!(
-                "{}/{}",
-                store.public_url,
-                acme_infra::DEV_MEDIA_BUCKET
-            ))
-            .presign_url_base(store.public_url);
-        match S3Adapter::new(s3_config).await {
-            Ok(adapter) => {
-                if let Err(err) = adapter.ensure_bucket_ready().await {
-                    tracing::warn!(%err, "Failed to reconcile MinIO media bucket");
-                }
-                Arc::new(adapter)
-            }
-            Err(e) => {
-                tracing::warn!(%e, "Failed to initialize MinIO blob adapter, falling back to noop");
-                Arc::new(NoopAdapter::new())
-            }
-        }
-    } else if let Ok(bucket) = std::env::var("ACME_S3_BUCKET") {
-        let region = std::env::var("ACME_S3_REGION").unwrap_or_else(|_| "us-east-1".to_string());
-        let mut s3_config = S3Config::new(bucket.clone(), region);
-        if let Ok(endpoint) = std::env::var("ACME_S3_ENDPOINT") {
-            s3_config = s3_config.endpoint_url(endpoint);
-        }
-        if let Ok(public_url_base) = std::env::var("ACME_S3_PUBLIC_URL_BASE") {
-            s3_config = s3_config.public_url_base(public_url_base);
-        }
-        if std::env::var("ACME_S3_PATH_STYLE").as_deref() == Ok("1") {
-            s3_config = s3_config.path_style(true);
-        }
-
-        // Production storage must not fall back to noop: a broken adapter is
-        // a boot failure, not silent data loss.
-        let adapter = S3Adapter::new(s3_config).await.map_err(|e| {
-            anyhow::anyhow!("failed to initialize S3 blob adapter for bucket {bucket}: {e}")
-        })?;
-        if let Err(err) = adapter.ensure_bucket_ready().await {
-            return Err(anyhow::anyhow!(
-                "S3 media bucket {bucket} is not usable: {err}"
-            ));
-        }
-        info!(%bucket, "S3 blob adapter initialised");
-        Arc::new(adapter)
-    } else if std::env::var("ACME_ALLOW_NOOP_BLOB").as_deref() == Ok("1") {
-        // Explicit opt-in for a deliberately storage-less deployment.
-        tracing::warn!("ACME_ALLOW_NOOP_BLOB=1 set — media uploads are discarded (NoopAdapter)");
-        Arc::new(NoopAdapter::new())
-    } else {
-        // Fail closed: silently accepting-then-dropping prod uploads with a
-        // NoopAdapter is data loss. Either configure real storage or opt out
-        // explicitly.
-        return Err(anyhow::anyhow!(
-            "No production blob storage configured. Set ACME_S3_BUCKET (plus \
-             optional ACME_S3_REGION / ACME_S3_ENDPOINT / ACME_S3_PUBLIC_URL_BASE / \
-             ACME_S3_PATH_STYLE=1) to wire S3, or set ACME_ALLOW_NOOP_BLOB=1 to run \
-             without media storage on purpose."
-        ));
-    };
+    let blob_adapter = create_blob_adapter(&app_config).await?;
 
     // Create job repository for enqueueing jobs
     let job_repository = Some(Arc::new(underlay_jobs_postgres::JobRepository::new(
@@ -190,10 +94,9 @@ async fn main() -> anyhow::Result<()> {
 
     // Declare the proxy topology that resolves the client IP. This is the one
     // trust boundary: `RequestContext` honours a forwarding header only
-    // because this says a trusted proxy sets it. Unset or unrecognised
-    // (`TRUSTED_PROXY`) trusts nothing and uses the socket peer, so a
-    // misconfiguration cannot start trusting client-supplied headers.
-    let trusted_proxy = underlay_http::TrustedProxyConfig::from_env();
+    // because this says a trusted proxy sets it. The default
+    // (`server.trusted_proxy = "none"`) trusts nothing and uses the socket peer.
+    let trusted_proxy = underlay_http::TrustedProxyConfig::from_section(&shared.server);
     tracing::info!(?trusted_proxy, "client IP trust boundary resolved");
 
     let state = AppState {
@@ -203,7 +106,7 @@ async fn main() -> anyhow::Result<()> {
         email_manager,
         email_templates,
         email_totp,
-        email_config,
+        email_branding,
         blob_adapter,
         job_repository,
         config,
@@ -220,25 +123,30 @@ async fn main() -> anyhow::Result<()> {
         .with_client_errors(true)
         .with_server_errors(true);
 
-    let app = routes::build_router_for_environment(app_config.env)
-        .with_state(state.clone())
-        .layer(axum::Extension(trusted_proxy))
-        .layer(axum::middleware::from_fn_with_state(
-            routes::ApiVersionState::from_behavior(&app_config.behavior.api),
-            routes::api_version_middleware,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            routes::CsrfState::new(csrf_protection_enabled, state.cookie_config.clone()),
-            routes::csrf_protection_middleware,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            error_logging_config,
-            underlay_http::error_logging_middleware,
-        ))
-        .layer(underlay_observability::trace_layer())
-        .layer(underlay_observability::request_id_layer());
+    let app =
+        routes::build_router_for_environment(app_config.env, &shared.web.cors.allowed_origins)
+            .with_state(state.clone())
+            .layer(axum::Extension(trusted_proxy))
+            .layer(axum::middleware::from_fn_with_state(
+                routes::ApiVersionState::from_urls(&shared.app.urls),
+                routes::api_version_middleware,
+            ))
+            .layer(axum::middleware::from_fn_with_state(
+                routes::CsrfState::new(
+                    shared.web.cookies.csrf_protection,
+                    state.cookie_config.clone(),
+                ),
+                routes::csrf_protection_middleware,
+            ))
+            .layer(axum::middleware::from_fn_with_state(
+                error_logging_config,
+                underlay_http::error_logging_middleware,
+            ))
+            .layer(underlay_observability::trace_layer())
+            .layer(underlay_observability::request_id_layer());
 
-    let addr = format!("{}:{}", app_config.http.bind_addr, app_config.http.port);
+    let addr = underlay_http::HttpServerConfig::from_section(&shared.server, &shared.app.urls)?
+        .socket_addr();
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     info!(%addr, "api listening");
 

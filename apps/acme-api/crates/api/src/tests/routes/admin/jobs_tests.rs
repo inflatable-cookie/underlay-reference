@@ -1,32 +1,16 @@
 use super::*;
-use std::{env, sync::Arc};
+use std::sync::Arc;
 
 use acme_auth::{
     AcmeLocalAuthProvider, AcmeLocalAuthService, EmailTotpService, UserId, UserPrincipal, UserRole,
 };
-use acme_test_utils::setup_test_db;
+use acme_test_utils::{setup_test_db, test_config};
 use chrono::{Duration, Utc};
 use serde_json::json;
 use underlay_auth::AuthProvider;
 use underlay_blob::NoopAdapter;
 use underlay_jobs::JobConfig;
 use underlay_jobs_postgres::JobRepository;
-
-static TEST_ENV_ONCE: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-
-fn ensure_test_env() {
-    TEST_ENV_ONCE.get_or_init(|| {
-        let (jwt_cfg, _) =
-            underlay_auth_jwt::JwtConfig::generate().expect("should generate test JWT keys");
-
-        env::set_var("AUTH_JWT_PRIVATE_KEY", jwt_cfg.private_key_b64());
-        env::set_var("AUTH_JWT_PUBLIC_KEY", jwt_cfg.public_key_b64());
-        env::set_var("ENVIRONMENT", "test");
-        env::set_var("WEBAUTHN_RP_ID", "localhost");
-        env::set_var("WEBAUTHN_RP_ORIGIN", "http://localhost:3000");
-        env::set_var("WEBAUTHN_RP_NAME", "Acme Test");
-    });
-}
 
 fn admin_user() -> AdminUser {
     AdminUser(UserPrincipal {
@@ -38,30 +22,28 @@ fn admin_user() -> AdminUser {
 }
 
 async fn build_test_state(pool: sqlx::PgPool) -> AppState {
-    ensure_test_env();
     // These handlers intentionally use the process-global pool populated by
     // `main`. Their test state must install the same isolated fixture pool.
     let _ = crate::state::DB_POOL.set(pool.clone());
 
     let local_auth = Arc::new(
-        AcmeLocalAuthService::from_env(pool.clone()).expect("should create local auth service"),
+        AcmeLocalAuthService::from_config(pool.clone(), test_config())
+            .expect("should create local auth service"),
     );
     let auth_provider: Arc<dyn AuthProvider> =
         Arc::new(AcmeLocalAuthProvider::new(local_auth.clone()));
 
-    let app_cfg = acme_infra::AppConfig::from_env().expect("should load app config");
-    let email_manager = Arc::new(
-        acme_infra::create_email_manager(&app_cfg.email).expect("should create email manager"),
-    );
+    let email = &test_config().shared.services.email;
+    let email_manager =
+        Arc::new(acme_infra::create_email_manager(email).expect("should create email manager"));
     let email_templates = Arc::new(
-        acme_infra::create_template_engine(&app_cfg.email)
-            .expect("should create email template engine"),
+        acme_infra::create_template_engine(email).expect("should create email template engine"),
     );
     let email_totp = Arc::new(EmailTotpService::new(
         pool.clone(),
         email_manager.clone(),
         email_templates.clone(),
-        app_cfg.email.clone(),
+        acme_infra::EmailBranding::from(email),
     ));
 
     AppState {
@@ -71,7 +53,7 @@ async fn build_test_state(pool: sqlx::PgPool) -> AppState {
         email_manager,
         email_templates,
         email_totp,
-        email_config: app_cfg.email,
+        email_branding: acme_infra::EmailBranding::from(email),
         blob_adapter: Arc::new(NoopAdapter::new()),
         job_repository: Some(Arc::new(JobRepository::new(pool))),
         config: crate::config::AcmeConfig::default(),

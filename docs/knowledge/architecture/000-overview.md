@@ -216,38 +216,36 @@ Root `state:local` owns the local schema plus dev-overlay order. The API package
 
 ### Layered Configuration
 
-The API reads configuration with the following precedence:
+`underlay-config` loads Underlay's canonical schema (contract 031). Later layers
+win:
 
-1. `config/default.toml` (workspace root, committed)
-2. `config/<environment>.toml` (env-named overlay, e.g. `config/effigy.toml`)
-3. `config/local.toml` (optional personal overrides, gitignored)
-4. environment variables from runtime injection (override layer)
+1. `config/default.toml` (workspace root, committed, environment-neutral)
+2. `config/<ENVIRONMENT>.toml` (required when deployed)
+3. `config/local.toml` (optional personal overrides, never when deployed)
+4. environment variables
 
-`config/env-manifest.txt` is the complete env surface, with each key's
-condition recorded inline. `config/required-secrets.txt` is the
-startup-critical subset. There is no `.env` or `.env.example`: `.env` files are
-not part of the runtime contract, and nothing in this workspace reads one.
+`crates/infra/src/config.rs` declares the one app table, `[acme_api]`, and its
+env keys (`AcmeSection`). Nothing else reads the environment.
+
+`config/env.toml` is the env and secret authority. There is no `.env` file.
 
 Startup-critical, required in every environment:
 - `AUTH_JWT_PRIVATE_KEY` - JWT signing key
 - `AUTH_JWT_PUBLIC_KEY` - JWT verification key
 
 Startup-critical, but conditional:
-- `DATABASE_URL` - PostgreSQL connection string. Required as an injected
-  secret in deployed environments; `local` and `effigy` resolve it from the
-  committed non-secret `config/effigy.toml` overlay instead
-- `ENCRYPTION_KEY` - required in deployed environments; may be absent with an
-  explicit warning in `local`, `effigy`, and `test`
+- `DATABASE_URL` - required as an injected secret when deployed; `effigy` takes
+  it from `config/effigy.toml`
+- `ENCRYPTION_KEY` - required when deployed; may be absent with a warning in
+  `local`, `effigy` and `test`
 
 ### Environment Classes
 
-`ENVIRONMENT` names both the behavior class and the config overlay. `local`,
-`effigy`, and `test` are the bounded non-deployed set. `dev`, `staging`, and
-`production` are deployed. An unset or unrecognised name fails closed to
-production behavior.
+`ENVIRONMENT` is required and names both the behavior class and the overlay.
+`local`, `effigy` and `test` are the non-deployed set. `dev`, `staging` and
+`production` are deployed. An unrecognised name behaves as production.
 
-Outside the non-deployed set the API fails to start on malformed layered
-config, on `COOKIE_SECURE=false`, and on an attempt to disable CSRF.
+Deployed startup reports every unsafe setting at once and exits.
 
 ### Route Families And Access Model
 
@@ -277,19 +275,18 @@ Client IP used as policy input — auth fingerprints, lockout, rate limiting,
 audit — comes from Underlay's peer-aware `RequestContext`, resolved once per
 request. Handlers never parse forwarding headers.
 
-`TRUSTED_PROXY` declares the deployment topology. Unset or unrecognised trusts
-no forwarding header and uses the socket peer, so a typo cannot widen the trust
-boundary. A header is honoured only because the declared topology says a
+`server.trusted_proxy` (or `TRUSTED_PROXY`) declares the deployment topology.
+The default, `none`, trusts no forwarding header and uses the socket peer; an
+unrecognised value stops startup. A header is honoured only because the declared topology says a
 trusted proxy sets it, never because the header is present.
 
 ### Adapter Selection
 
-| Variable | Description |
-|----------|-------------|
-| `ACME_S3_BUCKET` | selects the real S3 blob adapter outside local/effigy; `ACME_ALLOW_NOOP_BLOB=1` is the explicit storage-less opt-in |
-| `EMAIL_ADAPTER` | `noop`, `smtp`, or `ses` |
-| `RATE_LIMIT_BACKEND` | `in_memory` or `redis` |
-| `ENVIRONMENT` | `local`, `effigy`, `test`, `dev`, `staging`, `production` |
+| Setting | Env override | Values |
+|---------|--------------|--------|
+| `services.s3.bucket` | `BLOB_S3_BUCKET` | no bucket discards uploads; deployed needs `ALLOW_NOOP_BLOB` for that |
+| `services.email.adapter` | `EMAIL_ADAPTER` | `noop` or `smtp` (`ses` is not wired) |
+| `acme_api.rate_limit.backend` | `RATE_LIMIT_BACKEND` | `memory` or `redis` |
 
 ## Deployment
 
@@ -297,7 +294,7 @@ For production deployment:
 
 1. Build the API: `oxide build --release`
 2. Build frontends: `bun run build` in each frontend
-3. Configure environment variables for production
+3. Add `config/production.toml` and inject the secrets from `config/env.toml`
 4. Set up PostgreSQL and blob storage
 5. Run migrations before starting the API
 6. Deploy behind a reverse proxy (nginx, Caddy)

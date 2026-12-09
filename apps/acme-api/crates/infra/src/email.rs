@@ -1,108 +1,71 @@
-//! Email system factory functions.
-//!
-//! Creates EmailManager and EmailTemplateEngine based on EmailConfig.
+//! Email system factory functions, built from `[services.email]`.
 
 use std::path::Path;
 use std::sync::Arc;
 
+use underlay_config::{EmailSection, SectionError};
 use underlay_email::{
-    EmailAdapter, EmailAddress, EmailContext, EmailManager, EmailTemplateEngine, NoopAdapter,
-    SmtpAdapter, SmtpConfig, TlsMode,
+    AdapterType, EmailAdapter, EmailContext, EmailManager, EmailManagerConfig, EmailTemplateEngine,
+    NoopAdapter, SmtpAdapter,
 };
 
-use crate::config::{EmailAdapterType, EmailConfig};
-
 /// Error type for email system initialization.
-#[derive(Debug)]
-pub struct EmailInitError(pub String);
-
-impl std::fmt::Display for EmailInitError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "email initialization error: {}", self.0)
-    }
+#[derive(Debug, thiserror::Error)]
+pub enum EmailInitError {
+    #[error(transparent)]
+    Section(#[from] SectionError),
+    #[error("email initialization error: {0}")]
+    Adapter(String),
 }
 
-impl std::error::Error for EmailInitError {}
-
-/// Create an EmailManager based on the provided configuration.
-///
-/// # Arguments
-///
-/// * `config` - Email configuration from AppConfig
-/// # Returns
-///
-/// Returns an EmailManager configured with the appropriate adapter.
-pub fn create_email_manager(config: &EmailConfig) -> Result<EmailManager, EmailInitError> {
-    let default_from = EmailAddress::new(&config.default_from)
-        .map_err(|e| EmailInitError(format!("invalid default_from address: {e}")))?;
-
-    let adapter: Arc<dyn EmailAdapter> = match config.adapter {
-        EmailAdapterType::Noop => Arc::new(NoopAdapter::new()),
-
-        EmailAdapterType::Smtp => {
-            let smtp = config
-                .smtp
-                .as_ref()
-                .ok_or_else(|| EmailInitError("smtp adapter requires smtp config".to_string()))?;
-
-            let tls_mode = match smtp.tls_mode.to_ascii_lowercase().as_str() {
-                "required" => TlsMode::Required,
-                "opportunistic" => TlsMode::Opportunistic,
-                "none" => TlsMode::None,
-                value => {
-                    return Err(EmailInitError(format!(
-                        "invalid SMTP_TLS value `{value}`; expected required, opportunistic, or none"
-                    )));
-                }
-            };
-
-            let mut smtp_config = SmtpConfig::new(smtp.host.clone()).with_port(smtp.port);
-            if let (Some(username), Some(password)) = (&smtp.username, &smtp.password) {
-                smtp_config = smtp_config.with_credentials(username.clone(), password.clone());
-            }
-            let smtp_config = smtp_config.with_tls_mode(tls_mode);
-
-            let smtp_adapter = SmtpAdapter::new(&smtp_config)
-                .map_err(|e| EmailInitError(format!("failed to create SMTP adapter: {e}")))?;
-
-            Arc::new(smtp_adapter)
-        }
-
-        EmailAdapterType::Ses => {
-            return Err(EmailInitError(
+/// Create an `EmailManager` with the configured adapter.
+pub fn create_email_manager(section: &EmailSection) -> Result<EmailManager, EmailInitError> {
+    let config = EmailManagerConfig::from_section(section)?;
+    let adapter: Arc<dyn EmailAdapter> = match config.adapter_type() {
+        AdapterType::Noop => Arc::new(NoopAdapter::new()),
+        AdapterType::Smtp(smtp) => Arc::new(
+            SmtpAdapter::new(smtp)
+                .map_err(|e| EmailInitError::Adapter(format!("SMTP adapter: {e}")))?,
+        ),
+        AdapterType::Ses(_) => {
+            return Err(EmailInitError::Adapter(
                 "SES adapter requires ses feature and async initialization".to_string(),
             ));
         }
     };
 
-    Ok(EmailManager::new(adapter, default_from))
+    Ok(EmailManager::new(adapter, config.default_from().clone()))
 }
 
-/// Create an EmailTemplateEngine from configuration.
-///
-/// # Arguments
-///
-/// * `config` - Email configuration from AppConfig
-///
-/// # Returns
-///
-/// Returns an EmailTemplateEngine loaded with templates from the configured directory.
-pub fn create_template_engine(config: &EmailConfig) -> Result<EmailTemplateEngine, EmailInitError> {
-    let templates_path = Path::new(&config.templates_dir);
-
-    EmailTemplateEngine::new(templates_path)
-        .map_err(|e| EmailInitError(format!("failed to load email templates: {e}")))
+/// Load the email templates from the configured directory.
+pub fn create_template_engine(
+    section: &EmailSection,
+) -> Result<EmailTemplateEngine, EmailInitError> {
+    EmailTemplateEngine::new(Path::new(&section.templates_dir))
+        .map_err(|e| EmailInitError::Adapter(format!("failed to load email templates: {e}")))
 }
 
-/// Create an EmailContext pre-populated with app-level variables.
-///
-/// # Arguments
-///
-/// * `config` - Email configuration from AppConfig
-///
-/// # Returns
-///
-/// Returns an EmailContext with app_name, app_url, support_email, and current_year set.
-pub fn create_email_context(config: &EmailConfig) -> EmailContext {
-    EmailContext::with_app_info(&config.app_name, &config.app_url, &config.support_email)
+/// App-level values every email template receives.
+#[derive(Debug, Clone, Default)]
+pub struct EmailBranding {
+    pub app_name: String,
+    pub app_url: String,
+    pub support_email: String,
+}
+
+impl From<&EmailSection> for EmailBranding {
+    fn from(section: &EmailSection) -> Self {
+        Self {
+            app_name: section.app_name.clone().unwrap_or_default(),
+            app_url: section.app_url.clone().unwrap_or_default(),
+            support_email: section.support_email.clone().unwrap_or_default(),
+        }
+    }
+}
+
+impl EmailBranding {
+    /// A template context pre-populated with these values.
+    pub fn context(&self) -> EmailContext {
+        EmailContext::with_app_info(&self.app_name, &self.app_url, &self.support_email)
+    }
 }

@@ -12,33 +12,19 @@ pub mod stats;
 pub mod tasks;
 pub mod users;
 
-use underlay_db::DbConfig;
+pub use underlay_db::DbConfig;
 
 /// Convenience type alias for the shared database pool.
 pub type DbPool = underlay_db::DbPool;
 
-/// Resolve `DATABASE_URL` for local migration binaries.
+/// Resolve the database URL for local migration binaries.
 ///
-/// Process env wins. Otherwise use the same app config stack the Effigy
-/// runtime loads (`ENVIRONMENT=effigy` -> `config/effigy.toml`).
-pub fn ensure_database_url() {
-    if std::env::var("DATABASE_URL").is_ok() {
-        return;
-    }
-    if let Ok(url) = std::env::var("ACME_DATABASE_URL") {
-        std::env::set_var("DATABASE_URL", url);
-        return;
-    }
-    match acme_infra::AppBehaviorConfig::load() {
-        Ok(behavior) => {
-            if let Some(url) = behavior.database_url {
-                std::env::set_var("DATABASE_URL", url);
-            }
-        }
-        // Migration binaries are operator tooling: report the malformed stack
-        // and let the caller fail on the missing URL rather than masking it.
-        Err(err) => eprintln!("warning: could not resolve DATABASE_URL from config: {err}"),
-    }
+/// Uses the same config stack as the app, so `DATABASE_URL` wins and the
+/// `config/<ENVIRONMENT>.toml` overlay applies otherwise.
+pub fn dev_database_url() -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+    let config = acme_infra::load_config(acme_infra::DB_TOOL_SERVICES)?;
+    let database = DbConfig::from_section(&config.shared.services.postgres)?;
+    Ok(database.database_url().to_owned())
 }
 
 // Main schema migrations live at `api/migrations` (repo root).
@@ -50,9 +36,9 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 /// This list is app-owned (schema names are part of the app DB contract).
 pub const DEV_RESET_SCHEMAS: &[&str] = &["public", "auth", "account", "platform", "media", "acme"];
 
-/// Create a new Postgres connection pool from a URL.
-pub async fn create_pool(database_url: &str) -> Result<DbPool, sqlx::Error> {
-    underlay_db::create_pool(&DbConfig::new(database_url)).await
+/// Create a new Postgres connection pool.
+pub async fn create_pool(config: &DbConfig) -> Result<DbPool, sqlx::Error> {
+    underlay_db::create_pool(config).await
 }
 
 /// Run all pending SQL migrations against the given pool.

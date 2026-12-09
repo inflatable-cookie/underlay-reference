@@ -113,9 +113,11 @@ Product-managed temp files keep their existing behavior.
 
 ## Env And Secret Authority
 
-- `config/env-manifest.txt` is the complete env surface; `config/required-secrets.txt`
-  is the startup-critical subset. Adding a runtime env read without adding it to
-  the manifest is drift.
+- `config/env.toml` is the env and secret authority: every key, its class and
+  when it is required. Adding a runtime env read without declaring it is drift.
+- Config is Underlay's canonical schema (contract 031). Nothing reads the
+  environment directly; app-only settings are `[acme_api.*]` plus an `EnvKey` in
+  `AcmeSection`.
 - `.env`, `.env.local`, and `.env.example` are not part of the runtime contract.
   Non-secret values go in the root `config/` stack; secrets go through Effigy
   runtime injection or the local vault.
@@ -124,7 +126,7 @@ Product-managed temp files keep their existing behavior.
 ## Shared framework docs
 
 For shared framework conventions, prefer Underlay docs at
-<https://github.com/inflatable-cookie/underlay/tree/v0.12.0/docs/guides/>. Do
+<https://github.com/inflatable-cookie/underlay/tree/aae97d21a2fdcc80ffd94eb12f64892687ae4e57/docs/guides/>. Do
 not create parallel planning or report docs elsewhere in this repo.
 
 ## Internal Writing Style

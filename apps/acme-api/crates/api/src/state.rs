@@ -2,7 +2,7 @@
 
 use acme_auth::{user_principal_from_underlay, EmailTotpService, UserPrincipal, UserRole};
 use acme_db::DbPool;
-use acme_infra::EmailConfig;
+use acme_infra::EmailBranding;
 use axum::{
     extract::{FromRef, FromRequestParts},
     http::{request::Parts, StatusCode},
@@ -32,7 +32,7 @@ pub struct AppState {
     pub email_manager: Arc<EmailManager>,
     pub email_templates: Arc<EmailTemplateEngine>,
     pub email_totp: Arc<EmailTotpService>,
-    pub email_config: EmailConfig,
+    pub email_branding: EmailBranding,
     pub blob_adapter: Arc<dyn BlobAdapter>,
     pub job_repository: Option<Arc<JobRepository>>,
     /// Application configuration.

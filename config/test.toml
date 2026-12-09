@@ -1,0 +1,5 @@
+# Overlay for the Rust test suite (ENVIRONMENT=test).
+
+[auth]
+webauthn_rp_id = "localhost"
+webauthn_rp_origins = ["http://localhost:3000"]
