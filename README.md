@@ -31,8 +31,8 @@ package edges use `workspace:*`. `apps/acme-api` is Rust-only and keeps its own
 app-local Cargo workspace, so it is not a JavaScript workspace member.
 
 Committed application dependencies resolve Underlay from Git, not from sibling
-source paths, pinned to the released Underlay tags (`rust-v0.14.1` for Cargo
-and `ts-v0.14.0` for npm).
+source paths, pinned to the released Underlay tags (`rust-v0.14.2` for Cargo
+and `ts-v0.15.0` for npm).
 
 ## Documentation Authority
 
@@ -187,12 +187,12 @@ Bootstrap notes:
 The reference template consumes Underlay from the released Git repository:
 
 ```json
-"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.14.0",
+"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.15.0",
 "@inflatable-cookie/nightfire": ">=0.7.0 <0.8"
 ```
 
 ```toml
-underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.14.1" }
+underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.14.2" }
 # HTTPS, not ssh: Underlay's own workspace uses this URL, and Cargo builds two
 # copies of nightfire when the two sources differ.
 nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.0" }

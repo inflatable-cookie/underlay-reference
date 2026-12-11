@@ -8,7 +8,7 @@
         "@inflatable-cookie/nightfire": ">=0.7.0 <0.8",
         "@inflatable-cookie/poodle-core": "0.5.1",
         "@inflatable-cookie/poodle-svelte": "0.5.1",
-        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.14.0",
+        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.15.0",
       },
     },
     "apps/acme-admin": {
@@ -19,7 +19,7 @@
         "@inflatable-cookie/nightfire": ">=0.7.0 <0.8",
         "@inflatable-cookie/poodle-core": "0.5.1",
         "@inflatable-cookie/poodle-svelte": "0.5.1",
-        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.14.0",
+        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.15.0",
         "acme-client": "workspace:*",
         "bits-ui": "^2.18.1",
         "lucide-svelte": "^1.0.1",
@@ -48,7 +48,7 @@
         "@inflatable-cookie/nightfire": ">=0.7.0 <0.8",
         "@inflatable-cookie/poodle-core": "0.5.1",
         "@inflatable-cookie/poodle-svelte": "0.5.1",
-        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.14.0",
+        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.15.0",
         "acme-client": "workspace:*",
         "lucide-svelte": "^1.0.1",
       },
@@ -71,7 +71,7 @@
         "@inflatable-cookie/nightfire": ">=0.7.0 <0.8",
         "@inflatable-cookie/poodle-core": "0.5.1",
         "@inflatable-cookie/poodle-svelte": "0.5.1",
-        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.14.0",
+        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.15.0",
       },
       "devDependencies": {
         "@types/node": "^26.6.11",
@@ -86,7 +86,7 @@
         "@inflatable-cookie/nightfire": ">=0.7.0 <0.8",
         "@inflatable-cookie/poodle-core": "0.5.1",
         "@inflatable-cookie/poodle-svelte": "0.5.1",
-        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.14.0",
+        "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.15.0",
         "marked": "^18.0.9",
       },
       "devDependencies": {
@@ -131,7 +131,7 @@
 
     "@inflatable-cookie/poodle-svelte": ["@inflatable-cookie/poodle-svelte@0.5.1", "", { "dependencies": { "@codemirror/commands": "^6.11.2", "@codemirror/language": "^6.13.1", "@codemirror/search": "^6.7.3", "@codemirror/state": "^6.7.6", "@codemirror/view": "^6.43.13", "@inflatable-cookie/poodle-core": ">=0.5.1 <0.6", "@lezer/highlight": "^1.2.5", "@tiptap/core": "^3.35.1", "@tiptap/extension-blockquote": "^3.35.1", "@tiptap/extension-bold": "^3.35.1", "@tiptap/extension-code": "^3.35.1", "@tiptap/extension-code-block": "^3.35.1", "@tiptap/extension-document": "^3.35.1", "@tiptap/extension-hard-break": "^3.35.1", "@tiptap/extension-heading": "^3.35.1", "@tiptap/extension-horizontal-rule": "^3.35.1", "@tiptap/extension-image": "^3.35.1", "@tiptap/extension-italic": "^3.35.1", "@tiptap/extension-link": "^3.35.1", "@tiptap/extension-list": "^3.35.1", "@tiptap/extension-paragraph": "^3.35.1", "@tiptap/extension-strike": "^3.35.1", "@tiptap/extension-table": "^3.35.1", "@tiptap/extension-text": "^3.35.1", "@tiptap/extensions": "^3.35.1", "@tiptap/pm": "^3.35.1" }, "peerDependencies": { "marked": "^18.0.9", "svelte": ">=5.56.8 <6" }, "optionalPeers": ["marked"] }, "sha512-F9zVnzo9VFz/T4ACp9ZjY886n4pSXj8hOHnFtLbFoQYDBA8WAAmEob6PcDgG6KvJo4XV+mLaBus0xTE9VY5wUw=="],
 
-    "@inflatable-cookie/underlay": ["@inflatable-cookie/underlay@git+ssh://git@github.com/inflatable-cookie/underlay.git#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da", { "dependencies": { "esm-env": "^1.2.2", "isomorphic-dompurify": "^4.9.0", "marked": "^18.3.0", "smol-toml": "^1.9.1" }, "peerDependencies": { "@inflatable-cookie/nightfire": ">=0.7.0 <0.8", "@inflatable-cookie/poodle-svelte": ">=0.5.0 <0.6", "@sveltejs/kit": "^3.0.0", "bits-ui": "^2.0.0", "lucide-svelte": "^0.563.0 || ^1.0.0", "svelte": ">=5.57.1 <6", "vite": "^8.0.12", "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "underlay-migrate-0.14": "./ts/bin/underlay-migrate-0.14.ts", "underlay-consumer-security": "./ts/bin/underlay-consumer-security.sh", "underlay-workspace-shape": "./ts/bin/underlay-workspace-shape.ts", "underlay-env-authority": "./ts/config/bin/underlay-env-authority.ts" } }, "ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"],
+    "@inflatable-cookie/underlay": ["@inflatable-cookie/underlay@git+ssh://git@github.com/inflatable-cookie/underlay.git#6c73ad4ce3dd07642b3c5608adacd20fef4fa094", { "dependencies": { "esm-env": "^1.2.2", "isomorphic-dompurify": "^4.9.0", "marked": "^18.3.0", "smol-toml": "^1.9.1" }, "peerDependencies": { "@inflatable-cookie/nightfire": ">=0.7.0 <0.8", "@inflatable-cookie/poodle-svelte": ">=0.5.0 <0.6", "@sveltejs/kit": "^3.0.0", "bits-ui": "^2.0.0", "lucide-svelte": "^0.563.0 || ^1.0.0", "svelte": ">=5.57.1 <6", "vite": "^8.0.12", "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "underlay-migrate-0.14": "./ts/bin/underlay-migrate-0.14.ts", "underlay-consumer-security": "./ts/bin/underlay-consumer-security.sh", "underlay-workspace-shape": "./ts/bin/underlay-workspace-shape.ts", "underlay-env-authority": "./ts/config/bin/underlay-env-authority.ts" } }, "6c73ad4ce3dd07642b3c5608adacd20fef4fa094"],
 
     "@internationalized/date": ["@internationalized/date@3.12.3", "", { "dependencies": { "@swc/helpers": "^0.5.0" } }, "sha512-fuLX+3ZKLsxI73y8b01EG/WjHb6gE6weCqlfawPO27kBWGMh9G1yH6Csv1uU7/cac9H2GHmOMt6CjmuQ1aia4Q=="],
 

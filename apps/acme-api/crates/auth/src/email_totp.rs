@@ -13,10 +13,9 @@ use underlay_auth::password::{Argon2Hasher, PasswordHasherExt, PasswordVerifierE
 use underlay_email::{EmailManager, EmailTemplateEngine};
 
 use acme_db::auth::{
-    check_email_totp_rate_limit, create_email_totp_code, create_verification_session,
-    get_email_totp_code_for_verification, increment_email_totp_attempts,
-    increment_email_totp_send_count, mark_email_totp_code_used, EmailTotpPurpose,
-    VerificationMethod, VerificationSessionRow,
+    create_email_totp_code, create_verification_session, get_email_totp_code_for_verification,
+    increment_email_totp_attempts, mark_email_totp_code_used, reserve_email_totp_send,
+    EmailTotpPurpose, VerificationMethod, VerificationSessionRow,
 };
 use acme_db::DbPool;
 use acme_infra::EmailBranding;
@@ -146,17 +145,15 @@ impl EmailTotpService {
         email: &str,
         purpose: EmailTotpPurpose,
     ) -> EmailTotpResult<DateTime<Utc>> {
-        // Check rate limit and record attempt (convert to raw uuid for DB)
         let raw_user_id = user_id.into_inner();
-        let rate_limit =
-            check_email_totp_rate_limit(&self.pool, raw_user_id, self.config.max_codes_per_hour)
-                .await?;
 
-        if rate_limit.is_limited {
+        // Reserve the send slot before generating, storing or sending anything.
+        // Concurrent requests cannot all pass the cap, and a failed send still counts.
+        if !reserve_email_totp_send(&self.pool, raw_user_id, self.config.max_codes_per_hour).await?
+        {
             warn!(
                 user_id = %user_id,
-                send_count = rate_limit.send_count,
-                attempt_count = rate_limit.attempt_count,
+                purpose = %purpose.as_str(),
                 "Email TOTP rate limit exceeded"
             );
             return Err(EmailTotpError::RateLimited);
@@ -185,9 +182,6 @@ impl EmailTotpService {
         // Send the email
         self.send_code_email(email, &code, purpose, self.config.code_expiry_minutes)
             .await?;
-
-        // Increment send count after successful send
-        increment_email_totp_send_count(&self.pool, raw_user_id).await?;
 
         info!(
             user_id = %user_id,

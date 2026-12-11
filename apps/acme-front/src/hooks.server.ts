@@ -1,12 +1,8 @@
 import type { Handle } from "@sveltejs/kit/hooks";
-import { dev } from "$app/env";
 import {
-  createCspConfig,
-  generateNonce,
-  applyCspHeaders,
-  createCspResolveOptions,
+  applySecurityHeaders,
+  createSecurityHeadersConfig,
 } from "@inflatable-cookie/underlay/server";
-import { CSP_REPORT_ONLY } from "$app/env/private";
 import { resolvePublicApiConfig } from "#lib/config/public-api.js";
 
 import { configureAcmeClient } from "@api-client/utils/client-factory.js";
@@ -18,28 +14,15 @@ configureAcmeClient({
   apiVersion: apiConfig.apiVersion,
 });
 
-const cspReportOnly = CSP_REPORT_ONLY
-  ? CSP_REPORT_ONLY === "true"
-  : dev;
-
-const cspConfig = createCspConfig({
-  connectSrc: [apiConfig.baseUrl],
-  reportOnly: cspReportOnly,
-});
+// The script policy lives in kit.csp (vite.config.ts), not here.
+const securityHeaders = createSecurityHeadersConfig();
 
 export const handle: Handle = async ({ event, resolve }) => {
-  const nonce = generateNonce();
+  const response = await resolve(event, {
+    filterSerializedResponseHeaders: (name: string) => name === "content-type",
+  });
 
-  const response = await resolve(
-    event,
-    createCspResolveOptions(nonce, {
-      filterSerializedResponseHeaders: (name: string) => name === "content-type",
-    }),
-  );
-
-  if (!dev) {
-    applyCspHeaders(response, cspConfig, nonce);
-  }
+  applySecurityHeaders(response, securityHeaders);
 
   return response;
 };

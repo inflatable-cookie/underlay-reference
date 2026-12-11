@@ -310,8 +310,8 @@ pub struct RateLimitResult {
 
 /// Check the email TOTP rate limit and record an attempt.
 ///
-/// This increments attempt_count but NOT send_count. Call `increment_email_totp_send_count`
-/// after successfully sending the email to increment send_count.
+/// This increments attempt_count but NOT send_count. To take a code-send slot, call
+/// `reserve_email_totp_send` before sending the email.
 ///
 /// Returns the current counts and whether the user is rate limited.
 /// Max 5 codes per hour by default.
@@ -342,9 +342,47 @@ pub async fn check_email_totp_rate_limit(
     })
 }
 
-/// Increment the send count after successfully sending an email.
+/// Reserve one code-send slot in the current hour, in a single statement.
 ///
-/// Call this after the email has been sent successfully.
+/// Returns `true` when the slot is granted and `false` when the user has
+/// reached `max_per_hour`. The slot is consumed whether or not the email is
+/// delivered, so call this before the code is stored or sent. Only granted
+/// reservations bump `attempt_count`.
+#[instrument(skip(pool))]
+pub async fn reserve_email_totp_send(
+    pool: &DbPool,
+    user_id: Uuid,
+    max_per_hour: i32,
+) -> Result<bool, sqlx::Error> {
+    // The insert branch below would grant a slot even at a zero cap.
+    if max_per_hour <= 0 {
+        return Ok(false);
+    }
+
+    let granted = sqlx::query_scalar::<_, i32>(
+        r#"
+        INSERT INTO auth.email_totp_rate_limits (user_id, hour_bucket, send_count, attempt_count)
+        VALUES ($1, date_trunc('hour', NOW()), 1, 1)
+        ON CONFLICT (user_id, hour_bucket)
+        DO UPDATE SET
+            send_count = auth.email_totp_rate_limits.send_count + 1,
+            attempt_count = auth.email_totp_rate_limits.attempt_count + 1
+        WHERE auth.email_totp_rate_limits.send_count < $2
+        RETURNING send_count
+        "#,
+    )
+    .bind(user_id)
+    .bind(max_per_hour)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(granted.is_some())
+}
+
+/// Increment the send count directly.
+///
+/// Prefer [`reserve_email_totp_send`], which checks the cap and increments in
+/// one statement. This remains for the repository's `increment_send_count`.
 #[instrument(skip(pool))]
 pub async fn increment_email_totp_send_count(
     pool: &DbPool,
