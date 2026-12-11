@@ -1,7 +1,8 @@
 # Adopt Underlay rust-v0.14.2 and ts-v0.15.0
 
 - Pins Underlay to `rust-v0.14.2` for the Cargo crates and `ts-v0.15.0` for
-  `@inflatable-cookie/underlay`. The config train stays on `config-v0.14.0`.
+  `@inflatable-cookie/underlay`. Its embedded TypeScript config is used; no
+  standalone `config-v*` train is pinned.
 - Moves the front and admin CSP to `kit.csp` in each `vite.config.ts`, with the
   same directives as before. SvelteKit emits the policy as a meta tag with
   hashes for the prerendered bootstrap. `static/_headers` now keeps only

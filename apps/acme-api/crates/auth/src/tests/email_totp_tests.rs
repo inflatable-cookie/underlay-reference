@@ -1,5 +1,7 @@
 use super::*;
+use crate::AcmeEmailTotpCodeRepository;
 use acme_db::auth::reserve_email_totp_send;
+use underlay_auth::email_totp::EmailTotpCodeRepository;
 
 #[test]
 fn test_generate_code_format() {
@@ -76,4 +78,49 @@ async fn reserve_email_totp_send_refuses_zero_cap() {
     assert!(!reserve_email_totp_send(&pool, user.id, 0)
         .await
         .expect("zero cap"));
+}
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn concurrent_email_totp_reservations_do_not_exceed_hourly_cap() {
+    let db = acme_test_utils::setup_test_db().await;
+    let pool = db.pool_clone();
+    let repository = AcmeEmailTotpCodeRepository::new(pool.clone());
+    let user = acme_test_utils::fixtures::create_test_user(
+        db.pool(),
+        acme_test_utils::fixtures::CreateUserOptions::default(),
+    )
+    .await;
+
+    let max_per_hour = 5;
+    let attempts = 20;
+    let mut reservations = tokio::task::JoinSet::new();
+    for _ in 0..attempts {
+        let repository = repository.clone();
+        let user_id = user.id.to_string();
+        reservations.spawn(async move {
+            repository
+                .reserve_code_send(&user_id, "sensitive_action", max_per_hour)
+                .await
+                .expect("reserve concurrently")
+        });
+    }
+
+    let mut granted = 0;
+    while let Some(result) = reservations.join_next().await {
+        if result.expect("reservation task must complete") {
+            granted += 1;
+        }
+    }
+
+    assert_eq!(granted, max_per_hour as usize);
+    let send_count: i32 = sqlx::query_scalar(
+        "SELECT send_count FROM auth.email_totp_rate_limits \
+         WHERE user_id = $1 AND hour_bucket = date_trunc('hour', NOW())",
+    )
+    .bind(user.id)
+    .fetch_one(&pool)
+    .await
+    .expect("read send_count");
+    assert_eq!(send_count, max_per_hour);
 }
