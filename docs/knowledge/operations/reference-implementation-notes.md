@@ -102,6 +102,9 @@ Rust DB integration tests use Rust's ignored-test status with the reason
 includes ignored tests in its disposable Postgres profile; missing database
 configuration fails those tests instead of returning early as a pass.
 
+The Rust test profile optimizes Argon2 code generation so auth integration
+tests can use the configured memory, iteration and parallelism settings.
+
 ### Reorder conflict recovery (canonical-order lists only)
 
 - Canonical manual-order entities support reorder:

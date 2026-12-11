@@ -16,6 +16,10 @@ version = "0.1.0"
 rust-version = "1.100.0"
 edition = "2021"
 
+# Exercise the configured Argon2 work factors without debug-codegen overhead.
+[profile.test.package.argon2]
+opt-level = 3
+
 [workspace.lints.clippy]
 # underlay-http's ApiError is the canonical handler error and is returned
 # unboxed by design (see the allow note in routes/admin/users.rs). Boxing it
