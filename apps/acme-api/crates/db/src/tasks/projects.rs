@@ -82,6 +82,8 @@ pub async fn create_project(
     category_id: Option<Uuid>,
 ) -> Result<ProjectRow, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
+    // Projects reorder in the global scope, so the whole-table lock is the
+    // scope lock here.
     crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
     let row = sqlx::query_as::<_, ProjectRow>(
         r#"
@@ -328,6 +330,7 @@ pub async fn soft_delete_project(
     batch_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
+    // Global scope: the whole-table lock is the scope lock.
     crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
     let result = sqlx::query(
         r#"
@@ -347,8 +350,12 @@ pub async fn soft_delete_project(
 /// Hard delete a project (use with caution).
 pub async fn delete_project(pool: &DbPool, id: Uuid) -> Result<bool, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
-    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
+    // Whole-table first: this transaction also takes the task scope lock
+    // below. Deleting the project row cascades to its tasks
+    // (ON DELETE CASCADE), so lock that project's task scope instead of the
+    // whole task table; the project itself lives in the global scope.
     crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
+    crate::reorder_lock::lock_task_scopes(&mut tx, &[id]).await?;
     let result = sqlx::query("DELETE FROM acme.projects WHERE id = $1")
         .bind(id)
         .execute(&mut *tx)
@@ -360,6 +367,7 @@ pub async fn delete_project(pool: &DbPool, id: Uuid) -> Result<bool, sqlx::Error
 /// Restore a soft-deleted project.
 pub async fn restore_project(pool: &DbPool, id: Uuid) -> Result<Option<ProjectRow>, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
+    // Global scope: the whole-table lock is the scope lock.
     crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
     let row = sqlx::query_as::<_, ProjectRow>(
         r#"
@@ -432,6 +440,8 @@ pub async fn batch_soft_delete_projects(
     batch_id: Uuid,
 ) -> Result<u64, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
+    // Projects have no parent scope (global reorder), so even a batch takes
+    // the whole-table lock.
     crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
     if ids.is_empty() {
         return Ok(0);

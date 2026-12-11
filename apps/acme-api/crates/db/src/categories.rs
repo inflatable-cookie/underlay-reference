@@ -240,6 +240,8 @@ pub async fn create_category(
     color: Option<&str>,
 ) -> Result<CategoryRow, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
+    // Categories reorder in the global scope (no parent), so the whole-table
+    // lock is the scope lock here.
     crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
     let row = sqlx::query_as::<_, CategoryRow>(
         r#"
@@ -302,6 +304,8 @@ pub async fn soft_delete_category(
     batch_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
+    // Categories reorder in the global scope (no parent), so the whole-table
+    // lock is the scope lock here.
     crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
     let result = sqlx::query(
         r#"
@@ -325,6 +329,8 @@ pub async fn batch_soft_delete_categories(
     batch_id: Uuid,
 ) -> Result<u64, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
+    // Categories reorder in the global scope (no parent), so the whole-table
+    // lock is the scope lock here.
     crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
     if ids.is_empty() {
         return Ok(0);
@@ -349,6 +355,8 @@ pub async fn batch_soft_delete_categories(
 /// Restore a soft-deleted category.
 pub async fn restore_category(pool: &DbPool, id: Uuid) -> Result<Option<CategoryRow>, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
+    // Categories reorder in the global scope (no parent), so the whole-table
+    // lock is the scope lock here.
     crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
     let row = sqlx::query_as::<_, CategoryRow>(
         r#"

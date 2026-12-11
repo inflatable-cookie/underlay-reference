@@ -335,14 +335,19 @@ effigy qa:workspace-shape
 
 ### Underlay 0.15 deployment
 
-Rust `rust-v0.15.0` and TypeScript `ts-v0.16.0` share config contract 2.0.
+Rust `rust-v0.15.1` and TypeScript `ts-v0.16.1` share config contract 2.0.
 Transaction pooling must use a positive statement cache capacity or leave it
 unset. During a rolling upgrade, old and new security-alert cooldown lock keys
 are different, so instances on different versions can emit duplicate alerts
 until the rollout completes. Coordinate the rollout or tolerate that window.
 
 Project, category and task membership changes take the Underlay reorder lock
-in a Read Committed transaction. Task writes currently take the whole-table
-lock, including project deletion cascades; a future task move must coordinate
-both source and destination scopes in a consistent order. There is no task
-move or task restore operation in this reference app today.
+in a Read Committed transaction. Task writes that know their parent
+project lock just that project's scope (`lock_reorder_scope_in_tx` for one
+parent, `lock_reorder_scopes_in_tx` for batches and project deletion
+cascades, which lock the deleted project's task scope alongside the
+project's own whole-table lock), so writes to different projects stop
+serialising. Projects and categories reorder in the global scope, so their
+writers keep the whole-table lock; a future task move must coordinate both
+source and destination scopes in a consistent order. There is no task move
+or task restore operation in this reference app today.

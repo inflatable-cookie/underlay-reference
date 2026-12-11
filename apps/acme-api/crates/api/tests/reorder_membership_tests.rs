@@ -1,4 +1,4 @@
-use acme_db::categories;
+use acme_db::{categories, tasks};
 use acme_test_utils::setup_test_db;
 use std::time::Duration;
 use underlay_db::{reorder_scoped_in_tx, QualifiedTableName, ReorderScope, SqlIdentifier};
@@ -144,6 +144,151 @@ async fn moving_between_projects_waits_for_both_reorder_scopes() {
         reorder.commit().await.unwrap();
         writer.await.unwrap();
     }
+    acme_test_utils::cleanup::delete_user(pool, user.id)
+        .await
+        .unwrap();
+}
+
+// Hold a scoped task reorder open for one project, so a membership writer
+// touching that project must wait for its lock.
+async fn hold_task_reorder(
+    pool: &sqlx::PgPool,
+    project_id: Uuid,
+) -> sqlx::Transaction<'_, sqlx::Postgres> {
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM acme.tasks WHERE project_id = $1 AND deleted_at IS NULL ORDER BY id",
+    )
+    .bind(project_id)
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    let table = QualifiedTableName::parse("acme.tasks").unwrap();
+    let id = SqlIdentifier::parse("id").unwrap();
+    let position = SqlIdentifier::parse("position").unwrap();
+    let parent = SqlIdentifier::parse("project_id").unwrap();
+    let deleted = SqlIdentifier::parse("deleted_at").unwrap();
+    reorder_scoped_in_tx(
+        &mut tx,
+        &table,
+        &id,
+        &position,
+        ReorderScope::parent(&parent, project_id).exclude_deleted(&deleted),
+        &ids,
+    )
+    .await
+    .unwrap();
+    tx
+}
+
+// A batch writer locks every parent it touches: with reorders held open in
+// two projects it stays blocked until both release, then deletes both rows.
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn batch_soft_delete_waits_for_every_parent_scope() {
+    use acme_test_utils::fixtures::{create_test_project, create_test_task, create_test_user};
+    let db = setup_test_db().await;
+    let pool = db.pool();
+    let user = create_test_user(pool, Default::default()).await;
+    let a = create_test_project(pool, user.id, Default::default()).await;
+    let b = create_test_project(pool, user.id, Default::default()).await;
+    let task_a = create_test_task(pool, a.id, Default::default()).await;
+    let task_b = create_test_task(pool, b.id, Default::default()).await;
+    let reorder_a = hold_task_reorder(pool, a.id).await;
+    let reorder_b = hold_task_reorder(pool, b.id).await;
+    let writer_pool = pool.clone();
+    let mut writer = tokio::spawn(async move {
+        tasks::batch_soft_delete_tasks(&writer_pool, &[task_a.id, task_b.id], Uuid::new_v4()).await
+    });
+    assert!(
+        tokio::time::timeout(Duration::from_millis(150), &mut writer)
+            .await
+            .is_err()
+    );
+    // Releasing one scope is not enough: the batch still waits on the other.
+    reorder_a.commit().await.unwrap();
+    assert!(
+        tokio::time::timeout(Duration::from_millis(150), &mut writer)
+            .await
+            .is_err()
+    );
+    reorder_b.commit().await.unwrap();
+    assert_eq!(
+        tokio::time::timeout(Duration::from_secs(5), writer)
+            .await
+            .expect("batch writer stayed blocked after both reorders released")
+            .unwrap()
+            .unwrap(),
+        2
+    );
+    acme_test_utils::cleanup::delete_user(pool, user.id)
+        .await
+        .unwrap();
+}
+
+// Scoped locks stop serialising disjoint parents: while a reorder holds one
+// project, a writer in another project proceeds but a writer in the held
+// project still waits.
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn writers_to_different_projects_do_not_block_each_other() {
+    use acme_test_utils::fixtures::{create_test_project, create_test_user};
+    let db = setup_test_db().await;
+    let pool = db.pool();
+    let user = create_test_user(pool, Default::default()).await;
+    let a = create_test_project(pool, user.id, Default::default()).await;
+    let b = create_test_project(pool, user.id, Default::default()).await;
+    let reorder = hold_task_reorder(pool, a.id).await;
+    // A writer in the untouched project is not blocked by the reorder.
+    let writer_pool = pool.clone();
+    let other = tokio::spawn(async move {
+        tasks::create_task(
+            &writer_pool,
+            Uuid::new_v4(),
+            b.id,
+            "other",
+            None,
+            None,
+            "medium",
+            None,
+        )
+        .await
+    });
+    let row = tokio::time::timeout(Duration::from_secs(5), other)
+        .await
+        .expect("writer to a different project blocked on an unrelated reorder")
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.project_id, b.id);
+    // A writer in the held project still waits for the reorder.
+    let writer_pool = pool.clone();
+    let mut same = tokio::spawn(async move {
+        tasks::create_task(
+            &writer_pool,
+            Uuid::new_v4(),
+            a.id,
+            "same",
+            None,
+            None,
+            "medium",
+            None,
+        )
+        .await
+    });
+    assert!(tokio::time::timeout(Duration::from_millis(150), &mut same)
+        .await
+        .is_err());
+    reorder.commit().await.unwrap();
+    let row = tokio::time::timeout(Duration::from_secs(5), same)
+        .await
+        .expect("writer stayed blocked after its reorder released")
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.project_id, a.id);
     acme_test_utils::cleanup::delete_user(pool, user.id)
         .await
         .unwrap();

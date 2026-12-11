@@ -5334,8 +5334,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-auth"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -5374,8 +5374,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-config"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -5386,8 +5386,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-core"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "aws-config",
  "aws-credential-types",
@@ -5400,8 +5400,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-db"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5419,8 +5419,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-devtools"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "sqlx",
  "underlay-db",
@@ -5428,8 +5428,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-email"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5444,8 +5444,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-http"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "axum",
  "chrono",
@@ -5470,8 +5470,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-jobs"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5488,8 +5488,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-storage"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "async-trait",
  "aws-sdk-s3",
@@ -5514,8 +5514,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-testing"
-version = "0.15.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
+version = "0.15.1"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.1#917d9006fb151fa471afa5288ff378133dff871c"
 dependencies = [
  "async-trait",
  "axum",
