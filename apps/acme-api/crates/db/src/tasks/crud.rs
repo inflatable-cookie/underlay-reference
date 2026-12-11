@@ -78,7 +78,8 @@ pub async fn create_task(
     due_date: Option<NaiveDate>,
 ) -> Result<TaskRow, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
-    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
+    // Single parent known up front: lock just this project's scope.
+    crate::reorder_lock::lock_task_scope(&mut tx, project_id).await?;
     // Get the next position
     let next_position: i32 = sqlx::query_scalar(
         r#"
@@ -332,8 +333,18 @@ pub async fn soft_delete_task(
     id: Uuid,
     batch_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
+    // The parent project is the lock scope; look it up before opening the
+    // transaction. A missing row means no membership change, so no lock.
+    let project_id: Option<Uuid> =
+        sqlx::query_scalar("SELECT project_id FROM acme.tasks WHERE id = $1")
+            .bind(id)
+            .fetch_optional(pool)
+            .await?;
+    let Some(project_id) = project_id else {
+        return Ok(false);
+    };
     let mut tx = crate::reorder_lock::begin(pool).await?;
-    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
+    crate::reorder_lock::lock_task_scope(&mut tx, project_id).await?;
     let result = sqlx::query(
         r#"
         UPDATE acme.tasks
@@ -352,7 +363,8 @@ pub async fn soft_delete_task(
 /// Hard delete a task.
 pub async fn delete_task(pool: &DbPool, id: Uuid, project_id: Uuid) -> Result<bool, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
-    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
+    // The caller supplies the parent project, so lock just its scope.
+    crate::reorder_lock::lock_task_scope(&mut tx, project_id).await?;
     let result = sqlx::query("DELETE FROM acme.tasks WHERE id = $1 AND project_id = $2")
         .bind(id)
         .bind(project_id)
@@ -419,11 +431,18 @@ pub async fn batch_soft_delete_tasks(
     ids: &[Uuid],
     batch_id: Uuid,
 ) -> Result<u64, sqlx::Error> {
-    let mut tx = crate::reorder_lock::begin(pool).await?;
-    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
     if ids.is_empty() {
         return Ok(0);
     }
+    // Lock every parent project the batch touches, so batches over disjoint
+    // projects stop serialising. Unknown ids contribute no scope.
+    let project_ids: Vec<Uuid> =
+        sqlx::query_scalar("SELECT DISTINCT project_id FROM acme.tasks WHERE id = ANY($1)")
+            .bind(ids)
+            .fetch_all(pool)
+            .await?;
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_task_scopes(&mut tx, &project_ids).await?;
 
     let result = sqlx::query(
         r#"
@@ -484,7 +503,8 @@ pub async fn purge_completed_tasks(
     cutoff: DateTime<Utc>,
 ) -> Result<u64, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
-    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
+    // Purge targets one project's completed tasks: lock just its scope.
+    crate::reorder_lock::lock_task_scope(&mut tx, project_id).await?;
     let result = sqlx::query("DELETE FROM acme.tasks WHERE project_id = $1 AND status = 'completed' AND completed_at < $2")
         .bind(project_id).bind(cutoff).execute(&mut *tx).await?;
     tx.commit().await?;
