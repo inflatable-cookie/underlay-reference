@@ -105,6 +105,9 @@ configuration fails those tests instead of returning early as a pass.
 The Rust test profile optimizes Argon2 code generation so auth integration
 tests can use the configured memory, iteration and parallelism settings.
 
+Reorder race tests use a dedicated writer connection and wait for Postgres
+to report the advisory lock dependency before releasing a held reorder.
+
 ### Reorder conflict recovery (canonical-order lists only)
 
 - Canonical manual-order entities support reorder:
