@@ -277,6 +277,13 @@ from unbounded reads, and require development-only gates for OpenAPI mounts.
 A passing result covers only the checks that ran; an all-skipped run exits 2
 and reports that coverage was not assessed.
 
+Front and admin are static SPAs (`ssr = false`, `prerender = true`) with no
+server, so their `hooks.server.ts` sets no CSP header. The script policy is
+`kit.csp` in each app's `vite.config.ts`, which SvelteKit emits as a meta tag
+with hashes for the prerendered bootstrap. Each `static/_headers` keeps only
+`frame-ancestors 'none'` and the other security headers, because a meta policy
+cannot carry `frame-ancestors` and both policies apply.
+
 Reference's live project/task and admin child-list routes use Underlay's
 `page`/`limit` request and `{ data, total, has_more }` response. Each query
 caps a page at 100 rows and adds the row ID after its user-visible sort keys,

@@ -4,7 +4,7 @@ use acme_db::auth::{
     check_email_totp_rate_limit, consume_verification_session, create_email_totp_code,
     create_verification_session, get_email_totp_code_for_verification, get_verification_session,
     increment_email_totp_attempts, increment_email_totp_send_count, mark_email_totp_code_used,
-    EmailTotpPurpose, VerificationMethod,
+    reserve_email_totp_send, EmailTotpPurpose, VerificationMethod,
 };
 use acme_db::DbPool;
 use async_trait::async_trait;
@@ -63,6 +63,20 @@ impl EmailTotpCodeRepository for AcmeEmailTotpCodeRepository {
             .map_err(|e| EmailTotpError::Storage(e.to_string()))?;
 
         Ok(())
+    }
+
+    async fn reserve_code_send(
+        &self,
+        user_id: &str,
+        _purpose: &str,
+        max_per_hour: i32,
+    ) -> EmailTotpResult<bool> {
+        let user_uuid = uuid::Uuid::parse_str(user_id)
+            .map_err(|e| EmailTotpError::Storage(format!("invalid user_id: {}", e)))?;
+
+        reserve_email_totp_send(&self.pool, user_uuid, max_per_hour)
+            .await
+            .map_err(|e| EmailTotpError::Storage(e.to_string()))
     }
 
     async fn store_code(

@@ -5,6 +5,7 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vitest/config";
 import type { PluginOption } from "vite";
 import { fileURLToPath } from "node:url";
+import { publicApiConfig } from "./src/lib/config/public-api.generated";
 
 const apiClientSrc = fileURLToPath(
   new URL("../../packages/acme-client/src", import.meta.url),
@@ -37,7 +38,30 @@ export default defineConfig({
         });
       },
     },
-    sveltekit({ adapter: adapter({ fallback: "200.html", strict: true }), alias: { "@app": "src", "@api-client": "../../packages/acme-client/src" }, prerender: { handleUnseenRoutes: "ignore" } }) as PluginOption,
+    sveltekit({
+      adapter: adapter({ fallback: "200.html", strict: true }),
+      alias: { "@app": "src", "@api-client": "../../packages/acme-client/src" },
+      prerender: { handleUnseenRoutes: "ignore" },
+      // Kit writes the policy as a meta tag with hashes for the prerendered
+      // inline bootstrap. frame-ancestors is header-only, so static/_headers
+      // keeps it.
+      csp: {
+        mode: "auto",
+        directives: {
+          "default-src": ["self"],
+          "script-src": ["self"],
+          "style-src": ["self", "unsafe-inline"],
+          "img-src": ["self", "data:", "https:"],
+          "font-src": ["self"],
+          "connect-src": ["self", publicApiConfig.baseUrl],
+          "frame-src": ["self"],
+          "media-src": ["self"],
+          "object-src": ["none"],
+          "form-action": ["self"],
+          "base-uri": ["self"],
+        },
+      },
+    }) as PluginOption,
   ],
   build: {
     chunkSizeWarningLimit: 1200,

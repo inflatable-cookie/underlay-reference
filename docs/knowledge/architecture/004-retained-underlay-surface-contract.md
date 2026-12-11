@@ -48,9 +48,9 @@ Poodle 0.5.1.
 Representative surfaces:
 
 - Server security shell: `apps/acme-admin/src/hooks.server.ts` imports
-  `underlay/server` (`createCspConfig`, `generateNonce`,
-  `createCspResolveOptions`, `applyCspHeaders`) and maps
-  `UnderlayHttpError` in `handleServerError`.
+  `underlay/server` (`applySecurityHeaders`, `createSecurityHeadersConfig`) and
+  maps `UnderlayHttpError` in `handleServerError`. The script policy lives in
+  `kit.csp` in `apps/acme-admin/vite.config.ts`, not in the hook.
 - Auth runtime: `apps/acme-admin/src/routes/(app)/+layout.svelte` calls
   `configureAuth`; `useAuthenticatedData` drives 12 authenticated route
   surfaces; `apps/acme-admin/src/lib/utils/auth-tokens.ts` uses
