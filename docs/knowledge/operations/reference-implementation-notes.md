@@ -107,6 +107,8 @@ tests can use the configured memory, iteration and parallelism settings.
 
 Reorder race tests use a dedicated writer connection and wait for Postgres
 to report the advisory lock dependency before releasing a held reorder.
+They share the `api_tests` integration harness with the HTTP tests. Filter
+that harness on `reorder_membership` to run just the reorder cases.
 
 ### Reorder conflict recovery (canonical-order lists only)
 

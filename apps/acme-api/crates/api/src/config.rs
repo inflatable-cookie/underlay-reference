@@ -20,7 +20,7 @@ pub use underlay_storage::blob::BlobUploadConfig;
 /// let config = AcmeConfig::default();
 ///
 /// // Override media settings
-/// let config = AcmeConfig::default()
+/// let config = config
 ///     .with_media(|m| m.max_file_size_mb(100));
 ///
 /// // Or replace media config entirely
@@ -42,14 +42,7 @@ impl AcmeConfig {
 
     /// Modify the media configuration.
     ///
-    /// # Example
-    ///
-    /// ```
-    /// use acme_api::config::AcmeConfig;
-    ///
-    /// let config = AcmeConfig::default()
-    ///     .with_media(|m| m.max_file_size_mb(100));
-    /// ```
+    /// See the example on [`AcmeConfig`].
     pub fn with_media<F>(mut self, f: F) -> Self
     where
         F: FnOnce(BlobUploadConfig) -> BlobUploadConfig,
