@@ -111,8 +111,10 @@ First-time bring-up from another directory:
 
 ```bash
 effigy bootstrap git@github.com:inflatable-cookie/underlay-reference.git
-effigy bootstrap git@github.com:inflatable-cookie/underlay-reference.git --start
 ```
+
+Add `--start` for interactive startup; see Quick Start below for the
+unlock-first headless sequence.
 
 Common workspace commands:
 
@@ -153,6 +155,7 @@ effigy secrets init          # create the local vault (once per clone; prompts f
 effigy secrets list          # declared keys, targets, and required flags
 effigy secrets doctor        # declaration/backend check; never reads values
 effigy secrets set <name>    # store one value; prompts, never echoes
+effigy secrets unlock        # unlock the local vault before starting dev
 ```
 
 `effigy secrets init` asks for a new vault passphrase, so run it from an
@@ -163,8 +166,9 @@ never committed.
 `auth_jwt_private_key` and `auth_jwt_public_key` are `required = true`: the API
 refuses to start without them in every environment. You do not normally set
 them by hand — the Effigy bundle's generate hook fills the generatable dev keys
-on first secrets-required task startup, so `effigy dev` works from a clean
-clone.
+on first secrets-required task startup. Unlock the vault before starting dev;
+in a headless shell, provide its passphrase through `EFFIGY_SECRET_PASSPHRASE`
+when running `effigy secrets unlock`.
 
 Three keys are deliberately not `required = true`, each for a stated reason:
 
@@ -302,7 +306,11 @@ Use the Effigy-owned path. The older raw Docker and localhost setup flow is not 
 effigy bootstrap git@github.com:inflatable-cookie/underlay-reference.git
 ```
 
-Add `--start` if you want the dev stack to launch after setup.
+Add `--start` to launch dev after setup in an interactive terminal. For a
+headless bring-up, bootstrap without `--start`, unlock the vault, then run
+`effigy dev --headless`. Bootstrap initializes the local vault; see [Underlay
+contract 024](https://github.com/inflatable-cookie/underlay/blob/main/docs/knowledge/contracts/024-new-app-bootstrap-and-bring-up.md)
+for the canonical bring-up sequence.
 
 ### If the repo is already cloned
 
@@ -310,11 +318,15 @@ Add `--start` if you want the dev stack to launch after setup.
 effigy workspace:js:prepare
 effigy health
 effigy validate
+effigy secrets init # once, if the clone has no vault
+effigy secrets unlock
 effigy dev
 ```
 
 `workspace:js:prepare` is the single frozen root workspace install. There is no
-per-package install step.
+per-package install step. For a headless shell, provide the vault passphrase
+through `EFFIGY_SECRET_PASSPHRASE` when unlocking, then run `effigy dev
+--headless`.
 
 ### Running the Application
 
@@ -345,8 +357,9 @@ effigy dev:test
 | Silo Console | https://silo.acme.test |
 
 Notes:
-- `effigy dev` starts the bundle's hybrid profile and returns once every
-  listener is ready; `effigy dev:down` stops it. It needs Effigy `main` at or
+- `effigy dev` opens the bundle's hybrid TUI in a terminal. Without a TTY, it
+  prints its plan and starts nothing; use `effigy dev --headless` to start the
+  managed session. `effigy dev:down` stops it. It needs Effigy `main` at or
   after `e91cd4c` (`effigy bootstrap:local`), with the shared gateway restarted
   after installing.
 - Host processes need the host toolchains: Rust for the API/jobs and Bun for
