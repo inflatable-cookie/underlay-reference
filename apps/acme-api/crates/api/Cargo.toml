@@ -13,22 +13,18 @@ rand = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true }
-underlay-auth-jwt = { workspace = true }
+underlay-storage = { workspace = true, features = ["blob", "local", "s3", "media", "nightfire", "object-keys", "renditions"] }
 tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
-underlay-auth = { workspace = true }
-underlay-blob = { workspace = true }
+underlay-auth = { workspace = true, features = ["axum", "jwt"] }
 underlay-config = { workspace = true }
 underlay-core = { workspace = true }
 underlay-db = { workspace = true }
 underlay-email = { workspace = true, features = ["templates"] }
-underlay-http = { workspace = true, features = ["config"] }
-underlay-jobs = { workspace = true }
-underlay-jobs-postgres = { workspace = true }
-underlay-media = { workspace = true }
+underlay-http = { workspace = true, features = ["config", "tracing"] }
+underlay-jobs = { workspace = true, features = ["postgres"] }
 nightfire = { workspace = true }
-underlay-observability = { workspace = true }
 tower-http = { workspace = true }
 
 acme-core = { path = "../core" }
@@ -50,7 +46,7 @@ uuid = { workspace = true }
 [dev-dependencies]
 acme-test-utils = { path = "../test-utils" }
 # LocalAdapter (dev-only seam) for exercising the validated upload helpers.
-underlay-blob = { workspace = true, features = ["local"] }
+underlay-storage = { workspace = true, features = ["blob", "s3", "local"] }
 underlay-testing = { workspace = true, features = ["server"] }
 axum-test = "21"
 tower = "0.5"

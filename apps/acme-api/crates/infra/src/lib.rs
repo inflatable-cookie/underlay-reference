@@ -15,9 +15,9 @@ pub use encryption::{generate_encryption_key, EncryptionError, EncryptionService
 
 /// Initialise structured logging and tracing subscribers.
 ///
-/// - In `Local` / `Dev`, logs are emitted as pretty text for readability.
-/// - In `Staging` / `Prod` / `Test`, logs are emitted as JSON.
+/// - In `Local`, `Effigy` and `Test`, logs are emitted as pretty text for readability.
+/// - In `Dev`, `Staging` and `Prod` (deployed), logs are emitted as JSON.
 /// - `RUST_LOG` can override `logging.level`.
 pub fn init_tracing(config: &AppConfig) {
-    underlay_observability::init_tracing_for_env(config.env, &config.shared.logging.level);
+    underlay_core::telemetry::init_tracing_for_env(config.env, &config.shared.logging.level);
 }

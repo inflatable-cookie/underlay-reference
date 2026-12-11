@@ -14,7 +14,7 @@ acme-core = { path = "../core" }
 acme-domain = { path = "../domain" }
 acme-db = { path = "../db", features = ["test-faults"] }
 acme-infra = { path = "../infra" }
-underlay-auth-jwt = { workspace = true }
+underlay-auth = { workspace = true, features = ["jwt"] }
 
 # Async runtime
 tokio = { workspace = true, features = ["sync"] }

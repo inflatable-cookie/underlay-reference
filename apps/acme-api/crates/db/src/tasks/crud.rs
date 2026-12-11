@@ -1,8 +1,8 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::Value;
 use sqlx::FromRow;
+use underlay_core::query::{FieldMapping, WhereBuilder};
 use underlay_http::query::QueryParams;
-use underlay_query::{FieldMapping, WhereBuilder};
 use uuid::Uuid;
 
 use crate::DbPool;

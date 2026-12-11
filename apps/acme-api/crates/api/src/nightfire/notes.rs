@@ -1,9 +1,9 @@
 use nightfire::{BlockDescriptor, BlockRegistration};
-use underlay_media::nightfire::{
+use underlay_storage::media::nightfire::{
     NightfireBlockMediaHandler, NightfireBlockMediaHandlerMap, NightfireBlockMediaReference,
     NightfireBlockMediaRegistration, NightfireMediaVisitContext,
 };
-use underlay_media::{MediaId, MediaUsageRole};
+use underlay_storage::media::{MediaId, MediaUsageRole};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -17,7 +17,7 @@ impl NightfireBlockMediaHandler for NotesGalleryMediaHandler {
     fn extract_media_references(
         &self,
         context: &NightfireMediaVisitContext<'_>,
-    ) -> underlay_media::MediaResult<Vec<NightfireBlockMediaReference>> {
+    ) -> underlay_storage::media::MediaResult<Vec<NightfireBlockMediaReference>> {
         let Some(pages) = context
             .resolve_relative_pointer("/pages")
             .and_then(|value| value.as_array())

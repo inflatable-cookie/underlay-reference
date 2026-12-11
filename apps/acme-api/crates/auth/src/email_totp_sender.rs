@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use acme_infra::EmailBranding;
 use async_trait::async_trait;
-use underlay_auth_email_totp::{EmailTotpError, EmailTotpResult, EmailTotpSender};
+use underlay_auth::email_totp::{EmailTotpError, EmailTotpResult, EmailTotpSender};
 use underlay_email::{EmailAddress, EmailManager, EmailTemplateEngine};
 
 /// Acme implementation of email TOTP sender.

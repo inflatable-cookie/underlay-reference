@@ -1,6 +1,6 @@
 use async_trait::async_trait;
-use underlay_media::sync::MediaUsageSyncRepository;
-use underlay_media::{
+use underlay_storage::media::sync::MediaUsageSyncRepository;
+use underlay_storage::media::{
     MediaContentKind, MediaId, MediaLocatorKind, MediaUsageEdge, MediaUsageEdgeInput,
     MediaUsageEdgeKey, MediaUsageProvenanceKind, MediaUsageRole,
 };
@@ -356,28 +356,28 @@ impl MediaUsageSyncRepository for AcmeMediaUsageSyncRepo {
         used_by_type: &str,
         used_by_id: Uuid,
         provenance_kind: &MediaUsageProvenanceKind,
-    ) -> underlay_media::MediaResult<Vec<MediaUsageEdge>> {
+    ) -> underlay_storage::media::MediaResult<Vec<MediaUsageEdge>> {
         list_usage_edges_for_owner(&self.pool, used_by_type, used_by_id, provenance_kind)
             .await
-            .map_err(|err| underlay_media::MediaError::storage(err.to_string()))
+            .map_err(|err| underlay_storage::media::MediaError::storage(err.to_string()))
     }
 
     async fn upsert_usage_edge(
         &self,
         usage: &MediaUsageEdgeInput,
-    ) -> underlay_media::MediaResult<()> {
+    ) -> underlay_storage::media::MediaResult<()> {
         upsert_media_usage_edge(&self.pool, Uuid::now_v7(), usage)
             .await
             .map(|_| ())
-            .map_err(|err| underlay_media::MediaError::storage(err.to_string()))
+            .map_err(|err| underlay_storage::media::MediaError::storage(err.to_string()))
     }
 
     async fn remove_usage_edge(
         &self,
         key: &MediaUsageEdgeKey,
-    ) -> underlay_media::MediaResult<bool> {
+    ) -> underlay_storage::media::MediaResult<bool> {
         remove_media_usage_edge(&self.pool, key)
             .await
-            .map_err(|err| underlay_media::MediaError::storage(err.to_string()))
+            .map_err(|err| underlay_storage::media::MediaError::storage(err.to_string()))
     }
 }

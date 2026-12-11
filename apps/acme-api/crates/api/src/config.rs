@@ -3,8 +3,8 @@
 //! This module provides a centralized configuration structure for Acme,
 //! combining reusable Underlay components with app-specific settings.
 
-// Re-export blob upload config from underlay-blob for convenience.
-pub use underlay_blob::BlobUploadConfig;
+// Re-export blob upload config from underlay-storage for convenience.
+pub use underlay_storage::blob::BlobUploadConfig;
 
 /// Acme application configuration.
 ///

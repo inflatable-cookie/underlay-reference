@@ -9,7 +9,7 @@ use chrono::{DateTime, Utc};
 use rand::RngExt;
 use thiserror::Error;
 use tracing::{info, instrument, warn};
-use underlay_auth_password::{Argon2Hasher, PasswordHasherExt, PasswordVerifierExt};
+use underlay_auth::password::{Argon2Hasher, PasswordHasherExt, PasswordVerifierExt};
 use underlay_email::{EmailManager, EmailTemplateEngine};
 
 use acme_db::auth::{

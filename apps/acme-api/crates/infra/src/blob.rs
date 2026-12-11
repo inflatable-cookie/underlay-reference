@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use underlay_aws::AwsConfig;
-use underlay_blob::{BlobAdapter, NoopAdapter, S3Adapter, S3Config};
+use underlay_core::aws::AwsConfig;
+use underlay_storage::blob::{BlobAdapter, NoopAdapter, S3Adapter, S3Config};
 
 use crate::config::{AppConfig, Environment};
 

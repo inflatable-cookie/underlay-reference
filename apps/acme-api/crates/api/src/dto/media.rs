@@ -5,8 +5,8 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use underlay_blob::UploadPlan;
-use underlay_media::{MediaKind, MediaVisibility};
+use underlay_storage::blob::UploadPlan;
+use underlay_storage::media::{MediaKind, MediaVisibility};
 use utoipa::ToSchema;
 use uuid::Uuid;
 use validator::Validate;

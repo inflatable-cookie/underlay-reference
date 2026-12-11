@@ -11,11 +11,10 @@ serde = { workspace = true, features = ["derive"] }
 rand = { workspace = true }
 thiserror = "2"
 tracing = { workspace = true }
-underlay-aws = { workspace = true, features = ["config"] }
-underlay-blob = { workspace = true, features = ["config"] }
+underlay-core = { workspace = true, features = ["aws", "telemetry"] }
+underlay-storage = { workspace = true, features = ["blob", "s3", "config"] }
 underlay-config = { workspace = true }
 underlay-email = { workspace = true, features = ["config", "smtp", "templates"] }
-underlay-observability = { workspace = true }
 
 [lints]
 workspace = true

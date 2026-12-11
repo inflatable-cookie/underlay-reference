@@ -121,7 +121,7 @@ configuration fails those tests instead of returning early as a pass.
 
 ### Auth security alerting contract (failed-login + lockout pressure)
 
-- Use shared Underlay primitives from `underlay-security-alerts`:
+- Use shared Underlay primitives from `underlay-db` (`security-alerts` feature):
   - `load_ip_signal_counts(...)`
   - `evaluate_alerts(...)`
   - `has_recent_alert(...)`

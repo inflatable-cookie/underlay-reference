@@ -1,6 +1,6 @@
 use nightfire::NightfireValue;
 use underlay_http::ApiError;
-use underlay_media::MediaUsageProvenanceKind;
+use underlay_storage::media::MediaUsageProvenanceKind;
 use uuid::Uuid;
 
 use crate::nightfire::{

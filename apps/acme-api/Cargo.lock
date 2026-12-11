@@ -32,17 +32,13 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "underlay-auth",
- "underlay-auth-jwt",
- "underlay-blob",
  "underlay-config",
  "underlay-core",
  "underlay-db",
  "underlay-email",
  "underlay-http",
  "underlay-jobs",
- "underlay-jobs-postgres",
- "underlay-media",
- "underlay-observability",
+ "underlay-storage",
  "underlay-testing",
  "utoipa",
  "utoipa-swagger-ui",
@@ -72,18 +68,9 @@ dependencies = [
  "tokio",
  "tracing",
  "underlay-auth",
- "underlay-auth-email-totp",
- "underlay-auth-jwt",
- "underlay-auth-oauth",
- "underlay-auth-password",
- "underlay-auth-session",
- "underlay-auth-state-postgres",
- "underlay-auth-totp",
- "underlay-auth-webauthn",
  "underlay-core",
+ "underlay-db",
  "underlay-email",
- "underlay-ratelimit",
- "underlay-security-alerts",
  "uuid",
  "webauthn-rs-proto",
 ]
@@ -107,13 +94,12 @@ dependencies = [
  "sqlx",
  "tokio",
  "tracing",
- "underlay-audit",
+ "underlay-core",
  "underlay-db",
  "underlay-devtools",
  "underlay-email",
  "underlay-http",
- "underlay-media",
- "underlay-query",
+ "underlay-storage",
  "uuid",
 ]
 
@@ -138,11 +124,10 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "tracing",
- "underlay-aws",
- "underlay-blob",
  "underlay-config",
+ "underlay-core",
  "underlay-email",
- "underlay-observability",
+ "underlay-storage",
 ]
 
 [[package]]
@@ -159,10 +144,8 @@ dependencies = [
  "sqlx",
  "tokio",
  "tracing",
- "underlay-blob",
  "underlay-jobs",
- "underlay-jobs-postgres",
- "underlay-media",
+ "underlay-storage",
  "uuid",
 ]
 
@@ -179,7 +162,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
- "underlay-auth-jwt",
+ "underlay-auth",
  "uuid",
 ]
 
@@ -4017,9 +4000,7 @@ checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
 dependencies = [
  "base64 0.23.1",
  "bytes",
- "futures-channel",
  "futures-core",
- "futures-util",
  "http",
  "http-body",
  "http-body-util",
@@ -5352,211 +5333,49 @@ dependencies = [
 ]
 
 [[package]]
-name = "underlay-audit"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "chrono",
- "serde",
- "serde_json",
- "sqlx",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "underlay-db",
- "uuid",
-]
-
-[[package]]
 name = "underlay-auth"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
  "aes-gcm",
  "argon2",
  "async-trait",
  "axum",
+ "base32",
  "base64 0.23.1",
+ "base64urlsafedata",
  "chrono",
- "getrandom 0.4.3",
- "http",
- "rand 0.10.4",
- "serde",
- "serde_json",
- "underlay-core",
- "uuid",
-]
-
-[[package]]
-name = "underlay-auth-email-totp"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
- "chrono",
- "rand 0.10.4",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "underlay-auth",
-]
-
-[[package]]
-name = "underlay-auth-jwt"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "chrono",
+ "dashmap",
  "ed25519-dalek",
+ "getrandom 0.4.3",
+ "hex",
+ "hmac",
  "jsonwebtoken",
- "rand 0.10.4",
- "serde",
- "serde_json",
- "sha2 0.11.2",
- "thiserror 2.0.21",
- "underlay-auth",
- "underlay-core",
- "uuid",
-]
-
-[[package]]
-name = "underlay-auth-oauth"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
  "oauth2",
+ "qrcode",
+ "rand 0.10.4",
  "reqwest 0.13.5",
  "serde",
  "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.2",
+ "sqlx",
  "thiserror 2.0.21",
- "tracing",
- "underlay-auth",
- "underlay-core",
- "url",
-]
-
-[[package]]
-name = "underlay-auth-password"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "rand 0.10.4",
- "serde",
  "tokio",
- "underlay-auth",
+ "tracing",
+ "underlay-config",
  "underlay-core",
- "underlay-ratelimit",
+ "underlay-db",
+ "url",
  "uuid",
+ "webauthn-rs",
  "zxcvbn",
 ]
 
 [[package]]
-name = "underlay-auth-session"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
- "chrono",
- "serde",
- "serde_json",
- "tracing",
- "underlay-auth",
- "underlay-auth-jwt",
- "underlay-core",
-]
-
-[[package]]
-name = "underlay-auth-state-postgres"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "chrono",
- "serde",
- "serde_json",
- "sqlx",
- "thiserror 2.0.21",
- "underlay-core",
- "underlay-db",
-]
-
-[[package]]
-name = "underlay-auth-totp"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "base32",
- "hex",
- "hmac",
- "qrcode",
- "rand 0.10.4",
- "sha1 0.11.0",
- "sha2 0.11.2",
- "thiserror 2.0.21",
- "underlay-auth",
- "underlay-core",
- "underlay-ratelimit",
-]
-
-[[package]]
-name = "underlay-auth-webauthn"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "base64urlsafedata",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
- "underlay-auth",
- "underlay-config",
- "underlay-core",
- "url",
- "webauthn-rs",
-]
-
-[[package]]
-name = "underlay-aws"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "aws-config",
- "aws-credential-types",
- "aws-types",
- "underlay-config",
-]
-
-[[package]]
-name = "underlay-blob"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
- "aws-sdk-s3",
- "aws-smithy-runtime-api",
- "chrono",
- "hex",
- "libc",
- "rand 0.10.4",
- "serde",
- "sha2 0.11.2",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "underlay-aws",
- "underlay-config",
- "url",
-]
-
-[[package]]
 name = "underlay-config"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -5567,17 +5386,21 @@ dependencies = [
 
 [[package]]
 name = "underlay-core"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
+ "aws-config",
+ "aws-credential-types",
+ "aws-types",
  "serde",
+ "tracing-subscriber",
  "uuid",
 ]
 
 [[package]]
 name = "underlay-db"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5595,29 +5418,17 @@ dependencies = [
 
 [[package]]
 name = "underlay-devtools"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
- "base64 0.23.1",
- "chrono",
- "hex",
- "reqwest 0.13.5",
- "serde",
- "serde_json",
- "sha2 0.11.2",
  "sqlx",
- "tokio",
- "underlay-core",
  "underlay-db",
- "underlay-media",
- "underlay-migration-core",
- "uuid",
 ]
 
 [[package]]
 name = "underlay-email"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5632,147 +5443,77 @@ dependencies = [
 
 [[package]]
 name = "underlay-http"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
  "axum",
  "chrono",
  "hex",
  "http",
+ "pin-project-lite",
  "serde",
  "serde_json",
  "sha2 0.11.2",
  "sqlx",
  "thiserror 2.0.21",
  "tokio",
+ "tower",
  "tower-http 0.7.1",
  "tracing",
  "underlay-config",
  "underlay-core",
  "underlay-db",
- "underlay-observability",
- "underlay-query",
  "uuid",
 ]
 
 [[package]]
 name = "underlay-jobs"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
- "chrono",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "underlay-core",
-]
-
-[[package]]
-name = "underlay-jobs-postgres"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
  "async-trait",
  "chrono",
  "cron",
+ "serde",
  "serde_json",
  "sqlx",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
  "underlay-core",
- "underlay-jobs",
  "uuid",
 ]
 
 [[package]]
-name = "underlay-media"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+name = "underlay-storage"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
  "async-trait",
- "chrono",
- "image",
- "nightfire",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "underlay-blob",
- "uuid",
-]
-
-[[package]]
-name = "underlay-migration-core"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
+ "aws-sdk-s3",
+ "aws-smithy-runtime-api",
  "chrono",
  "hex",
+ "image",
+ "libc",
+ "nightfire",
+ "rand 0.10.4",
  "serde",
  "serde_json",
  "sha2 0.11.2",
  "thiserror 2.0.21",
- "underlay-core",
-]
-
-[[package]]
-name = "underlay-observability"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "http",
- "pin-project-lite",
- "tower",
- "tower-http 0.7.1",
- "tracing",
- "tracing-subscriber",
- "underlay-core",
-]
-
-[[package]]
-name = "underlay-query"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "underlay-ratelimit"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "async-trait",
- "dashmap",
- "thiserror 2.0.21",
  "tokio",
  "tracing",
-]
-
-[[package]]
-name = "underlay-security-alerts"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
-dependencies = [
- "chrono",
- "serde",
- "serde_json",
- "sqlx",
- "thiserror 2.0.21",
- "tracing",
- "underlay-db",
+ "underlay-config",
+ "underlay-core",
+ "url",
  "uuid",
 ]
 
 [[package]]
 name = "underlay-testing"
-version = "0.13.0"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=v0.13.0#e0a790c6f193ac841cdf31df7ca6333f5c5a1e92"
+version = "0.14.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.0#ee0eac1c4e28b0a0ee26d665c8d75b9e9fde70da"
 dependencies = [
  "async-trait",
  "axum",

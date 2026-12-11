@@ -22,7 +22,7 @@ impl AcmeLocalAuthService {
     }
 
     /// Get password requirements configuration.
-    pub fn password_requirements(&self) -> underlay_auth_password::PasswordRequirements {
+    pub fn password_requirements(&self) -> underlay_auth::password::PasswordRequirements {
         self.password_analyzer.requirements()
     }
 

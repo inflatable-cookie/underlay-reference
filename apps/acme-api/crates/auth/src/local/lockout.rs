@@ -5,7 +5,7 @@ use serde_json::json;
 use sqlx::Row;
 use std::sync::LazyLock;
 use tracing::warn;
-use underlay_security_alerts::{
+use underlay_db::security_alerts::{
     evaluate_alerts, has_recent_alert_in_table, insert_alert_event_into_table,
     load_ip_signal_counts_from_table, LoginAttemptsTable, SecurityAlertEventInput,
     SecurityAlertEventsTable,

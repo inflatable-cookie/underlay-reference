@@ -83,7 +83,7 @@ checks["auth-security-alerting"] = #{
     failure: "Auth security alerting checks failed",
     items: [
         ["security alert migration exists", exists_check("../apps/acme-api/migrations/202602241700__add_auth_security_alert_events.sql")],
-        ["auth workspace has underlay-security-alerts dependency", search_check("underlay-security-alerts", ["../apps/acme-api/Cargo.toml", "../apps/acme-api/crates/auth/Cargo.toml"])],
+        ["auth workspace enables the underlay-db security-alerts feature", search_check("security-alerts", ["../apps/acme-api/Cargo.toml", "../apps/acme-api/crates/auth/Cargo.toml"])],
         ["auth config includes security alert thresholds", search_check("security_alert_window|security_alert_cooldown|security_alert_failed_attempts_threshold|security_alert_distinct_users_threshold|security_alert_lockouts_threshold", ["../apps/acme-api/crates/auth/src/config.rs"])],
         ["config defaults include security alert thresholds", search_check("security_alert_window_secs|security_alert_cooldown_secs|security_alert_failed_attempts_threshold|security_alert_distinct_users_threshold|security_alert_lockouts_threshold", ["../config/default.toml"])],
         ["lockout flow records lockout-denied login attempts", search_check("record_locked_login_attempt", ["../apps/acme-api/crates/auth/src/local/lockout.rs", "../apps/acme-api/crates/auth/src/local/login.rs"])],

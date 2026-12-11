@@ -1,11 +1,11 @@
-//! Persistence adapters wiring underlay-auth-session to acme's schema.
+//! Persistence adapters wiring underlay-auth (session) to acme's schema.
 
 use async_trait::async_trait;
 use sqlx::Row;
-use underlay_auth::AuthResult;
-use underlay_auth_session::{
+use underlay_auth::session::{
     AccountProvider, AccountState, AccountStatus, SessionRecord, SessionRepository,
 };
+use underlay_auth::AuthResult;
 use underlay_core::Uuid;
 
 use crate::local::helpers::roles_for_user;

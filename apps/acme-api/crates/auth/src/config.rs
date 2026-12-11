@@ -63,7 +63,7 @@
 use std::time::Duration;
 
 use crate::redis_rate_limit::RateLimitBackendType;
-use underlay_security_alerts::SecurityAlertConfig;
+use underlay_db::security_alerts::SecurityAlertConfig;
 
 /// Centralized configuration for all authentication operations.
 ///

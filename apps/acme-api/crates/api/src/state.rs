@@ -13,10 +13,10 @@ use once_cell::sync::OnceCell;
 use serde_json::json;
 use std::sync::Arc;
 use underlay_auth::Authenticated;
-use underlay_blob::BlobAdapter;
 use underlay_email::{EmailManager, EmailTemplateEngine};
 use underlay_http::AuthCookieConfig;
-use underlay_jobs_postgres::JobRepository;
+use underlay_jobs::postgres::JobRepository;
+use underlay_storage::blob::BlobAdapter;
 
 use crate::config::AcmeConfig;
 

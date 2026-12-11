@@ -85,7 +85,7 @@ async fn main() -> anyhow::Result<()> {
     let blob_adapter = create_blob_adapter(&app_config).await?;
 
     // Create job repository for enqueueing jobs
-    let job_repository = Some(Arc::new(underlay_jobs_postgres::JobRepository::new(
+    let job_repository = Some(Arc::new(underlay_jobs::postgres::JobRepository::new(
         pool.clone(),
     )));
 
@@ -142,8 +142,8 @@ async fn main() -> anyhow::Result<()> {
                 error_logging_config,
                 underlay_http::error_logging_middleware,
             ))
-            .layer(underlay_observability::trace_layer())
-            .layer(underlay_observability::request_id_layer());
+            .layer(underlay_http::observability::trace_layer())
+            .layer(underlay_http::observability::request_id_layer());
 
     let addr = underlay_http::HttpServerConfig::from_section(&shared.server, &shared.app.urls)?
         .socket_addr();

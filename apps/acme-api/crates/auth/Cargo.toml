@@ -19,19 +19,10 @@ sqlx = { workspace = true }
 thiserror = "2"
 tokio = { workspace = true }
 tracing = { workspace = true }
-underlay-auth = { workspace = true }
-underlay-auth-session = { workspace = true }
-underlay-auth-email-totp = { workspace = true }
-underlay-auth-jwt = { workspace = true }
-underlay-auth-oauth = { workspace = true }
-underlay-auth-password = { workspace = true }
-underlay-auth-state-postgres = { workspace = true }
-underlay-auth-totp = { workspace = true }
-underlay-auth-webauthn = { workspace = true, features = ["config", "danger-allow-state-serialisation"] }
+underlay-auth = { workspace = true, features = ["session", "email-totp", "jwt", "oauth", "password", "state-postgres", "totp", "webauthn", "config", "webauthn-danger-state", "ratelimit"] }
+underlay-db = { workspace = true, features = ["security-alerts"] }
 underlay-core = { workspace = true }
 underlay-email = { workspace = true, features = ["templates"] }
-underlay-ratelimit = { workspace = true }
-underlay-security-alerts = { workspace = true }
 uuid = { workspace = true }
 webauthn-rs-proto = "0.6.2"
 redis = { version = "1.5", features = ["tokio-comp", "connection-manager"] }

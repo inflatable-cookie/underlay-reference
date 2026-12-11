@@ -12,7 +12,7 @@ use acme_jobs::{
     PostgresJobRunnerExt, ScheduledTaskRepository, Scheduler,
 };
 use tracing::{error, info};
-use underlay_media::renditions::RenditionConfig;
+use underlay_storage::media::renditions::RenditionConfig;
 
 #[tokio::main]
 async fn main() {
