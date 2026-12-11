@@ -357,11 +357,13 @@ effigy dev:test
 | Silo Console | https://silo.acme.test |
 
 Notes:
-- `effigy dev` opens the bundle's hybrid TUI in a terminal. Without a TTY, it
-  prints its plan and starts nothing; use `effigy dev --headless` to start the
-  managed session. `effigy dev:down` stops it. It needs Effigy `main` at or
-  after `e91cd4c` (`effigy bootstrap:local`), with the shared gateway restarted
-  after installing.
+- `effigy dev` opens the bundle's hybrid TUI in a terminal. Without a TTY it
+  exits non-zero before starting anything and points at `--headless` or
+  `--detach`; `effigy dev --headless` starts the managed session, and
+  `effigy dev --plan` still prints the plan and exits 0. `effigy dev:down`
+  stops it. It needs Effigy `main` at or after `e91cd4c`
+  (`effigy bootstrap:local`), with the shared gateway restarted after
+  installing.
 - Host processes need the host toolchains: Rust for the API/jobs and Bun for
   front/admin (`effigy workspace:js:prepare`).
 - `effigy dev:container` is the previous whole-stack session: one `workspace`
