@@ -6,7 +6,7 @@ impl AcmeLocalAuthService {
     }
 
     /// Refresh tokens with optional fingerprint validation. Delegates to the
-    /// canonical underlay-auth-session state machine.
+    /// canonical underlay-auth session state machine.
     pub async fn refresh_with_fingerprint(
         &self,
         refresh_token: &str,
@@ -112,12 +112,12 @@ impl AcmeLocalAuthService {
 }
 
 /// Convert the public-facing fingerprint type into the canonical one.
-fn to_canonical_fingerprint(fp: SessionFingerprint) -> underlay_auth_session::SessionFingerprint {
-    underlay_auth_session::SessionFingerprint::new(fp.ip_address, fp.user_agent)
+fn to_canonical_fingerprint(fp: SessionFingerprint) -> underlay_auth::session::SessionFingerprint {
+    underlay_auth::session::SessionFingerprint::new(fp.ip_address, fp.user_agent)
 }
 
 /// Map a canonical SessionRecord onto the public underlay Session shape.
-fn record_into_public(record: underlay_auth_session::SessionRecord) -> Session {
+fn record_into_public(record: underlay_auth::session::SessionRecord) -> Session {
     Session {
         id: record.id,
         user_id: record.user_id,

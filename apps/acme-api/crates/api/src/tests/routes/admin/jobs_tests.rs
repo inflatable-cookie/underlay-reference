@@ -8,9 +8,9 @@ use acme_test_utils::{setup_test_db, test_config};
 use chrono::{Duration, Utc};
 use serde_json::json;
 use underlay_auth::AuthProvider;
-use underlay_blob::NoopAdapter;
+use underlay_jobs::postgres::JobRepository;
 use underlay_jobs::JobConfig;
-use underlay_jobs_postgres::JobRepository;
+use underlay_storage::blob::NoopAdapter;
 
 fn admin_user() -> AdminUser {
     AdminUser(UserPrincipal {

@@ -11,13 +11,12 @@ serde_json = { workspace = true }
 sqlx = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
-underlay-audit = { workspace = true }
-underlay-db = { workspace = true, features = ["config"] }
+underlay-core = { workspace = true }
+underlay-storage = { workspace = true, features = ["media", "object-keys", "renditions", "nightfire"] }
+underlay-db = { workspace = true, features = ["config", "audit"] }
 underlay-devtools = { workspace = true }
 underlay-email = { workspace = true }
 underlay-http = { workspace = true }
-underlay-query = { workspace = true }
-underlay-media = { workspace = true, features = ["nightfire"] }
 nightfire = { workspace = true }
 uuid = { workspace = true }
 

@@ -3,7 +3,7 @@ use std::collections::HashSet;
 
 use async_trait::async_trait;
 use rand::Rng;
-use underlay_blob::{
+use underlay_storage::blob::{
     BlobAdapter, BlobAdapterObjectKeyExt, BlobAdapterPromotionExt, BlobAdapterUploadExt, BlobError,
     BlobObjectKey, OwnedDestinationAuthority, OwnershipToken, StoredObject,
     VerifiedPromotionResult,
@@ -315,7 +315,7 @@ pub async fn initiate_upload(
     // uploads, so later finalise/retry cannot recompute it from mutable
     // filename or declared MIME.
     let filename = media_row.original_filename.clone().unwrap_or_else(|| {
-        let ext = underlay_media::storage::mime_to_extension(&req.content_type);
+        let ext = underlay_storage::media::storage::mime_to_extension(&req.content_type);
         format!("file.{}", ext)
     });
     let object_key = version_object_key(media_id, version_id, &filename)

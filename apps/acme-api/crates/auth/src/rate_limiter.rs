@@ -3,7 +3,7 @@
 //! Provides a unified interface for both in-memory and Redis backends.
 
 use async_trait::async_trait;
-use underlay_ratelimit::{RateLimitBackend, RateLimitConfig, RateLimitResult, Result};
+use underlay_auth::ratelimit::{RateLimitBackend, RateLimitConfig, RateLimitResult, Result};
 
 use crate::redis_rate_limit::RedisRateLimitBackend;
 
@@ -11,14 +11,14 @@ use crate::redis_rate_limit::RedisRateLimitBackend;
 #[derive(Debug, Clone)]
 pub enum DynamicRateLimiter {
     /// In-memory backend.
-    InMemory(underlay_ratelimit::InMemoryBackend),
+    InMemory(underlay_auth::ratelimit::InMemoryBackend),
     /// Redis backend.
     Redis(RedisRateLimitBackend),
 }
 
 impl DynamicRateLimiter {
     /// Create a new in-memory rate limiter.
-    pub fn in_memory(backend: underlay_ratelimit::InMemoryBackend) -> Self {
+    pub fn in_memory(backend: underlay_auth::ratelimit::InMemoryBackend) -> Self {
         Self::InMemory(backend)
     }
 

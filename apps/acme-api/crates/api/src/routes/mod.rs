@@ -21,7 +21,7 @@
 //! admin families. It registers no routes and so belongs to no family.
 
 use axum::Router;
-use underlay_observability::Environment;
+use underlay_http::observability::Environment;
 
 use crate::state::AppState;
 

@@ -12,7 +12,7 @@ impl AcmeLocalAuthService {
     pub(super) async fn find_passkey_credentials(
         &self,
         user_id: Uuid,
-    ) -> AuthResult<Vec<underlay_auth_webauthn::StoredPasskey>> {
+    ) -> AuthResult<Vec<underlay_auth::webauthn::StoredPasskey>> {
         let mut tx = self
             .pool
             .begin()
@@ -54,7 +54,7 @@ impl AcmeLocalAuthService {
         let mut passkeys = Vec::with_capacity(rows.len());
         for row in rows {
             let secret: String = row.get("secret_encrypted");
-            let stored: underlay_auth_webauthn::StoredPasskey = serde_json::from_str(&secret)
+            let stored: underlay_auth::webauthn::StoredPasskey = serde_json::from_str(&secret)
                 .map_err(|_| AuthError::Internal("Failed to decode passkey".into()))?;
             passkeys.push(stored);
         }
@@ -66,7 +66,7 @@ impl AcmeLocalAuthService {
     pub(super) async fn find_passkey_by_credential_id(
         &self,
         credential_id: &str,
-    ) -> AuthResult<Option<(Uuid, Uuid, underlay_auth_webauthn::StoredPasskey)>> {
+    ) -> AuthResult<Option<(Uuid, Uuid, underlay_auth::webauthn::StoredPasskey)>> {
         let row = sqlx::query(
             r#"
             SELECT id, user_id, secret_encrypted
@@ -89,7 +89,7 @@ impl AcmeLocalAuthService {
         let user_id: sqlx::types::Uuid = row.get("user_id");
         let secret: String = row.get("secret_encrypted");
 
-        let stored: underlay_auth_webauthn::StoredPasskey = serde_json::from_str(&secret)
+        let stored: underlay_auth::webauthn::StoredPasskey = serde_json::from_str(&secret)
             .map_err(|_| AuthError::Internal("Failed to decode passkey".into()))?;
 
         Ok(Some((Uuid(user_id), Uuid(id), stored)))
@@ -204,7 +204,7 @@ impl AcmeLocalAuthService {
     pub async fn passkey_register_start(
         &self,
         user_id: Uuid,
-    ) -> AuthResult<underlay_auth_webauthn::StartPasskeyRegistrationResponse> {
+    ) -> AuthResult<underlay_auth::webauthn::StartPasskeyRegistrationResponse> {
         self.check_passkey_register_rate_limit(user_id).await?;
 
         let (user, _) = self.me(user_id).await?;
@@ -214,7 +214,7 @@ impl AcmeLocalAuthService {
             .into_iter()
             .filter_map(|stored| {
                 // CredentialId deserializes from a base64url JSON string
-                serde_json::from_value::<underlay_auth_webauthn::CredentialId>(
+                serde_json::from_value::<underlay_auth::webauthn::CredentialId>(
                     serde_json::Value::String(stored.credential_id.clone()),
                 )
                 .ok()
@@ -239,7 +239,7 @@ impl AcmeLocalAuthService {
             exclude,
         )?;
 
-        let encoded = underlay_auth_webauthn::WebAuthnService::encode_registration_state(&state)?;
+        let encoded = underlay_auth::webauthn::WebAuthnService::encode_registration_state(&state)?;
         let state_id = self
             .create_user_auth_state(
                 user_id,
@@ -249,7 +249,7 @@ impl AcmeLocalAuthService {
             )
             .await?;
 
-        Ok(underlay_auth_webauthn::StartPasskeyRegistrationResponse {
+        Ok(underlay_auth::webauthn::StartPasskeyRegistrationResponse {
             options,
             state_id: state_id.to_string(),
         })
@@ -276,7 +276,7 @@ impl AcmeLocalAuthService {
             .as_str()
             .ok_or_else(|| AuthError::BadRequest("invalid passkey registration state".into()))?;
 
-        let state = underlay_auth_webauthn::WebAuthnService::decode_registration_state(encoded)?;
+        let state = underlay_auth::webauthn::WebAuthnService::decode_registration_state(encoded)?;
         let passkey = self
             .webauthn
             .finish_passkey_registration(&state, &credential)?;
@@ -285,7 +285,7 @@ impl AcmeLocalAuthService {
         let secret = serde_json::to_string(&stored_passkey)
             .map_err(|_| AuthError::Internal("failed to encode passkey".into()))?;
         let metadata =
-            underlay_auth_webauthn::WebAuthnService::credential_metadata_from_stored_passkey(
+            underlay_auth::webauthn::WebAuthnService::credential_metadata_from_stored_passkey(
                 &stored_passkey,
             );
 
@@ -323,7 +323,7 @@ impl AcmeLocalAuthService {
     pub async fn passkey_login_start(
         &self,
         email: Option<&str>,
-    ) -> AuthResult<underlay_auth_webauthn::StartPasskeyAuthenticationResponse> {
+    ) -> AuthResult<underlay_auth::webauthn::StartPasskeyAuthenticationResponse> {
         self.check_passkey_login_rate_limit(email).await?;
 
         if let Some(email) = email {
@@ -339,7 +339,7 @@ impl AcmeLocalAuthService {
 
             let (options, state) = self.webauthn.start_passkey_authentication(allowed)?;
             let encoded =
-                underlay_auth_webauthn::WebAuthnService::encode_authentication_state(&state)?;
+                underlay_auth::webauthn::WebAuthnService::encode_authentication_state(&state)?;
 
             let state_id = self
                 .create_public_auth_state(
@@ -349,15 +349,17 @@ impl AcmeLocalAuthService {
                 )
                 .await?;
 
-            return Ok(underlay_auth_webauthn::StartPasskeyAuthenticationResponse {
-                options,
-                state_id: state_id.to_string(),
-            });
+            return Ok(
+                underlay_auth::webauthn::StartPasskeyAuthenticationResponse {
+                    options,
+                    state_id: state_id.to_string(),
+                },
+            );
         }
 
         let (options, state) = self.webauthn.start_discoverable_authentication()?;
         let encoded =
-            underlay_auth_webauthn::WebAuthnService::encode_discoverable_authentication_state(
+            underlay_auth::webauthn::WebAuthnService::encode_discoverable_authentication_state(
                 &state,
             )?;
 
@@ -369,10 +371,12 @@ impl AcmeLocalAuthService {
             )
             .await?;
 
-        Ok(underlay_auth_webauthn::StartPasskeyAuthenticationResponse {
-            options,
-            state_id: state_id.to_string(),
-        })
+        Ok(
+            underlay_auth::webauthn::StartPasskeyAuthenticationResponse {
+                options,
+                state_id: state_id.to_string(),
+            },
+        )
     }
 
     /// Finish passkey login.
@@ -391,13 +395,13 @@ impl AcmeLocalAuthService {
             })?;
 
             let state =
-                underlay_auth_webauthn::WebAuthnService::decode_authentication_state(encoded)?;
+                underlay_auth::webauthn::WebAuthnService::decode_authentication_state(encoded)?;
             let result = self
                 .webauthn
                 .finish_passkey_authentication(&credential, &state)?;
 
             let credential_id =
-                underlay_auth_webauthn::WebAuthnService::authentication_result_credential_id_base64url(&result)?;
+                underlay_auth::webauthn::WebAuthnService::authentication_result_credential_id_base64url(&result)?;
 
             let (user_id, passkey_credential_id, stored) = self
                 .find_passkey_by_credential_id(&credential_id)
@@ -418,7 +422,7 @@ impl AcmeLocalAuthService {
             })?;
 
             let state =
-                underlay_auth_webauthn::WebAuthnService::decode_discoverable_authentication_state(
+                underlay_auth::webauthn::WebAuthnService::decode_discoverable_authentication_state(
                     encoded,
                 )?;
 
@@ -426,7 +430,7 @@ impl AcmeLocalAuthService {
                 .webauthn
                 .identify_discoverable_authentication(&credential)?;
             let credential_id =
-                underlay_auth_webauthn::WebAuthnService::credential_id_to_base64url(&cred_id)?;
+                underlay_auth::webauthn::WebAuthnService::credential_id_to_base64url(&cred_id)?;
 
             let (user_id, passkey_credential_id, stored) = self
                 .find_passkey_by_credential_id(&credential_id)
@@ -511,7 +515,7 @@ impl AcmeLocalAuthService {
         &self,
         user_id: Uuid,
         purpose: EmailTotpPurpose,
-    ) -> AuthResult<underlay_auth_webauthn::StartPasskeyAuthenticationResponse> {
+    ) -> AuthResult<underlay_auth::webauthn::StartPasskeyAuthenticationResponse> {
         let stored = self.find_passkey_credentials(user_id).await?;
         if stored.is_empty() {
             return Err(AuthError::TwoFactorNotSetUp);
@@ -523,7 +527,8 @@ impl AcmeLocalAuthService {
         }
 
         let (options, state) = self.webauthn.start_passkey_authentication(allowed)?;
-        let encoded = underlay_auth_webauthn::WebAuthnService::encode_authentication_state(&state)?;
+        let encoded =
+            underlay_auth::webauthn::WebAuthnService::encode_authentication_state(&state)?;
 
         let state_data = serde_json::json!({
             "encoded_state": encoded,
@@ -535,10 +540,12 @@ impl AcmeLocalAuthService {
             .create_public_auth_state("passkey_verification", state_data, Duration::minutes(15))
             .await?;
 
-        Ok(underlay_auth_webauthn::StartPasskeyAuthenticationResponse {
-            options,
-            state_id: state_id.to_string(),
-        })
+        Ok(
+            underlay_auth::webauthn::StartPasskeyAuthenticationResponse {
+                options,
+                state_id: state_id.to_string(),
+            },
+        )
     }
 
     /// Finish passkey verification and create a verification session.
@@ -582,13 +589,13 @@ impl AcmeLocalAuthService {
             return Err(AuthError::PassKeyAuthenticationFailed);
         }
 
-        let state = underlay_auth_webauthn::WebAuthnService::decode_authentication_state(encoded)?;
+        let state = underlay_auth::webauthn::WebAuthnService::decode_authentication_state(encoded)?;
         let result = self
             .webauthn
             .finish_passkey_authentication(&credential, &state)?;
 
         let credential_id =
-            underlay_auth_webauthn::WebAuthnService::authentication_result_credential_id_base64url(
+            underlay_auth::webauthn::WebAuthnService::authentication_result_credential_id_base64url(
                 &result,
             )?;
 

@@ -19,11 +19,11 @@ use axum::http::StatusCode;
 use axum::Json;
 use sha2::{Digest, Sha256};
 use underlay_auth::AuthProvider;
-use underlay_blob::{
+use underlay_storage::blob::{
     BlobAdapter, BlobError, BlobObjectKey, BlobResult, BlobUploadConfig, DownloadRequest,
     ObjectInfo, OwnedPublicationFacts, SignedUrl, StoredObject, UploadPlan, UploadRequest,
 };
-use underlay_media::storage::version_object_key;
+use underlay_storage::media::storage::version_object_key;
 
 const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01];
 const FORGED_SHA256: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

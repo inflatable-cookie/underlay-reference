@@ -4,7 +4,7 @@
 use std::sync::OnceLock;
 
 use acme_infra::{config_loader, AppConfig, API_SERVICES};
-use underlay_auth_jwt::KeyPair;
+use underlay_auth::jwt::KeyPair;
 
 /// Load the test config once per process. `ENVIRONMENT=test` ignores
 /// `local.toml`; the database URL comes from the process environment.

@@ -9,7 +9,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::routing::get;
 use tower::util::ServiceExt;
-use underlay_observability::Environment;
+use underlay_http::observability::Environment;
 
 async fn business_handler() -> &'static str {
     "ok"

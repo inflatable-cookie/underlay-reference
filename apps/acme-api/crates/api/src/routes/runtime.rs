@@ -13,8 +13,8 @@ use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::Router;
 use serde::Serialize;
+use underlay_http::observability::Environment;
 use underlay_http::ApiError;
-use underlay_observability::Environment;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 

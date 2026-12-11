@@ -6,7 +6,7 @@
 use async_trait::async_trait;
 use redis::{AsyncCommands, Client};
 use std::time::{SystemTime, UNIX_EPOCH};
-use underlay_ratelimit::{
+use underlay_auth::ratelimit::{
     RateLimitBackend, RateLimitConfig, RateLimitError, RateLimitResult, Result,
 };
 

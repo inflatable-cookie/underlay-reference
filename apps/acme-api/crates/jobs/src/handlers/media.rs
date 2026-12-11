@@ -3,11 +3,11 @@ use serde::Deserialize;
 use sqlx::PgPool;
 use std::sync::Arc;
 use tracing::{info, warn};
-use underlay_blob::{BlobAdapter, BlobAdapterObjectKeyExt, BlobObjectKey};
 use underlay_jobs::{Job, JobConfig, JobHandler, JobHandlerError};
-use underlay_media::image::{generate_thumbnail, ThumbnailConfig};
-use underlay_media::renditions::RenditionConfig;
-use underlay_media::storage::rendition_object_key;
+use underlay_storage::blob::{BlobAdapter, BlobAdapterObjectKeyExt, BlobObjectKey};
+use underlay_storage::media::image::{generate_thumbnail, ThumbnailConfig};
+use underlay_storage::media::renditions::RenditionConfig;
+use underlay_storage::media::storage::rendition_object_key;
 
 // ============================================================================
 // Job Handler: media.generate_thumbnail

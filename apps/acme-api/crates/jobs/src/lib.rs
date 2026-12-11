@@ -4,9 +4,9 @@
 //!
 //! ## Job Handlers
 //!
-//! ### Platform Maintenance (from underlay-jobs-postgres)
+//! ### Platform Maintenance (from underlay-jobs, postgres feature)
 //!
-//! Standard maintenance tasks are provided by `underlay_jobs_postgres::tasks`:
+//! Standard maintenance tasks are provided by `underlay_jobs::postgres::tasks`:
 //! - `purge_expired_sessions` - Remove expired sessions
 //! - `purge_auth_states` - Remove expired auth states
 //! - `purge_login_attempts` - Remove old login attempts
@@ -39,28 +39,28 @@
 use std::sync::Arc;
 
 use sqlx::PgPool;
-use underlay_blob::BlobAdapter;
-use underlay_media::renditions::RenditionConfig;
+use underlay_storage::blob::BlobAdapter;
+use underlay_storage::media::renditions::RenditionConfig;
 
-// Re-export everything from underlay-jobs-postgres.
+// Re-export everything from underlay-jobs.
+pub use underlay_jobs::postgres::{
+    JobRepository, PgDeadLetterRepository, PgJobNotifier, PostgresJobRunnerExt, RepoError,
+    ScheduledTaskRepository, Scheduler, DOMAIN_EVENT_NOTIFY_SQL, JOB_DEAD_LETTERS_SQL,
+    JOB_NOTIFY_CHANNEL, JOB_NOTIFY_SQL, JOB_TABLES_SQL,
+};
 pub use underlay_jobs::{
     BackoffStrategy, Job, JobConfig, JobErrorRecord, JobFilters, JobHandler, JobHandlerError,
     JobId, JobProgress, JobRegistry, JobResult, JobRunner, JobRunnerConfig, JobStatus, JobStore,
     ScheduledTask, ScheduledTaskDefinition,
 };
-pub use underlay_jobs_postgres::{
-    JobRepository, PgDeadLetterRepository, PgJobNotifier, PostgresJobRunnerExt, RepoError,
-    ScheduledTaskRepository, Scheduler, DOMAIN_EVENT_NOTIFY_SQL, JOB_DEAD_LETTERS_SQL,
-    JOB_NOTIFY_CHANNEL, JOB_NOTIFY_SQL, JOB_TABLES_SQL,
-};
 
 // Re-export outbox components from underlay-jobs
-pub use underlay_jobs_postgres::outbox::{
+pub use underlay_jobs::postgres::outbox::{
     OutboxConfig, OutboxEvent, OutboxNotifier, OutboxProcessor, DOMAIN_EVENT_NOTIFY_CHANNEL,
 };
 
 // Re-export standard platform maintenance tasks from underlay-jobs
-pub use underlay_jobs_postgres::tasks::{
+pub use underlay_jobs::postgres::tasks::{
     // Job maintenance
     ArchiveCompletedJobsJob,
     // Auth cleanup
@@ -111,7 +111,7 @@ pub fn create_registry_with_media(
     let mut registry = JobRegistry::new();
 
     // ========================================================================
-    // Standard platform maintenance tasks (from underlay-jobs-postgres)
+    // Standard platform maintenance tasks (from underlay-jobs, postgres feature)
     // ========================================================================
 
     // Auth cleanup
@@ -182,7 +182,7 @@ pub fn create_registry_with_media(
 pub fn scheduled_task_definitions() -> Vec<ScheduledTaskDefinition> {
     vec![
         // ====================================================================
-        // Platform maintenance tasks (from underlay-jobs-postgres)
+        // Platform maintenance tasks (from underlay-jobs, postgres feature)
         // ====================================================================
 
         // Purge expired sessions - every 15 minutes

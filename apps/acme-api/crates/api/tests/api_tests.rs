@@ -808,8 +808,10 @@ mod database_tests {
         use acme_db::media;
         use acme_test_utils::{cleanup, setup_test_db};
         use nightfire::NightfireValue;
-        use underlay_media::nightfire::{NightfireFieldNameMatcher, NightfireMediaUsageExtractor};
-        use underlay_media::MediaUsageProvenanceKind;
+        use underlay_storage::media::nightfire::{
+            NightfireFieldNameMatcher, NightfireMediaUsageExtractor,
+        };
+        use underlay_storage::media::MediaUsageProvenanceKind;
         use uuid::Uuid;
 
         let db = setup_test_db().await;
@@ -1020,8 +1022,10 @@ mod database_tests {
         use acme_db::media;
         use acme_test_utils::{cleanup, setup_test_db};
         use nightfire::NightfireValue;
-        use underlay_media::nightfire::{NightfireFieldNameMatcher, NightfireMediaUsageExtractor};
-        use underlay_media::MediaUsageProvenanceKind;
+        use underlay_storage::media::nightfire::{
+            NightfireFieldNameMatcher, NightfireMediaUsageExtractor,
+        };
+        use underlay_storage::media::MediaUsageProvenanceKind;
         use uuid::Uuid;
 
         let db = setup_test_db().await;
@@ -1142,7 +1146,7 @@ mod bounded_collection_tests {
         setup_test_db,
     };
     use chrono::Utc;
-    use underlay_media::{sync::sync_media_usages_for_record, MediaUsageProvenanceKind};
+    use underlay_storage::media::{sync::sync_media_usages_for_record, MediaUsageProvenanceKind};
     use uuid::Uuid;
 
     const PAGE_SIZE: i64 = 100;
@@ -1705,9 +1709,9 @@ mod bounded_route_tests {
     use serde_json::Value;
     use tower::util::ServiceExt;
     use underlay_auth::{AuthError, AuthProvider, Principal, RoleSet};
-    use underlay_blob::NoopAdapter;
-    use underlay_jobs_postgres::JobRepository;
-    use underlay_observability::Environment;
+    use underlay_http::observability::Environment;
+    use underlay_jobs::postgres::JobRepository;
+    use underlay_storage::blob::NoopAdapter;
 
     #[derive(Clone)]
     struct FixedUserAuthProvider {

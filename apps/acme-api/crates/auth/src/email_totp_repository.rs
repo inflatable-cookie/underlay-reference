@@ -9,7 +9,7 @@ use acme_db::auth::{
 use acme_db::DbPool;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use underlay_auth_email_totp::{
+use underlay_auth::email_totp::{
     EmailTotpCodeRepository, EmailTotpError, EmailTotpResult, RateLimitStatus, StoredCode,
     VerificationSession, VerificationSessionRepository,
 };

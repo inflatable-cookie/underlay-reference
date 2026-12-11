@@ -12,23 +12,23 @@ use acme_db::auth::{
     VerificationMethod, VerificationSessionRow,
 };
 
+use underlay_auth::jwt::{JwtBehaviorDefaults, JwtConfig, JwtService};
+#[allow(unused_imports)] // Prepared for future OAuth implementation
+use underlay_auth::oauth::{
+    GoogleOAuthAppService, GoogleOAuthConfig, GoogleOAuthService, OAuthCallbackRequest,
+    OAuthLoginState, OAuthStart, OAuthTokenCipher, TokenSet, AUTH_OAUTH_SECRET_KEY_ENV,
+};
+use underlay_auth::password::{
+    Argon2Hasher, PasswordHasherExt, PasswordStrengthAnalyzer, PasswordVerifierExt,
+};
+use underlay_auth::ratelimit::{InMemoryBackend, RateLimitBackend, RateLimitConfig};
+use underlay_auth::state_postgres::{AuthStateError, AuthStateStore};
+use underlay_auth::totp::{TotpConfig, TotpService, TwoFactorCode, TwoFactorVerified};
+use underlay_auth::webauthn::{WebAuthnConfig, WebAuthnService};
 use underlay_auth::{
     AuthError, AuthResult, Credential, CredentialMetadata, CredentialType, RoleSet, SecretCipher,
     Session, SessionStatus, User, UserStatus,
 };
-use underlay_auth_jwt::{JwtBehaviorDefaults, JwtConfig, JwtService};
-#[allow(unused_imports)] // Prepared for future OAuth implementation
-use underlay_auth_oauth::{
-    GoogleOAuthAppService, GoogleOAuthConfig, GoogleOAuthService, OAuthCallbackRequest,
-    OAuthLoginState, OAuthStart, OAuthTokenCipher, TokenSet, AUTH_OAUTH_SECRET_KEY_ENV,
-};
-use underlay_auth_password::{
-    Argon2Hasher, PasswordHasherExt, PasswordStrengthAnalyzer, PasswordVerifierExt,
-};
-use underlay_auth_state_postgres::{AuthStateError, AuthStateStore};
-use underlay_auth_totp::{TotpConfig, TotpService, TwoFactorCode, TwoFactorVerified};
-use underlay_auth_webauthn::{WebAuthnConfig, WebAuthnService};
-use underlay_ratelimit::{InMemoryBackend, RateLimitBackend, RateLimitConfig};
 
 use crate::rate_limiter::DynamicRateLimiter;
 use crate::redis_rate_limit::RedisRateLimitBackend;
@@ -209,8 +209,8 @@ pub struct AcmeLocalAuthService {
     totp_cipher: Option<SecretCipher>,
     /// Legacy format reader for TOTP rows written before SecretCipher.
     encryption: Option<acme_infra::EncryptionService>,
-    /// Canonical session rotation state machine (underlay-auth-session).
-    sessions: underlay_auth_session::SessionService<
+    /// Canonical session rotation state machine (underlay-auth session).
+    sessions: underlay_auth::session::SessionService<
         crate::session_repo::AcmeSessionRepo,
         crate::session_repo::AcmeAccountProvider,
     >,
@@ -393,13 +393,13 @@ impl AcmeLocalAuthService {
             }
         }
 
-        let sessions = underlay_auth_session::SessionService::new(
+        let sessions = underlay_auth::session::SessionService::new(
             jwt.clone(),
             crate::session_repo::AcmeSessionRepo::new(pool.clone()),
             crate::session_repo::AcmeAccountProvider::new(pool.clone()),
         )
         .with_config(
-            underlay_auth_session::SessionServiceConfig::default()
+            underlay_auth::session::SessionServiceConfig::default()
                 .with_absolute_session_timeout(auth_config.absolute_session_timeout),
         );
 

@@ -5,7 +5,7 @@
 //! `promote_verified_owned` composition tests.
 
 use crate::config::AcmeConfig;
-use underlay_blob::{
+use underlay_storage::blob::{
     BlobAdapterUploadExt, BlobError, BlobObjectKey, LocalAdapter, LocalConfig, UploadRequest,
     DEFAULT_ALLOWED_CONTENT_TYPES,
 };

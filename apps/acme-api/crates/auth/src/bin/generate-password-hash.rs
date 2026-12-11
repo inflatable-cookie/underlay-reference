@@ -3,7 +3,7 @@
 // Usage:
 //   oxide run -p acme-auth --bin generate-password-hash -- "YourPasswordHere"
 
-use underlay_auth_password::{Argon2Hasher, PasswordHasherExt};
+use underlay_auth::password::{Argon2Hasher, PasswordHasherExt};
 
 fn main() {
     let password = std::env::args().nth(1).unwrap_or_else(|| {
