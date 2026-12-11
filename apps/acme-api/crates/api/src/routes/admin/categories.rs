@@ -144,8 +144,10 @@ pub struct ListCategoriesQuery {
 pub async fn list_categories(
     AdminUser(_user): AdminUser,
     State(state): State<AppState>,
+    axum::extract::RawQuery(raw_query): axum::extract::RawQuery,
     Query(params): Query<ListCategoriesQuery>,
 ) -> Result<Response, ApiError> {
+    QueryParams::from_query_string_strict(raw_query.as_deref().unwrap_or_default())?;
     let pool = state.local_auth.pool();
     let page = params.page.unwrap_or(1).max(1);
     let limit = params.limit.unwrap_or(20).clamp(1, 100);

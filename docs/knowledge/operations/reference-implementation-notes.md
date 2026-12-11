@@ -332,3 +332,17 @@ effigy acme-ui/validate
 # Workspace shape conformance
 effigy qa:workspace-shape
 ```
+
+### Underlay 0.15 deployment
+
+Rust `rust-v0.15.0` and TypeScript `ts-v0.16.0` share config contract 2.0.
+Transaction pooling must use a positive statement cache capacity or leave it
+unset. During a rolling upgrade, old and new security-alert cooldown lock keys
+are different, so instances on different versions can emit duplicate alerts
+until the rollout completes. Coordinate the rollout or tolerate that window.
+
+Project, category and task membership changes take the Underlay reorder lock
+in a Read Committed transaction. Task writes currently take the whole-table
+lock, including project deletion cascades; a future task move must coordinate
+both source and destination scopes in a consistent order. There is no task
+move or task restore operation in this reference app today.

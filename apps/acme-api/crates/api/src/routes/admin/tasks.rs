@@ -273,9 +273,11 @@ async fn sync_task_notes_media_usage(
 pub async fn list_tasks(
     AdminUser(_user): AdminUser,
     State(state): State<AppState>,
+    axum::extract::RawQuery(raw_query): axum::extract::RawQuery,
     Path(project_id): Path<Uuid>,
     Query(params): Query<ListTasksQuery>,
 ) -> Result<Response, ApiError> {
+    QueryParams::from_query_string_strict(raw_query.as_deref().unwrap_or_default())?;
     let pool = state.local_auth.pool();
     let project_id = project_id.into_inner();
     let page = params.page.unwrap_or(1).max(1);
@@ -744,9 +746,11 @@ mod tests;
 pub async fn list_labels(
     AdminUser(_user): AdminUser,
     State(state): State<AppState>,
+    axum::extract::RawQuery(raw_query): axum::extract::RawQuery,
     Path(project_id): Path<Uuid>,
     Query(params): Query<ListLabelsQuery>,
 ) -> Result<Response, ApiError> {
+    QueryParams::from_query_string_strict(raw_query.as_deref().unwrap_or_default())?;
     let pool = state.local_auth.pool();
     let project_id = project_id.into_inner();
     let page = params.page.unwrap_or(1).max(1);

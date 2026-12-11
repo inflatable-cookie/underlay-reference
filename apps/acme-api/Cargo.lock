@@ -5334,8 +5334,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-auth"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -5374,8 +5374,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-config"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -5386,21 +5386,22 @@ dependencies = [
 
 [[package]]
 name = "underlay-core"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "aws-config",
  "aws-credential-types",
  "aws-types",
  "serde",
  "tracing-subscriber",
+ "url",
  "uuid",
 ]
 
 [[package]]
 name = "underlay-db"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5418,8 +5419,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-devtools"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "sqlx",
  "underlay-db",
@@ -5427,8 +5428,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-email"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5443,8 +5444,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-http"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "axum",
  "chrono",
@@ -5453,6 +5454,7 @@ dependencies = [
  "pin-project-lite",
  "serde",
  "serde_json",
+ "serde_urlencoded",
  "sha2 0.11.2",
  "sqlx",
  "thiserror 2.0.21",
@@ -5468,8 +5470,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-jobs"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5486,8 +5488,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-storage"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "async-trait",
  "aws-sdk-s3",
@@ -5512,8 +5514,8 @@ dependencies = [
 
 [[package]]
 name = "underlay-testing"
-version = "0.14.2"
-source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.14.2#6c73ad4ce3dd07642b3c5608adacd20fef4fa094"
+version = "0.15.0"
+source = "git+ssh://git@github.com/inflatable-cookie/underlay.git?tag=rust-v0.15.0#44ebbab99762123b5d27e84e54394f1a09a3a119"
 dependencies = [
  "async-trait",
  "axum",

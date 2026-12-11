@@ -180,8 +180,10 @@ fn field_name_for_errors(field: &str) -> &str {
 pub async fn list_users(
     AdminUser(_user): AdminUser,
     State(state): State<AppState>,
+    axum::extract::RawQuery(raw_query): axum::extract::RawQuery,
     Query(query): Query<ListUsersQuery>,
 ) -> Result<Response, ApiError> {
+    QueryParams::from_query_string_strict(raw_query.as_deref().unwrap_or_default())?;
     let pool = state.local_auth.pool();
 
     let limit = query.limit.unwrap_or(50).clamp(1, 100) as i64;
