@@ -81,7 +81,9 @@ pub async fn create_project(
     description: Option<&Value>,
     category_id: Option<Uuid>,
 ) -> Result<ProjectRow, sqlx::Error> {
-    sqlx::query_as::<_, ProjectRow>(
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
+    let row = sqlx::query_as::<_, ProjectRow>(
         r#"
         INSERT INTO acme.projects (id, owner_id, name, description, category_id)
         VALUES ($1, $2, $3, $4, $5)
@@ -93,8 +95,10 @@ pub async fn create_project(
     .bind(name)
     .bind(description)
     .bind(category_id)
-    .fetch_one(pool)
-    .await
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(row)
 }
 
 /// Get a project by ID.
@@ -223,7 +227,12 @@ pub async fn list_projects_admin(
     }
 
     let (where_clause, filter_values) = where_builder.build();
-    let order_by = query.sql_order_by_or(&mapping.sort_map(), "p.weight, p.name");
+    let order_by = query.sql_order_by_checked(&mapping.sort_map());
+    let order_by = if order_by.is_empty() {
+        "p.weight, p.name".to_owned()
+    } else {
+        order_by
+    };
 
     let count_sql = format!(
         r#"
@@ -318,6 +327,8 @@ pub async fn soft_delete_project(
     id: Uuid,
     batch_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
     let result = sqlx::query(
         r#"
         UPDATE acme.projects
@@ -327,23 +338,30 @@ pub async fn soft_delete_project(
     )
     .bind(id)
     .bind(batch_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(result.rows_affected() > 0)
 }
 
 /// Hard delete a project (use with caution).
 pub async fn delete_project(pool: &DbPool, id: Uuid) -> Result<bool, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
     let result = sqlx::query("DELETE FROM acme.projects WHERE id = $1")
         .bind(id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(result.rows_affected() > 0)
 }
 
 /// Restore a soft-deleted project.
 pub async fn restore_project(pool: &DbPool, id: Uuid) -> Result<Option<ProjectRow>, sqlx::Error> {
-    sqlx::query_as::<_, ProjectRow>(
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
+    let row = sqlx::query_as::<_, ProjectRow>(
         r#"
         UPDATE acme.projects
         SET deleted_at = NULL, delete_batch_id = NULL, updated_at = NOW()
@@ -352,8 +370,10 @@ pub async fn restore_project(pool: &DbPool, id: Uuid) -> Result<Option<ProjectRo
         "#,
     )
     .bind(id)
-    .fetch_optional(pool)
-    .await
+    .fetch_optional(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(row)
 }
 
 #[derive(Debug, Clone, Default)]
@@ -388,11 +408,14 @@ pub async fn reorder_projects(
             missing_from_submission: Vec::new(),
             not_found: Vec::new(),
         }),
-        Err(underlay_db::ReorderError::Conflict(conflict)) => Ok(ReorderProjectsResult {
-            reordered_count: 0,
-            missing_from_submission: conflict.removed_ids,
-            not_found: conflict.added_ids,
-        }),
+        Err(underlay_db::ReorderError::Conflict(conflict)) => {
+            let context = conflict.into_recovery_context();
+            Ok(ReorderProjectsResult {
+                reordered_count: 0,
+                missing_from_submission: context.added_ids,
+                not_found: context.removed_ids,
+            })
+        }
         Err(underlay_db::ReorderError::DuplicateIds) => Err(sqlx::Error::InvalidArgument(
             "reorder submission contains duplicate ids".to_string(),
         )),
@@ -408,6 +431,8 @@ pub async fn batch_soft_delete_projects(
     ids: &[Uuid],
     batch_id: Uuid,
 ) -> Result<u64, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.projects").await?;
     if ids.is_empty() {
         return Ok(0);
     }
@@ -421,8 +446,9 @@ pub async fn batch_soft_delete_projects(
     )
     .bind(batch_id)
     .bind(ids)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
+    tx.commit().await?;
     Ok(result.rows_affected())
 }

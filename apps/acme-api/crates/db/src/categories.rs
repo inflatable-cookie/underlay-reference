@@ -86,7 +86,12 @@ pub async fn list_categories(
     }
 
     let (where_clause, filter_values) = where_builder.build();
-    let order_by = query.sql_order_by_or(&mapping.sort_map(), "weight, name");
+    let order_by = query.sql_order_by_checked(&mapping.sort_map());
+    let order_by = if order_by.is_empty() {
+        "weight, name".to_owned()
+    } else {
+        order_by
+    };
 
     let where_sql = if where_clause.is_empty() {
         String::new()
@@ -136,7 +141,12 @@ pub async fn list_categories_with_counts(
     }
 
     let (where_clause, filter_values) = where_builder.build();
-    let order_by = query.sql_order_by_or(&mapping.sort_map(), "c.weight, c.name");
+    let order_by = query.sql_order_by_checked(&mapping.sort_map());
+    let order_by = if order_by.is_empty() {
+        "c.weight, c.name".to_owned()
+    } else {
+        order_by
+    };
 
     let count_sql = format!(
         r#"
@@ -229,7 +239,9 @@ pub async fn create_category(
     description: Option<&str>,
     color: Option<&str>,
 ) -> Result<CategoryRow, sqlx::Error> {
-    sqlx::query_as::<_, CategoryRow>(
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
+    let row = sqlx::query_as::<_, CategoryRow>(
         r#"
         INSERT INTO acme.categories (id, name, slug, description, color)
         VALUES ($1, $2, $3, $4, $5)
@@ -241,8 +253,10 @@ pub async fn create_category(
     .bind(slug)
     .bind(description)
     .bind(color)
-    .fetch_one(pool)
-    .await
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(row)
 }
 
 /// Update a category.
@@ -287,6 +301,8 @@ pub async fn soft_delete_category(
     id: Uuid,
     batch_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
     let result = sqlx::query(
         r#"
         UPDATE acme.categories
@@ -296,8 +312,9 @@ pub async fn soft_delete_category(
     )
     .bind(id)
     .bind(batch_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(result.rows_affected() > 0)
 }
 
@@ -307,6 +324,8 @@ pub async fn batch_soft_delete_categories(
     ids: &[Uuid],
     batch_id: Uuid,
 ) -> Result<u64, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
     if ids.is_empty() {
         return Ok(0);
     }
@@ -320,15 +339,18 @@ pub async fn batch_soft_delete_categories(
     )
     .bind(batch_id)
     .bind(ids)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
+    tx.commit().await?;
     Ok(result.rows_affected())
 }
 
 /// Restore a soft-deleted category.
 pub async fn restore_category(pool: &DbPool, id: Uuid) -> Result<Option<CategoryRow>, sqlx::Error> {
-    sqlx::query_as::<_, CategoryRow>(
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
+    let row = sqlx::query_as::<_, CategoryRow>(
         r#"
         UPDATE acme.categories
         SET deleted_at = NULL, delete_batch_id = NULL, updated_at = NOW()
@@ -337,8 +359,10 @@ pub async fn restore_category(pool: &DbPool, id: Uuid) -> Result<Option<Category
         "#,
     )
     .bind(id)
-    .fetch_optional(pool)
-    .await
+    .fetch_optional(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(row)
 }
 
 #[derive(Debug, Clone, Default)]
@@ -378,11 +402,14 @@ pub async fn reorder_categories(
             missing_from_submission: Vec::new(),
             not_found: Vec::new(),
         }),
-        Err(underlay_db::ReorderError::Conflict(conflict)) => Ok(ReorderCategoriesResult {
-            reordered_count: 0,
-            missing_from_submission: conflict.removed_ids,
-            not_found: conflict.added_ids,
-        }),
+        Err(underlay_db::ReorderError::Conflict(conflict)) => {
+            let context = conflict.into_recovery_context();
+            Ok(ReorderCategoriesResult {
+                reordered_count: 0,
+                missing_from_submission: context.added_ids,
+                not_found: context.removed_ids,
+            })
+        }
         Err(underlay_db::ReorderError::DuplicateIds) => Err(sqlx::Error::InvalidArgument(
             "reorder submission contains duplicate ids".to_string(),
         )),

@@ -69,20 +69,10 @@ impl JobHandler for CleanupCompletedTasksHandler {
             let mut errors = 0;
 
             for project_id in &project_ids {
-                match sqlx::query(
-                    r#"
-                    DELETE FROM acme.tasks
-                    WHERE project_id = $1
-                      AND status = 'completed'
-                      AND completed_at < $2
-                    "#,
-                )
-                .bind(project_id)
-                .bind(cutoff)
-                .execute(self.pool.as_ref())
-                .await
+                match acme_db::tasks::purge_completed_tasks(self.pool.as_ref(), *project_id, cutoff)
+                    .await
                 {
-                    Ok(result) => total_deleted += result.rows_affected(),
+                    Ok(deleted) => total_deleted += deleted,
                     Err(e) => {
                         errors += 1;
                         warn!(
@@ -113,24 +103,14 @@ impl JobHandler for CleanupCompletedTasksHandler {
 
         let cutoff = chrono::Utc::now() - chrono::Duration::days(days_old as i64);
 
-        let result = sqlx::query(
-            r#"
-            DELETE FROM acme.tasks
-            WHERE project_id = $1
-              AND status = 'completed'
-              AND completed_at < $2
-            "#,
-        )
-        .bind(project_id)
-        .bind(cutoff)
-        .execute(self.pool.as_ref())
-        .await
-        .map_err(|e| JobHandlerError::new(format!("database error: {}", e)))?;
+        let deleted = acme_db::tasks::purge_completed_tasks(self.pool.as_ref(), project_id, cutoff)
+            .await
+            .map_err(|e| JobHandlerError::new(format!("database error: {}", e)))?;
 
         info!(
             job_id = %job.id,
             project_id = %project_id,
-            deleted = result.rows_affected(),
+            deleted = deleted,
             "cleaned up completed tasks"
         );
 

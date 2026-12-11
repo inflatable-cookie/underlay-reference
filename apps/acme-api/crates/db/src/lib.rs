@@ -8,6 +8,7 @@ pub mod auth;
 pub mod categories;
 pub mod media;
 mod pagination;
+mod reorder_lock;
 pub mod stats;
 pub mod tasks;
 pub mod users;

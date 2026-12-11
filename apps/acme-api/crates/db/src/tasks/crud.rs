@@ -77,6 +77,8 @@ pub async fn create_task(
     priority: &str,
     due_date: Option<NaiveDate>,
 ) -> Result<TaskRow, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
     // Get the next position
     let next_position: i32 = sqlx::query_scalar(
         r#"
@@ -86,10 +88,10 @@ pub async fn create_task(
         "#,
     )
     .bind(project_id)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
 
-    sqlx::query_as::<_, TaskRow>(
+    let row = sqlx::query_as::<_, TaskRow>(
         r#"
         INSERT INTO acme.tasks (id, project_id, title, description, notes, priority, due_date, position)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -104,8 +106,10 @@ pub async fn create_task(
     .bind(priority)
     .bind(due_date)
     .bind(next_position)
-    .fetch_one(pool)
-    .await
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(row)
 }
 
 /// Get a task by ID.
@@ -206,7 +210,12 @@ pub async fn list_tasks_admin(
     }
 
     let (where_clause, filter_values) = where_builder.build();
-    let order_by = query.sql_order_by_or(&mapping.sort_map(), "t.position, t.created_at");
+    let order_by = query.sql_order_by_checked(&mapping.sort_map());
+    let order_by = if order_by.is_empty() {
+        "t.position, t.created_at".to_owned()
+    } else {
+        order_by
+    };
 
     let count_sql = format!(
         r#"
@@ -323,6 +332,8 @@ pub async fn soft_delete_task(
     id: Uuid,
     batch_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
     let result = sqlx::query(
         r#"
         UPDATE acme.tasks
@@ -332,18 +343,22 @@ pub async fn soft_delete_task(
     )
     .bind(id)
     .bind(batch_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(result.rows_affected() > 0)
 }
 
 /// Hard delete a task.
 pub async fn delete_task(pool: &DbPool, id: Uuid, project_id: Uuid) -> Result<bool, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
     let result = sqlx::query("DELETE FROM acme.tasks WHERE id = $1 AND project_id = $2")
         .bind(id)
         .bind(project_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(result.rows_affected() > 0)
 }
 
@@ -381,11 +396,14 @@ pub async fn reorder_tasks(
             missing_from_submission: Vec::new(),
             not_found: Vec::new(),
         }),
-        Err(underlay_db::ReorderError::Conflict(conflict)) => Ok(ReorderTasksResult {
-            reordered_count: 0,
-            missing_from_submission: conflict.removed_ids,
-            not_found: conflict.added_ids,
-        }),
+        Err(underlay_db::ReorderError::Conflict(conflict)) => {
+            let context = conflict.into_recovery_context();
+            Ok(ReorderTasksResult {
+                reordered_count: 0,
+                missing_from_submission: context.added_ids,
+                not_found: context.removed_ids,
+            })
+        }
         Err(underlay_db::ReorderError::DuplicateIds) => Err(sqlx::Error::InvalidArgument(
             "reorder submission contains duplicate ids".to_string(),
         )),
@@ -401,6 +419,8 @@ pub async fn batch_soft_delete_tasks(
     ids: &[Uuid],
     batch_id: Uuid,
 ) -> Result<u64, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
     if ids.is_empty() {
         return Ok(0);
     }
@@ -414,9 +434,10 @@ pub async fn batch_soft_delete_tasks(
     )
     .bind(batch_id)
     .bind(ids)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
 
+    tx.commit().await?;
     Ok(result.rows_affected())
 }
 
@@ -453,5 +474,19 @@ pub async fn batch_update_task_status(
         .execute(pool)
         .await?;
 
+    Ok(result.rows_affected())
+}
+
+/// Purge completed tasks while coordinating with project reorders.
+pub async fn purge_completed_tasks(
+    pool: &DbPool,
+    project_id: Uuid,
+    cutoff: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    let mut tx = crate::reorder_lock::begin(pool).await?;
+    crate::reorder_lock::lock_all(&mut tx, "acme.tasks").await?;
+    let result = sqlx::query("DELETE FROM acme.tasks WHERE project_id = $1 AND status = 'completed' AND completed_at < $2")
+        .bind(project_id).bind(cutoff).execute(&mut *tx).await?;
+    tx.commit().await?;
     Ok(result.rows_affected())
 }

@@ -178,8 +178,10 @@ pub async fn create_media(
 pub async fn list_media(
     AdminUser(_user): AdminUser,
     State(state): State<AppState>,
+    axum::extract::RawQuery(raw_query): axum::extract::RawQuery,
     Query(params): Query<MediaListQuery>,
 ) -> Result<Response, ApiError> {
+    QueryParams::from_query_string_strict(raw_query.as_deref().unwrap_or_default())?;
     let pool = state.local_auth.pool();
     let mut query = params.query.clone();
     if query.sort.is_empty() && matches!(params.profile, MediaListProfile::Filter) {

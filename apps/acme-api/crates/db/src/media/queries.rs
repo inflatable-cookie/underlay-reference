@@ -75,7 +75,12 @@ pub async fn list_media_admin(
     }
 
     let (where_clause, filter_values) = where_builder.build();
-    let order_by = query.sql_order_by_or(&mapping.sort_map(), "m.updated_at DESC");
+    let order_by = query.sql_order_by_checked(&mapping.sort_map());
+    let order_by = if order_by.is_empty() {
+        "m.updated_at DESC".to_owned()
+    } else {
+        order_by
+    };
 
     let sql = format!(
         r#"
@@ -124,7 +129,12 @@ pub async fn list_media_admin_paged(
     }
 
     let (where_clause, filter_values) = where_builder.build();
-    let order_by = query.sql_order_by_or(&mapping.sort_map(), "m.updated_at DESC, m.id DESC");
+    let order_by = query.sql_order_by_checked(&mapping.sort_map());
+    let order_by = if order_by.is_empty() {
+        "m.updated_at DESC, m.id DESC".to_owned()
+    } else {
+        order_by
+    };
 
     let count_sql = format!(
         r#"
