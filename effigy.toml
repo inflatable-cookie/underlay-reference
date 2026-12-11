@@ -55,7 +55,7 @@ group = "Validation"
 description = "Check the released Underlay consumer security contract."
 
 [tasks."qa:workspace-shape"]
-run = "./node_modules/.bin/underlay-workspace-shape ."
+run = "./node_modules/.bin/underlay-workspace-shape --check-contracts ."
 run_in = "host"
 visibility = "public"
 group = "Validation"

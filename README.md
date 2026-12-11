@@ -1,6 +1,9 @@
 # Underlay Reference Implementation
 
-A complete, working reference implementation for bootstrapping new Underlay-based projects. Copy these files and rename `acme` to your project name.
+A complete, working reference implementation for bootstrapping new Underlay-based projects. A new app starts from a full copy of this workspace and renames `acme` to its own name; Underlay owns
+[those steps](https://github.com/inflatable-cookie/underlay/blob/main/templates/README.md)
+and the [workspace contract](https://github.com/inflatable-cookie/underlay/blob/main/docs/knowledge/contracts/024-new-app-bootstrap-and-bring-up.md)
+behind them.
 
 ## Structure
 
@@ -98,9 +101,11 @@ disposable Postgres profile.
 effigy qa:conformance
 ```
 
-Runs the two Underlay checkers — workspace shape and env/secret
-authority — from the installed `@inflatable-cookie/underlay` package. They read
-this repository only; no sibling Underlay checkout is required.
+Runs the three Underlay checkers — consumer security, workspace shape and
+env/secret authority — from the installed `@inflatable-cookie/underlay` package.
+They read this repository only; no sibling Underlay checkout is required.
+`qa:workspace-shape` also passes `--check-contracts`, so the installed Rust and
+TypeScript crates must offer the wire and config contracts the package expects.
 
 First-time bring-up from another directory:
 
@@ -144,14 +149,16 @@ Root `effigy state:local` orchestrates the local schema and dev-overlay stack. P
 unconditional and where each is injected:
 
 ```bash
-effigy secrets init          # create the encrypted local vault (once per clone)
+effigy secrets init          # create the local vault (once per clone; prompts for a new passphrase)
 effigy secrets list          # declared keys, targets, and required flags
 effigy secrets doctor        # declaration/backend check; never reads values
 effigy secrets set <name>    # store one value; prompts, never echoes
 ```
 
-The vault lives at `.effigy/secrets/local.vault` and is gitignored. Values are
-never printed and never committed.
+`effigy secrets init` asks for a new vault passphrase, so run it from an
+interactive terminal; it refuses when the vault already exists. The vault lives
+at `.effigy/secrets/local.vault` and is gitignored. Values are never printed and
+never committed.
 
 `auth_jwt_private_key` and `auth_jwt_public_key` are `required = true`: the API
 refuses to start without them in every environment. You do not normally set
@@ -385,51 +392,34 @@ effigy validate:error-reporting
 
 ## Bootstrapping a New Project
 
-To create a new project from this reference:
+A new app starts from a complete copy of this workspace — apps, packages,
+`docs/`, `config/`, the root Effigy catalog and both lockfiles — with its Git
+history discarded, then renames `acme` for the new product. Underlay owns that
+procedure and the rules behind it, so this README points rather than restates:
 
-### 1. Copy to Your Project
+- [templates/README.md](https://github.com/inflatable-cookie/underlay/blob/main/templates/README.md)
+  is the copy, rename and pin-refresh quick start, including the rename
+  checklist and lock regeneration
+- [contract 024](https://github.com/inflatable-cookie/underlay/blob/main/docs/knowledge/contracts/024-new-app-bootstrap-and-bring-up.md)
+  owns the single-repository workspace shape and the bring-up rules a consumer
+  keeps
 
-```bash
-mkdir my-project && cd my-project
+### Workspace wiring to update after the rename
 
-mkdir -p apps packages
+These declarations belong to this repository, so they move with the new names:
 
-cp -r /path/to/underlay-reference/apps/acme-api ./apps/api
-cp -r /path/to/underlay-reference/apps/acme-admin ./apps/admin
-cp -r /path/to/underlay-reference/apps/acme-front ./apps/front
-cp -r /path/to/underlay-reference/packages/acme-client ./packages/api-client
-cp -r /path/to/underlay-reference/packages/acme-ui ./packages/ui
-cp /path/to/underlay-reference/package.json ./package.json
-```
-
-Keep the `apps/*` and `packages/*` split. Do not flatten packages back to the
-repository root.
-
-### 2. Rename Everything
-
-Replace `acme` with your project name throughout:
-
-| Pattern | Replace With |
-|---------|--------------|
-| `acme-api`, `acme-client`, etc. | `myapp-api`, `myapp-client`, etc. |
-| `acme_*` (package/crate names) | `myapp_*` |
-| `acme_access_token` | `myapp_access_token` |
-| `acme_refresh_token` | `myapp_refresh_token` |
-| `AcmeLocalAuthService` | `MyAppLocalAuthService` |
-| `configureAcmeClient` | `configureMyAppClient` |
-| `ACME_*` env vars | `MYAPP_*` |
-
-### 3. Update Workspace Wiring
-
-Keep the workspace-level bootstrap assumptions aligned when you rename the reference:
-
-- root `package.json` `workspaces` paths and `packageManager` pin
-- root `effigy.toml` `catalog.alias`
-- root `effigy.toml` `[bundle.dirs]` physical package paths
-- root `effigy.toml` `[containers.stack]` `profile`, `project_name`, and `dns.domain`
-- root `effigy.toml` `ready_message`
-- child `effigy.toml` aliases where package names change
-- regenerate the single root `bun.lock`; do not add child lockfiles
+- root `package.json`: `name` and the `workspaces` paths
+- root `effigy.toml`: `catalog.alias`, plus the `[bundle.dirs]` and
+  `[bundle.catalogs]` maps onto the renamed paths and catalogs
+- root `effigy.toml` `[bundle]`: `host`, `project_name`, `workspace_subdir` and
+  `databases`
+- root `effigy.toml` `[bundle.profiles]`: the `test_task` selector
+- each child `effigy.toml`: the `catalog.alias` its directory name changes
+- `config/default.toml` and `config/effigy.toml`: `app.name` and
+  `app.namespaces`, the `acme.test` dev hosts, the dev database and the media
+  bucket
+- `apps/acme-api/migrations/`: the `acme` SQL schema name
+- one root `bun.lock`, regenerated at the root; never a child lockfile
 
 When you need a different Underlay release, update the pin in every web manifest
 and `apps/acme-api/Cargo.toml` workspace dependency, then regenerate the Bun and
@@ -438,7 +428,7 @@ Cargo locks narrowly.
 ## Environment Variables
 
 Config is Underlay's canonical schema, loaded by `underlay-config`
-([contract 031](https://github.com/inflatable-cookie/underlay/blob/ts-v0.14.0/docs/knowledge/contracts/031-config-and-secrets.md)).
+([contract 031](https://github.com/inflatable-cookie/underlay/blob/ts-v0.15.0/docs/knowledge/contracts/031-config-and-secrets.md)).
 Later layers win:
 
 1. `config/default.toml` (committed, environment-neutral)
@@ -476,12 +466,12 @@ A deployed API also needs, in its overlay: `app.urls`, `web.cors`,
 
 ## Adding Your Domain
 
-1. **Define entities** in `apps/api/crates/domain/src/`
-2. **Add database tables** in `apps/api/migrations/`
-3. **Create query functions** in `apps/api/crates/db/src/`
-4. **Add API routes** in `apps/api/crates/api/src/routes/`
-5. **Add client commands** in `packages/api-client/src/commands/`
-6. **Build UI** in `apps/admin/` and `apps/front/`
+1. **Define entities** in `apps/acme-api/crates/domain/src/`
+2. **Add database tables** in `apps/acme-api/migrations/`
+3. **Create query functions** in `apps/acme-api/crates/db/src/`
+4. **Add API routes** in `apps/acme-api/crates/api/src/routes/`
+5. **Add client commands** in `packages/acme-client/src/commands/`
+6. **Build UI** in `apps/acme-admin/` and `apps/acme-front/`
 
 ## Documentation
 
