@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 /**
  * Component test examples.
  *
@@ -11,6 +13,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/svelte";
+import "./setup";
 
 // ============================================================================
 // Example: Testing a simple presentational component

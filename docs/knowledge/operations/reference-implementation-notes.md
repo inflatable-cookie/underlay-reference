@@ -186,6 +186,9 @@ For new block families, copy this shape instead of creating separate editor/rend
 
 ## acme-admin details
 
+Unit tests run in Node. Component test files declare `@vitest-environment jsdom`
+and import `tests/setup.ts` to install browser mocks and cleanup hooks.
+
 ### Main areas
 
 - `apps/acme-admin/src/routes/(app)/` — protected admin routes
