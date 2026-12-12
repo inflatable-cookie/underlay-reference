@@ -1,8 +1,5 @@
 /**
- * Test setup file for Vitest.
- *
- * This file is executed before each test file.
- * Use it to set up global mocks and test utilities.
+ * Browser mocks and cleanup for component tests that opt into jsdom.
  */
 
 import "@testing-library/svelte/vitest";

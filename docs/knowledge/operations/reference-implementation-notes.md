@@ -102,6 +102,14 @@ Rust DB integration tests use Rust's ignored-test status with the reason
 includes ignored tests in its disposable Postgres profile; missing database
 configuration fails those tests instead of returning early as a pass.
 
+The Rust test profile optimizes Argon2 code generation so auth integration
+tests can use the configured memory, iteration and parallelism settings.
+
+Reorder race tests use a dedicated writer connection and wait for Postgres
+to report the advisory lock dependency before releasing a held reorder.
+They share the `api_tests` integration harness with the HTTP tests. Filter
+that harness on `reorder_membership` to run just the reorder cases.
+
 ### Reorder conflict recovery (canonical-order lists only)
 
 - Canonical manual-order entities support reorder:
@@ -182,6 +190,9 @@ What this pattern demonstrates:
 For new block families, copy this shape instead of creating separate editor/render/validation lists by hand.
 
 ## acme-admin details
+
+Unit tests run in Node. Component test files declare `@vitest-environment jsdom`
+and import `tests/setup.ts` to install browser mocks and cleanup hooks.
 
 ### Main areas
 

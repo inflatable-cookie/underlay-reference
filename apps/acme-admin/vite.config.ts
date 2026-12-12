@@ -49,9 +49,8 @@ export default defineConfig({
   },
   test: {
     include: ["tests/**/*.{test,spec}.ts"],
-    environment: "jsdom",
+    environment: "node",
     globals: true,
-    setupFiles: ["tests/setup.ts"],
   },
   resolve: {
     alias: {

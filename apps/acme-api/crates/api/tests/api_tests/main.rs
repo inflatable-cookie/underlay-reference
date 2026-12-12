@@ -10,6 +10,8 @@
 //!
 //! For full E2E testing, see the manual test instructions in README.md.
 
+mod reorder_membership;
+
 mod health_tests {
     //! Health endpoint tests - simplest integration test example.
 
