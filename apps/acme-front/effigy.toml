@@ -70,7 +70,6 @@ run = [
   { task = "sync" },
   { task = "check:svelte" },
 ]
-
 group = "Validation"
 description = "Run Svelte type checks for the public frontend."
 
