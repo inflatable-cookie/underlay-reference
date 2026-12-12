@@ -15,7 +15,7 @@ use underlay_core::{SingleResponse, Uuid};
 use underlay_http::ApiError;
 use underlay_jobs::{Job, JobFilters, JobStatus};
 
-use crate::state::{AdminUser, AppState, DB_POOL};
+use crate::state::{AdminUser, AppState};
 
 // ============================================================================
 // DTOs
@@ -175,13 +175,7 @@ pub async fn list_jobs(
             "Job system not available",
         ));
     };
-    let Some(pool) = DB_POOL.get() else {
-        return Err(ApiError::new(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "service_unavailable",
-            "Database not available",
-        ));
-    };
+    let pool = &state.pool;
 
     let status = query.status.as_ref().and_then(|s| match s.as_str() {
         "pending" => Some(JobStatus::Pending),
@@ -495,7 +489,7 @@ pub async fn retry_job(
 
 #[cfg(test)]
 #[path = "../../tests/routes/admin/jobs_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 /// Get job statistics for the dashboard.
 ///
@@ -511,13 +505,7 @@ pub async fn get_job_stats(
             "Job system not available",
         ));
     };
-    let Some(pool) = DB_POOL.get() else {
-        return Err(ApiError::new(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "service_unavailable",
-            "Database not available",
-        ));
-    };
+    let pool = &state.pool;
 
     // Get counts for each status
     let pending = job_repo

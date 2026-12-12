@@ -656,6 +656,7 @@ mod database_tests {
         cleanup::delete_user(db.pool(), user.id)
             .await
             .expect("cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test]
@@ -720,6 +721,7 @@ mod database_tests {
         cleanup::delete_user(db.pool(), user.id)
             .await
             .expect("cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test]
@@ -766,6 +768,7 @@ mod database_tests {
         cleanup::delete_user(db.pool(), user.id)
             .await
             .expect("cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test]
@@ -802,6 +805,7 @@ mod database_tests {
         cleanup::delete_user(db.pool(), user.id)
             .await
             .expect("cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -933,6 +937,7 @@ mod database_tests {
         cleanup::delete_user(db.pool(), user_id)
             .await
             .expect("cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1016,6 +1021,7 @@ mod database_tests {
         cleanup::delete_user(db.pool(), user_id)
             .await
             .expect("cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1137,6 +1143,7 @@ mod database_tests {
         cleanup::delete_user(db.pool(), user_id)
             .await
             .expect("cleanup should succeed");
+        db.cleanup().await;
     }
 }
 
@@ -1280,6 +1287,7 @@ mod bounded_collection_tests {
         cleanup::delete_user(db.pool(), other_owner.id)
             .await
             .expect("other owner fixture cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test]
@@ -1420,6 +1428,7 @@ mod bounded_collection_tests {
             .execute(db.pool())
             .await
             .expect("media fixture cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test]
@@ -1494,6 +1503,7 @@ mod bounded_collection_tests {
         cleanup::delete_user(db.pool(), user.id)
             .await
             .expect("session fixture cleanup should succeed");
+        db.cleanup().await;
     }
 
     #[tokio::test]
@@ -1693,6 +1703,7 @@ mod bounded_collection_tests {
         cleanup::delete_user(db.pool(), owner.id)
             .await
             .expect("task reader fixtures should clean up");
+        db.cleanup().await;
     }
 }
 
@@ -1759,6 +1770,7 @@ mod bounded_route_tests {
         ));
 
         AppState {
+            pool: pool.clone(),
             local_auth,
             auth_provider,
             cookie_config: underlay_http::AuthCookieConfig::default(),
@@ -1857,6 +1869,7 @@ mod bounded_route_tests {
             .await
             .expect("route test data should clean up");
         assert_ne!(first_project.id, second_project.id);
+        db.cleanup().await;
     }
 
     #[tokio::test]
@@ -1889,5 +1902,6 @@ mod bounded_route_tests {
         cleanup::delete_user(db.pool(), owner.id)
             .await
             .expect("route test user should clean up");
+        db.cleanup().await;
     }
 }

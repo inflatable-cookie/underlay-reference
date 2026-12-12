@@ -21,11 +21,7 @@ fn admin_user() -> AdminUser {
     })
 }
 
-async fn build_test_state(pool: sqlx::PgPool) -> AppState {
-    // These handlers intentionally use the process-global pool populated by
-    // `main`. Their test state must install the same isolated fixture pool.
-    let _ = crate::state::DB_POOL.set(pool.clone());
-
+pub(crate) async fn build_test_state(pool: sqlx::PgPool) -> AppState {
     let local_auth = Arc::new(
         AcmeLocalAuthService::from_config(pool.clone(), test_config())
             .expect("should create local auth service"),
@@ -50,6 +46,7 @@ async fn build_test_state(pool: sqlx::PgPool) -> AppState {
     ));
 
     AppState {
+        pool: pool.clone(),
         local_auth,
         auth_provider,
         cookie_config: underlay_http::AuthCookieConfig::default(),
@@ -241,6 +238,7 @@ fn list_jobs_filters_by_status() {
 
         delete_job(&pool, pending_id).await;
         delete_job(&pool, failed_id).await;
+        db.cleanup().await;
     })
 }
 
@@ -272,6 +270,7 @@ fn get_job_returns_job_detail() {
         assert_eq!(body["data"]["job_type"], "admin.jobs.test.get");
 
         delete_job(&pool, job_id).await;
+        db.cleanup().await;
     })
 }
 
@@ -312,6 +311,7 @@ fn cancel_job_updates_job_status() {
         assert_eq!(cancelled.status, JobStatus::Cancelled);
 
         delete_job(&pool, job_id).await;
+        db.cleanup().await;
     })
 }
 
@@ -368,6 +368,7 @@ fn retry_job_creates_new_job_with_scheduled_policy_fields() {
         delete_job(&pool, original_id).await;
         delete_job(&pool, retried_id).await;
         delete_scheduled_policy(&pool, policy_id).await;
+        db.cleanup().await;
     })
 }
 
@@ -412,5 +413,6 @@ fn get_job_stats_returns_numeric_fields() {
 
         delete_job(&pool, pending_id).await;
         delete_job(&pool, failed_id).await;
+        db.cleanup().await;
     })
 }

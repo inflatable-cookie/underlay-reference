@@ -65,13 +65,14 @@ fn list_scheduled_tasks_respects_enabled_filter() {
     acme_test_utils::shared_runtime().block_on(async {
         let db = setup_test_db().await;
         let pool = db.pool();
-        let _ = DB_POOL.set(db.pool_clone());
+        let state = crate::routes::admin::jobs::tests::build_test_state(db.pool_clone()).await;
 
         let enabled_id = insert_scheduled_task(pool, true).await;
         let disabled_id = insert_scheduled_task(pool, false).await;
 
         let response = list_scheduled_tasks(
             admin_user(),
+            State(state),
             Query(ListScheduledTasksQuery {
                 enabled: Some(true),
                 page: Some(1),
@@ -97,6 +98,7 @@ fn list_scheduled_tasks_respects_enabled_filter() {
 
         delete_scheduled_task(pool, enabled_id).await;
         delete_scheduled_task(pool, disabled_id).await;
+        db.cleanup().await;
     })
 }
 
@@ -106,12 +108,13 @@ fn toggle_scheduled_task_updates_enabled_state() {
     acme_test_utils::shared_runtime().block_on(async {
         let db = setup_test_db().await;
         let pool = db.pool();
-        let _ = DB_POOL.set(db.pool_clone());
+        let state = crate::routes::admin::jobs::tests::build_test_state(db.pool_clone()).await;
 
         let task_id = insert_scheduled_task(pool, true).await;
 
         let response = toggle_scheduled_task(
             admin_user(),
+            State(state),
             Path(task_id.to_string()),
             Json(ToggleScheduledTaskRequest { enabled: false }),
         )
@@ -135,13 +138,19 @@ fn toggle_scheduled_task_updates_enabled_state() {
         assert!(!enabled);
 
         delete_scheduled_task(pool, task_id).await;
+        db.cleanup().await;
     })
 }
 
 #[test]
 fn get_scheduled_task_rejects_invalid_uuid() {
     acme_test_utils::shared_runtime().block_on(async {
-        let result = get_scheduled_task(admin_user(), Path("not-a-uuid".to_string())).await;
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://unused:unused@localhost/unused")
+            .expect("valid lazy pool URL");
+        let state = crate::routes::admin::jobs::tests::build_test_state(pool).await;
+        let result =
+            get_scheduled_task(admin_user(), State(state), Path("not-a-uuid".to_string())).await;
 
         let error = result.expect_err("invalid task id should fail");
         let response = error.into_response();
@@ -156,11 +165,11 @@ fn get_scheduled_task_returns_inserted_task() {
     acme_test_utils::shared_runtime().block_on(async {
         let db = setup_test_db().await;
         let pool = db.pool();
-        let _ = DB_POOL.set(db.pool_clone());
+        let state = crate::routes::admin::jobs::tests::build_test_state(db.pool_clone()).await;
 
         let task_id = insert_scheduled_task(pool, true).await;
 
-        let response = get_scheduled_task(admin_user(), Path(task_id.to_string()))
+        let response = get_scheduled_task(admin_user(), State(state), Path(task_id.to_string()))
             .await
             .expect("get should succeed");
 
@@ -170,5 +179,6 @@ fn get_scheduled_task_returns_inserted_task() {
         assert_eq!(body["data"]["id"], task_id.to_string());
 
         delete_scheduled_task(pool, task_id).await;
+        db.cleanup().await;
     })
 }

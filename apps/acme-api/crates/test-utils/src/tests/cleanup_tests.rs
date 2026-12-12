@@ -32,4 +32,5 @@ async fn test_delete_user_cascade() {
         .await
         .expect("query should succeed");
     assert!(row.is_none(), "project should be deleted");
+    db.cleanup().await;
 }

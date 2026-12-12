@@ -108,7 +108,11 @@ database, containers and configuration.
 Rust DB integration tests use Rust's ignored-test status with the reason
 `requires disposable Postgres; run effigy dev:test`. The `dev:test` selector
 includes ignored tests in its disposable Postgres profile; missing database
-configuration fails those tests instead of returning early as a pass.
+configuration fails those tests instead of returning early as a pass. Each DB
+test clones a migrated Underlay template into its own database and explicitly
+cleans it up. The suite runs with the default test thread count, then verifies
+that no test databases remain and clears the external server's cached templates.
+The template is shared across test processes by migration fingerprint and role.
 
 The Rust test profile optimizes Argon2 code generation so auth integration
 tests can use the configured memory, iteration and parallelism settings.

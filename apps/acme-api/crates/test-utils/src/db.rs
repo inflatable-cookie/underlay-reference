@@ -3,18 +3,10 @@
 //! Provides utilities for creating isolated test database connections
 //! and managing test data lifecycle.
 
-use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 use std::sync::OnceLock;
 
-/// Shared multi-thread runtime for tests that exercise code reading a
-/// process-global pool (e.g. handlers using `DB_POOL`).
-///
-/// A pool stored in a process-global can only be bound to one runtime; if
-/// each `#[tokio::test]` spins its own runtime, the pool dies with the first
-/// test's runtime and later tests fail with "Tokio context is being
-/// shutdown". Such tests must use `#[test]` +
-/// `shared_runtime().block_on(...)` so they all share this runtime.
+/// Shared runtime for synchronous tests that drive async handlers.
 pub fn shared_runtime() -> &'static tokio::runtime::Runtime {
     static RT: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
     RT.get_or_init(|| {
@@ -26,84 +18,45 @@ pub fn shared_runtime() -> &'static tokio::runtime::Runtime {
     })
 }
 
-/// A wrapper around a database pool for testing.
-///
-/// Provides a clean interface for test database operations.
-#[derive(Clone)]
-pub struct TestDb {
-    pool: PgPool,
-}
+/// An isolated database cloned from the migrated test template.
+pub struct TestDb(underlay_testing::TestDatabase);
 
 impl TestDb {
-    /// Create a new TestDb from an existing pool.
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
-    }
-
-    /// Get the underlying pool reference.
     pub fn pool(&self) -> &PgPool {
-        &self.pool
+        self.0.pool()
     }
-
-    /// Get a clone of the pool.
     pub fn pool_clone(&self) -> PgPool {
-        self.pool.clone()
+        self.0.pool().clone()
+    }
+    pub async fn cleanup(&self) {
+        self.0.cleanup().await.expect("drop test database");
     }
 }
 
 impl AsRef<PgPool> for TestDb {
     fn as_ref(&self) -> &PgPool {
-        &self.pool
+        self.pool()
     }
 }
 
-/// Set up the test database connection pool.
-///
-/// This function:
-/// 1. Takes the database URL from the test config
-/// 2. Creates a connection pool optimized for testing
-/// 3. Returns a shared pool instance for test reuse
-///
-/// # Panics
-///
-/// Panics if no database URL is configured or the connection fails.
-///
-/// # Example
-///
-/// ```ignore
-/// use acme_test_utils::setup_test_db;
-///
-/// #[tokio::test]
-/// async fn test_database_operation() {
-///     let db = setup_test_db().await;
-///     // Use db.pool() for queries
-/// }
-/// ```
+/// Create a per-test database on the disposable profile's Postgres server.
 pub async fn setup_test_db() -> TestDb {
-    TestDb::new(create_test_pool().await)
-}
-
-/// Create a new test database pool.
-///
-/// Each call creates a fresh pool bound to the calling test's runtime.
-/// A process-global pool cannot be shared here: every `#[tokio::test]`
-/// runs its own runtime, and a pool created on the first test's runtime
-/// breaks with "Tokio context is being shutdown" / pool timeouts once that
-/// runtime exits. Connection count is kept small so parallel tests stay
-/// within Postgres limits.
-async fn create_test_pool() -> PgPool {
     let postgres = &crate::config::test_config().shared.services.postgres;
-    let database_url = postgres
+    let url = postgres
         .test_url
         .as_ref()
         .or(postgres.url.as_ref())
         .expect("DATABASE_URL or TEST_DATABASE_URL must be set for tests");
-
-    PgPoolOptions::new()
-        .max_connections(2)
-        .connect(database_url.expose())
-        .await
-        .expect("Failed to connect to test database")
+    static SERVER: OnceLock<underlay_testing::TestDbServer> = OnceLock::new();
+    let server = SERVER.get_or_init(|| {
+        underlay_testing::TestDbServer::from_url(url.expose()).expect("invalid test database URL")
+    });
+    TestDb(
+        server
+            .create_database(&acme_db::MIGRATOR)
+            .await
+            .expect("create test database"),
+    )
 }
 
 /// Run a database transaction that rolls back after the test.

@@ -9,11 +9,6 @@ use acme_test_utils::{
 use chrono::{Duration, Utc};
 use serde_json::json;
 
-/// Serializes the two handler tests: `check_due_reminders` scans every due
-/// task, so concurrent runs enqueue reminders for each other's fixtures and
-/// break the count assertions.
-static HANDLER_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
 fn make_job(job_type: &str, payload: serde_json::Value) -> Job {
     let now = Utc::now();
     Job {
@@ -88,7 +83,6 @@ async fn delete_reminder_jobs(pool: &sqlx::PgPool, task_id: uuid::Uuid, user_ema
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
 async fn check_due_reminders_skips_existing_reminder_jobs() {
-    let _guard = HANDLER_TEST_LOCK.lock().await;
     let db = setup_test_db().await;
     let pool = db.pool();
 
@@ -141,12 +135,12 @@ async fn check_due_reminders_skips_existing_reminder_jobs() {
     cleanup::delete_user(pool, user.id)
         .await
         .expect("cleanup should succeed");
+    db.cleanup().await;
 }
 
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
 async fn check_due_reminders_enqueues_with_expected_retry_attempts() {
-    let _guard = HANDLER_TEST_LOCK.lock().await;
     let db = setup_test_db().await;
     let pool = db.pool();
 
@@ -189,4 +183,5 @@ async fn check_due_reminders_enqueues_with_expected_retry_attempts() {
     cleanup::delete_user(pool, user.id)
         .await
         .expect("cleanup should succeed");
+    db.cleanup().await;
 }

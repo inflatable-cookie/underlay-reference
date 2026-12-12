@@ -14,7 +14,7 @@ use underlay_core::{SingleResponse, Uuid};
 use underlay_http::ApiError;
 use underlay_jobs::JobConfig;
 
-use crate::state::{AdminUser, AppState, DB_POOL};
+use crate::state::{AdminUser, AppState};
 
 // ============================================================================
 // DTOs
@@ -135,18 +135,10 @@ pub struct PaginatedScheduledTasksResponse {
 /// GET /v1/admin/scheduled-tasks
 pub async fn list_scheduled_tasks(
     _user: AdminUser,
+    State(state): State<AppState>,
     Query(query): Query<ListScheduledTasksQuery>,
 ) -> Result<Response, ApiError> {
-    let pool = match DB_POOL.get() {
-        Some(pool) => pool,
-        None => {
-            return Err(ApiError::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "service_unavailable",
-                "Scheduled tasks not available",
-            ));
-        }
-    };
+    let pool = &state.pool;
 
     let limit = query.limit.unwrap_or(50).clamp(1, 200);
     let page = query.page.unwrap_or(1).max(1);
@@ -228,6 +220,7 @@ pub async fn list_scheduled_tasks(
 /// GET /v1/admin/scheduled-tasks/:task_id
 pub async fn get_scheduled_task(
     _user: AdminUser,
+    State(state): State<AppState>,
     Path(task_id): Path<String>,
 ) -> Result<Response, ApiError> {
     let uuid = match Uuid::parse_str(&task_id) {
@@ -240,16 +233,7 @@ pub async fn get_scheduled_task(
         }
     };
 
-    let pool = match DB_POOL.get() {
-        Some(pool) => pool,
-        None => {
-            return Err(ApiError::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "service_unavailable",
-                "Scheduled tasks not available",
-            ));
-        }
-    };
+    let pool = &state.pool;
 
     let row: Result<Option<ScheduledTaskRow>, sqlx::Error> = sqlx::query_as(
         r#"
@@ -291,6 +275,7 @@ pub struct ToggleScheduledTaskRequest {
 /// POST /v1/admin/scheduled-tasks/:task_id/toggle
 pub async fn toggle_scheduled_task(
     _user: AdminUser,
+    State(state): State<AppState>,
     Path(task_id): Path<String>,
     Json(payload): Json<ToggleScheduledTaskRequest>,
 ) -> Result<Response, ApiError> {
@@ -304,16 +289,7 @@ pub async fn toggle_scheduled_task(
         }
     };
 
-    let pool = match DB_POOL.get() {
-        Some(pool) => pool,
-        None => {
-            return Err(ApiError::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "service_unavailable",
-                "Scheduled tasks not available",
-            ));
-        }
-    };
+    let pool = &state.pool;
 
     let result = sqlx::query(
         r#"
@@ -375,16 +351,7 @@ pub async fn trigger_scheduled_task(
         ));
     };
 
-    let pool = match DB_POOL.get() {
-        Some(pool) => pool,
-        None => {
-            return Err(ApiError::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "service_unavailable",
-                "Scheduled tasks not available",
-            ));
-        }
-    };
+    let pool = &state.pool;
 
     let row: Result<Option<ScheduledTaskRow>, sqlx::Error> = sqlx::query_as(
         r#"

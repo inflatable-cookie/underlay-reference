@@ -10,4 +10,5 @@ async fn test_db_connects_successfully() {
         .await
         .expect("Query should succeed");
     assert_eq!(result.0, 1);
+    db.cleanup().await;
 }

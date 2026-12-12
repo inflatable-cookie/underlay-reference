@@ -26,7 +26,7 @@ group = "Build"
 description = "Build all API workspace crates."
 
 [tasks."test:db"]
-run = "cd {repo} && if [ \"$EFFIGY_PROFILE_DATABASE\" != \"acme\" ] || [ -z \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" ] || [ \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" = \"$EFFIGY_PROFILE_FRONT_DECLARED\" ]; then echo 'run DB tests through effigy dev:test disposable profile'; exit 2; fi && oxide test --workspace -- --include-ignored --test-threads=1"
+run = "cd {repo} && if [ \"$EFFIGY_PROFILE_DATABASE\" != \"acme\" ] || [ -z \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" ] || [ \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" = \"$EFFIGY_PROFILE_FRONT_DECLARED\" ]; then echo 'run DB tests through effigy dev:test disposable profile'; exit 2; fi && oxide test --workspace -- --include-ignored; test_status=$?; oxide run -p acme-test-utils --bin clear_test_templates; cleanup_status=$?; [ $test_status -eq 0 ] && [ $cleanup_status -eq 0 ]"
 run_in = "host"
 visibility = "public"
 group = "Validation"
