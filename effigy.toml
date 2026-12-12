@@ -77,6 +77,30 @@ run = [
 group = "Validation"
 description = "Run the released Underlay workspace and environment conformance checks."
 
+# Consumer override of the bundle `qa`. The bundle runs root `health` and
+# then root `validate`, which repeats each web package's config generation
+# and svelte-check. Here every package's `validate` runs once instead:
+# package `validate` already includes its `health` check for docs, client,
+# ui, admin and front. The API keeps its `health` (formatting plus oxide
+# check) alongside `validate`, run first so the parallel validates compose
+# no task twice. Docs QA stays sequential after the parallel validates.
+[tasks.qa]
+run = [
+  { task = "acme-api/health" },
+  { parallel = [
+      { task = "acme-docs/validate" },
+      { task = "acme-api/validate" },
+      { task = "acme-client/validate" },
+      { task = "acme-ui/validate" },
+      { task = "acme-admin/validate" },
+      { task = "acme-front/validate" },
+    ], concurrency = 3 },
+  { task = "acme-docs/qa:docs" },
+  { task = "acme-docs/qa:northstar" },
+]
+group = "Validation"
+description = "Run full health, validation, and docs QA checks"
+
 # Keep commands named in repo and bundle docs visible, while hiding
 # implementation-only helpers from the default task inventory.
 [tasks."dev:hybrid:down"]

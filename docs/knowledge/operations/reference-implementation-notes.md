@@ -335,7 +335,13 @@ a deployed build also needs that environment's overlay.
 ## Validation quick commands
 
 The bundle delegates root `health` and `validate` to the corresponding catalog
-selectors. API health checks formatting and types. API validation runs Clippy
+selectors. Root `qa` is a consumer override in the root `effigy.toml`: it runs
+each package's `validate` once (in a bounded parallel step) instead of health
+then validate, so the web packages generate public config and run
+`svelte-check` once per invocation. Package `validate` includes the package
+`health` check for docs, client, ui, admin and front; API health runs first
+because its formatting-plus-`oxide check` pair is not part of API `validate`.
+API health checks formatting and types. API validation runs Clippy
 with all workspace targets and warnings denied, then `oxide test --workspace`
 to build and run the unit, integration, binary target, and doc tests. It
 finishes with the formatting check. Run `effigy dev:test` for the suite with
