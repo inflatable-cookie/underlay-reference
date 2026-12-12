@@ -12,8 +12,8 @@ sqlx = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 underlay-core = { workspace = true }
-underlay-storage = { workspace = true, features = ["media", "object-keys", "renditions", "nightfire"] }
-underlay-db = { workspace = true, features = ["config", "audit"] }
+underlay-storage = { workspace = true }
+underlay-db = { workspace = true }
 underlay-devtools = { workspace = true }
 underlay-email = { workspace = true }
 underlay-http = { workspace = true }
@@ -24,8 +24,8 @@ acme-infra = { path = "../infra" }
 
 [features]
 default = []
-# In-transaction failure seam for composition tests. Enabled only by
-# acme-test-utils; production builds leave it off.
+# In-transaction failure seam for API composition tests. Enable it only
+# through a dev-dependency.
 test-faults = []
 
 [[bin]]

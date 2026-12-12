@@ -9,15 +9,11 @@ rust-version.workspace = true
 doctest = false
 
 [dependencies]
-# Core dependencies
-acme-core = { path = "../core" }
-acme-domain = { path = "../domain" }
-acme-db = { path = "../db", features = ["test-faults"] }
 acme-infra = { path = "../infra" }
 underlay-auth = { workspace = true, features = ["jwt"] }
 
 # Async runtime
-tokio = { workspace = true, features = ["sync"] }
+tokio = { workspace = true }
 
 # Database
 sqlx = { workspace = true }

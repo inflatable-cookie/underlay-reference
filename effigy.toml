@@ -136,14 +136,8 @@ required = false
 targets = ["tasks", "containers"]
 description = "Application database URL. Local exception: local and effigy resolve it from the committed non-secret config/effigy.toml overlay, so no vault value is needed for the dev loop. Deployed environments must inject it as a real secret."
 
-# Local database stack as an ordinary repository task. Effigy v0.15 retires the
-# `[state.*]` layered state stack, so the local schema plus dev-overlay order
-# is a plain ordered `[tasks]` sequence.
+# The API migration runner owns the reset, schema and overlay sequence.
 [tasks."state:local"]
-run = [
-  { task = "acme-api/migration:reset:schema" },
-  { task = "acme-api/migration:apply" },
-  { task = "acme-api/migration:apply:overlay" },
-]
+run = [{ task = "acme-api/migration:reset" }]
 group = "Operations"
 description = "Reset and rebuild the local database schema and dev overlay."

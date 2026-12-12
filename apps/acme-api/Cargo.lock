@@ -9,7 +9,6 @@ dependencies = [
  "acme-auth",
  "acme-core",
  "acme-db",
- "acme-domain",
  "acme-infra",
  "acme-test-utils",
  "anyhow",
@@ -107,7 +106,6 @@ dependencies = [
 name = "acme-domain"
 version = "0.1.0"
 dependencies = [
- "acme-core",
  "chrono",
  "serde",
  "serde_json",
@@ -153,9 +151,6 @@ dependencies = [
 name = "acme-test-utils"
 version = "0.1.0"
 dependencies = [
- "acme-core",
- "acme-db",
- "acme-domain",
  "acme-infra",
  "chrono",
  "rand 0.10.4",

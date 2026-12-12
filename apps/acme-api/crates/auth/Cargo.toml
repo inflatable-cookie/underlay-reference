@@ -20,7 +20,7 @@ thiserror = "2"
 tokio = { workspace = true }
 tracing = { workspace = true }
 underlay-auth = { workspace = true, features = ["session", "email-totp", "jwt", "oauth", "password", "state-postgres", "totp", "webauthn", "config", "webauthn-danger-state", "ratelimit"] }
-underlay-db = { workspace = true, features = ["security-alerts"] }
+underlay-db = { workspace = true }
 underlay-core = { workspace = true }
 underlay-email = { workspace = true, features = ["templates"] }
 uuid = { workspace = true }

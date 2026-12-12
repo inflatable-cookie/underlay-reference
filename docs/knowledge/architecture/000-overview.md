@@ -210,7 +210,8 @@ effigy acme-api/migration:apply
 effigy acme-api/migration:reset
 ```
 
-Root `state:local` owns the local schema plus dev-overlay order. The API package owns the concrete `migration:*` apply and reset/replay tasks.
+Root `state:local` delegates to the API package's `migration:reset`, which
+resets the local schema, applies every migration, and loads the dev overlay.
 
 ## Configuration
 

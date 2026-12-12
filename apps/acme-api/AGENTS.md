@@ -31,7 +31,7 @@ and prefer `effigy <task>` over Oxide or Cargo where Effigy covers the path.
 Repo notes:
 - host Rust routes use Oxide: `oxide check`, `oxide test`, `oxide run -p acme-api`.
   The managed Oxide block in the root `AGENTS.md` is the command rule.
-- `health` uses `fmt` plus a cheap `oxide check` baseline; `validate` still runs `build`
+- `health` uses `fmt` and `check`; `validate` runs `clippy`, the `rust` suite, and `fmt`
 - the built-in `rust` test suite intentionally pins `oxide test --workspace`;
   the checked-in Nextest profiles remain available for explicit direct use
 - `migration:*` stays owned here, resolves from the workspace root through

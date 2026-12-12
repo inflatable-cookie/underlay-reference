@@ -1,22 +1,24 @@
 use tracing::{error, info};
 
-use acme_db::{dev_database_url, run_dev_seeds, run_migrations, DbPool};
+use acme_db::{dev_database_url, reset_dev_schemas, run_dev_seeds, run_migrations, DbPool};
 
 enum Mode {
     Schema,
     Overlay,
+    Reset,
 }
 
 fn parse_mode() -> Mode {
     match std::env::args().nth(1).as_deref() {
         Some("schema") => Mode::Schema,
         Some("overlay") => Mode::Overlay,
+        Some("reset") => Mode::Reset,
         Some(other) => {
-            eprintln!("Usage: migrate_dev_db schema|overlay (got {other})");
+            eprintln!("Usage: migrate_dev_db schema|overlay|reset (got {other})");
             std::process::exit(2);
         }
         None => {
-            eprintln!("Usage: migrate_dev_db schema|overlay");
+            eprintln!("Usage: migrate_dev_db schema|overlay|reset");
             std::process::exit(2);
         }
     }
@@ -42,6 +44,14 @@ async fn main() {
     match mode {
         Mode::Schema => apply_schema(&pool).await,
         Mode::Overlay => apply_overlay(&pool).await,
+        Mode::Reset => {
+            if let Err(err) = reset_dev_schemas(&pool).await {
+                fail(err, "failed to reset schemas");
+            }
+            println!("Dev database schema dropped.");
+            apply_schema(&pool).await;
+            apply_overlay(&pool).await;
+        }
     }
 }
 

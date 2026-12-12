@@ -9,10 +9,10 @@ use std::sync::{Arc, Mutex};
 use acme_auth::{
     AcmeLocalAuthProvider, AcmeLocalAuthService, EmailTotpService, UserId, UserPrincipal, UserRole,
 };
-use acme_db::media::{self as db_media, MediaVersionRow};
-use acme_test_utils::{
-    activate_ready_current_failing_after_version_ready, setup_test_db, test_config,
+use acme_db::media::{
+    self as db_media, activate_ready_current_failing_after_version_ready, MediaVersionRow,
 };
+use acme_test_utils::{setup_test_db, test_config};
 use async_trait::async_trait;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
