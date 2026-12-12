@@ -37,6 +37,11 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 /// This list is app-owned (schema names are part of the app DB contract).
 pub const DEV_RESET_SCHEMAS: &[&str] = &["public", "auth", "account", "platform", "media", "acme"];
 
+/// Drop the app's local schemas and recreate the public schema.
+pub async fn reset_dev_schemas(pool: &DbPool) -> Result<(), underlay_devtools::DevtoolError> {
+    underlay_devtools::reset_schemas(pool, DEV_RESET_SCHEMAS, true, true).await
+}
+
 /// Create a new Postgres connection pool.
 pub async fn create_pool(config: &DbConfig) -> Result<DbPool, sqlx::Error> {
     underlay_db::create_pool(config).await

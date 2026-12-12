@@ -10,6 +10,6 @@ async fn main() {
 
 async fn reset() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let pool = underlay_devtools::connect(&acme_db::dev_database_url()?).await?;
-    underlay_devtools::reset_schemas(&pool, acme_db::DEV_RESET_SCHEMAS, true, true).await?;
+    acme_db::reset_dev_schemas(&pool).await?;
     Ok(())
 }

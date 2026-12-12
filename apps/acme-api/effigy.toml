@@ -16,7 +16,7 @@ group = "Development"
 description = "Run an acme-api binary through Oxide."
 
 [tasks.jobs]
-run = "cd {repo} && oxide run -p acme-jobs {args}"
+run = "cd {repo} && oxide run --workspace --bin acme-jobs {args}"
 group = "Development"
 description = "Run an acme-jobs binary through Oxide."
 
@@ -39,35 +39,32 @@ description = "Type-check every API workspace crate and feature."
 
 # Dev database tools run on the host against the running hybrid profile
 # (`effigy dev`); the bundle's hybrid:exec executes its command on the host and
-# supplies its DATABASE_URL, so the Rust call goes through Oxide like every
-# other host Rust route.
+# supplies its DATABASE_URL. Like jobs, the DB tools link one named binary
+# using workspace dependency resolution so they reuse the API build graph.
 [tasks."migration:reset:schema"]
-run = "effigy --repo {repo}/../.. hybrid:exec -- oxide run --manifest-path {repo}/Cargo.toml -p acme-db --bin reset_dev_db {args}"
+run = "effigy --repo {repo}/../.. hybrid:exec -- oxide run --manifest-path {repo}/Cargo.toml --workspace --bin reset_dev_db {args}"
 run_in = "host"
 visibility = "public"
 group = "Operations"
 description = "Drop and recreate the local database schema."
 
 [tasks."migration:apply"]
-run = "effigy --repo {repo}/../.. hybrid:exec -- oxide run --manifest-path {repo}/Cargo.toml -p acme-db --bin migrate_dev_db -- schema {args}"
+run = "effigy --repo {repo}/../.. hybrid:exec -- oxide run --manifest-path {repo}/Cargo.toml --workspace --bin migrate_dev_db -- schema {args}"
 run_in = "host"
 visibility = "public"
 group = "Operations"
 description = "Apply schema migrations to the running local database."
 
 [tasks."migration:apply:overlay"]
-run = "effigy --repo {repo}/../.. hybrid:exec -- oxide run --manifest-path {repo}/Cargo.toml -p acme-db --bin migrate_dev_db -- overlay {args}"
+run = "effigy --repo {repo}/../.. hybrid:exec -- oxide run --manifest-path {repo}/Cargo.toml --workspace --bin migrate_dev_db -- overlay {args}"
 run_in = "host"
 visibility = "public"
 group = "Operations"
 description = "Apply development overlay migrations to the local database."
 
 [tasks."migration:reset"]
-run = [
-  { task = "migration:reset:schema" },
-  { task = "migration:apply" },
-  { task = "migration:apply:overlay" },
-]
+run = "effigy --repo {repo}/../.. hybrid:exec -- oxide run --manifest-path {repo}/Cargo.toml --workspace --bin migrate_dev_db -- reset {args}"
+run_in = "host"
 visibility = "public"
 group = "Operations"
 description = "Rebuild the local schema and apply all migration overlays."
@@ -82,7 +79,7 @@ run = "cd {repo} && oxide fmt --all --check"
 group = "Validation"
 description = "Check Rust formatting across the API workspace."
 
-# Cheap orientation for `effigy doctor`. Full build stays in validate.
+# Cheap orientation for `effigy doctor`. Test builds stay in validate.
 [tasks.health]
 run = [
   { task = "fmt" },
@@ -93,13 +90,12 @@ description = "Run Rust formatting and fast type checks."
 
 [tasks.validate]
 run = [
-  { task = "build" },
-  { task = "test" },
   { task = "clippy" },
+  { task = "test" },
   { task = "fmt" },
 ]
 group = "Validation"
-description = "Build, test, lint, and format-check the API workspace."
+description = "Lint all API targets, build and run the workspace tests, and check formatting."
 
 [tasks.qa]
 run = [{ task = "validate" }]

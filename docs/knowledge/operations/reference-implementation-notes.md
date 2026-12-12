@@ -24,8 +24,9 @@ records.
 
 - The bundle's `hybrid:exec` names the *hybrid profile*, not a guest. That task
   is `run_in = "host"` and its script `os.execvpe`s the given command with the
-  profile environment, so `migration:*` is a host Rust call and uses `oxide run`
-  with the same manifest, package, binary and arguments as before.
+  profile environment. `state:local` delegates to `acme-api/migration:reset`.
+  One `hybrid:exec` runs `migrate_dev_db reset`, which drops and recreates
+  the local schema, runs all migrations, and applies the dev overlay.
 - There is no per-selector `:cargo` escape or plain-`cargo` twin. The operator
   escape is `EFFIGY_OXIDE_ESCAPE=cargo` or Cargo by hand.
 - Oxide owns build output placement, so selectors pass no `--target-dir`.
@@ -36,6 +37,13 @@ records.
   `5222f9e`, 2026-10-25). Do not assume an outer environment variable is kept.
 - `test:db` keeps its disposable-profile precondition refusal before
   `oxide test`, so the environment guard still fails closed.
+
+The workspace manifest owns the shared Tokio, Underlay HTTP, storage, and DB
+feature sets. The jobs and database commands select a single binary with
+`--workspace --bin` so Cargo also resolves their transitive features with the
+API's graph. `acme-db/test-faults` remains a compile-time feature. The API
+enables it through a dev-dependency for its composition tests. Normal package
+and workspace builds leave it disabled.
 
 ## Scratch
 
@@ -321,6 +329,13 @@ bindings as the API. They need `ENVIRONMENT` (Effigy selectors supply `effigy`);
 a deployed build also needs that environment's overlay.
 
 ## Validation quick commands
+
+The bundle delegates root `health` and `validate` to the corresponding catalog
+selectors. API health checks formatting and types. API validation runs Clippy
+with all workspace targets and warnings denied, then `oxide test --workspace`
+to build and run the unit, integration, binary target, and doc tests. It
+finishes with the formatting check. Run `effigy dev:test` for the suite with
+database-backed tests enabled in its disposable profile.
 
 ```bash
 # Workspace baseline
