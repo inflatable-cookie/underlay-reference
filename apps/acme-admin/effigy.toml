@@ -26,10 +26,14 @@ description = "Run the admin development server."
 [tasks.build]
 run = [
   { task = "config:generate" },
-  "cd {repo} && bun x vite build",
+  { task = "build:vite" },
 ]
 group = "Build"
 description = "Build the admin app for production."
+
+[tasks."build:vite"]
+run = "cd {repo} && bun x vite build"
+visibility = "internal"
 
 [tasks.preview]
 run = "cd {repo} && bun x vite preview"
@@ -61,10 +65,15 @@ description = "Generate public runtime config and synchronize SvelteKit."
 run = [
   { task = "config:generate" },
   { task = "sync" },
-  "cd {repo} && bun x svelte-check --tsconfig ./tsconfig.json",
+  { task = "check:svelte" },
 ]
+
 group = "Validation"
 description = "Run Svelte type checks for the admin app."
+
+[tasks."check:svelte"]
+run = "cd {repo} && bun x svelte-check --tsconfig ./tsconfig.json"
+visibility = "internal"
 
 [tasks."check:watch"]
 run = [
@@ -78,10 +87,14 @@ run = [{ task = "check" }]
 group = "Validation"
 description = "Run the admin health check."
 
+# One config generation, sync and svelte-check, then the production build.
+# Standalone `check` and `build` keep their own config generation above.
 [tasks.validate]
 run = [
-  { task = "check" },
-  { task = "build" },
+  { task = "config:generate" },
+  { task = "sync" },
+  { task = "check:svelte" },
+  { task = "build:vite" },
 ]
 group = "Validation"
 description = "Type-check and build the admin app."
