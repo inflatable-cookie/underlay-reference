@@ -100,6 +100,7 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!(?trusted_proxy, "client IP trust boundary resolved");
 
     let state = AppState {
+        pool: pool.clone(),
         local_auth,
         auth_provider,
         cookie_config,

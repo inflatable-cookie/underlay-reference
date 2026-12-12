@@ -8,11 +8,12 @@ use super::*;
 
 const TEST_PASSWORD: &str = "Str0ng!Passw0rd!42";
 
-async fn test_service() -> (AcmeLocalAuthService, sqlx::PgPool) {
-    let pool = acme_test_utils::setup_test_db().await.pool_clone();
+async fn test_service() -> (AcmeLocalAuthService, sqlx::PgPool, acme_test_utils::TestDb) {
+    let db = acme_test_utils::setup_test_db().await;
+    let pool = db.pool_clone();
     let service = AcmeLocalAuthService::from_config(pool.clone(), acme_test_utils::test_config())
         .expect("build auth service");
-    (service, pool)
+    (service, pool, db)
 }
 
 fn unique_email(prefix: &str) -> String {
@@ -22,7 +23,7 @@ fn unique_email(prefix: &str) -> String {
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
 async fn refresh_replay_revokes_session_family() {
-    let (service, _pool) = test_service().await;
+    let (service, _pool, db) = test_service().await;
 
     let email = unique_email("replay");
     let session = service
@@ -58,12 +59,13 @@ async fn refresh_replay_revokes_session_family() {
         matches!(family_err, AuthError::SessionRevoked),
         "unexpected post-replay error: {family_err:?}"
     );
+    db.cleanup().await;
 }
 
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
 async fn legitimate_refresh_chain_stays_valid() {
-    let (service, _pool) = test_service().await;
+    let (service, _pool, db) = test_service().await;
 
     let email = unique_email("chain");
     let session = service
@@ -77,12 +79,13 @@ async fn legitimate_refresh_chain_stays_valid() {
         let refreshed = service.refresh(&token).await.expect("sequential refresh");
         token = refreshed.refresh_token;
     }
+    db.cleanup().await;
 }
 
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
 async fn passkey_internal_credential_read_traverses_all_batches() {
-    let (service, pool) = test_service().await;
+    let (service, pool, db) = test_service().await;
 
     let registered = service
         .register(
@@ -165,12 +168,13 @@ async fn passkey_internal_credential_read_traverses_all_batches() {
         .execute(&pool)
         .await
         .expect("cleanup passkey batch fixtures");
+    db.cleanup().await;
 }
 
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
 async fn totp_verification_is_throttled_per_user() {
-    let (service, pool) = test_service().await;
+    let (service, pool, db) = test_service().await;
 
     let email = unique_email("throttle");
     let session = service
@@ -275,4 +279,5 @@ async fn totp_verification_is_throttled_per_user() {
         !matches!(err, AuthError::RateLimited { .. }),
         "fresh user was rate limited by another user's 2FA attempts"
     );
+    db.cleanup().await;
 }

@@ -9,6 +9,9 @@ rust-version.workspace = true
 doctest = false
 
 [dependencies]
+acme-db = { path = "../db" }
+underlay-testing = { workspace = true, features = ["db"] }
+underlay-db = { workspace = true }
 acme-infra = { path = "../infra" }
 underlay-auth = { workspace = true, features = ["jwt"] }
 

@@ -351,6 +351,7 @@ async fn build_test_state(pool: sqlx::PgPool, blob: Arc<FakeAdapter>) -> AppStat
     ));
 
     AppState {
+        pool: pool.clone(),
         local_auth,
         auth_provider,
         cookie_config: underlay_http::AuthCookieConfig::default(),
@@ -518,6 +519,7 @@ async fn captured_bytes_are_published_when_staging_mutates_after_capture() {
     assert_ne!(body["version"]["sha256"], FORGED_SHA256);
     assert!(body["version"].get("ownership_token").is_none());
     assert!(body["version"].get("published_object_key").is_none());
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -551,6 +553,7 @@ async fn oversized_or_unreadable_source_refuses_before_publication() {
     let version = version_row(&pool, prepared.version_id).await;
     assert_eq!(version.state, "uploading");
     assert_eq!(current_version_id(&pool, prepared.media_id).await, None);
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -594,6 +597,7 @@ async fn occupied_destination_preserves_incumbent_even_with_identical_or_forged_
     let version = version_row(&pool, prepared.version_id).await;
     assert_eq!(version.state, "uploading");
     assert_eq!(current_version_id(&pool, prepared.media_id).await, None);
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -625,6 +629,7 @@ async fn occupied_destination_refuses_after_staging_mutates_post_capture() {
     assert_eq!(version.state, "uploading");
     assert_eq!(version.sha256, None);
     assert_eq!(current_version_id(&pool, prepared.media_id).await, None);
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -664,6 +669,7 @@ async fn forged_client_metadata_is_ignored_and_persisted_facts_are_server_derive
         blob.stored(prepared.destination.as_str()).as_deref(),
         Some(PNG)
     );
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -745,6 +751,7 @@ async fn activation_failure_keeps_identities_and_retry_does_not_duplicate() {
     .await
     .expect("idempotent retry of a completed finalise");
     assert_eq!(again.status(), StatusCode::OK);
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -800,6 +807,7 @@ async fn pre_create_crash_plus_foreign_incumbent_refuses() {
     assert_eq!(version.state, "uploading");
     assert_eq!(version.sha256, None);
     assert_eq!(current_version_id(&pool, prepared.media_id).await, None);
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -886,6 +894,7 @@ async fn post_owned_create_crash_recovers_without_staging() {
         reads_before,
         "owned recovery must not reread staging or destination bytes"
     );
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -999,6 +1008,7 @@ async fn wrong_token_provider_bucket_or_destination_refuses_without_mutation() {
     assert_eq!(version.state, "uploading");
     assert_eq!(version.sha256, None);
     assert_eq!(current_version_id(&pool, prepared.media_id).await, None);
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -1102,6 +1112,7 @@ async fn delete_and_purge_blob_failure_retains_row_and_retry_converges() {
         .await
         .expect("load purged media")
         .is_none());
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -1126,4 +1137,5 @@ async fn mismatched_declared_mime_refuses_before_publication() {
     let version = version_row(&pool, prepared.version_id).await;
     assert_eq!(version.state, "uploading");
     assert_eq!(current_version_id(&pool, prepared.media_id).await, None);
+    db.cleanup().await;
 }

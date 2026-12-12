@@ -26,6 +26,7 @@ pub static DB_POOL: OnceCell<DbPool> = OnceCell::new();
 /// Core application state shared across all handlers.
 #[derive(Clone)]
 pub struct AppState {
+    pub pool: DbPool,
     pub local_auth: Arc<acme_auth::AcmeLocalAuthService>,
     pub auth_provider: Arc<dyn underlay_auth::AuthProvider>,
     pub cookie_config: AuthCookieConfig,

@@ -113,6 +113,7 @@ async fn category_insert_and_restore_wait_for_reorder() {
         .execute(pool)
         .await
         .unwrap();
+    db.cleanup().await;
 }
 
 // The app has no move endpoint. This exercises the required protocol for a
@@ -185,6 +186,7 @@ async fn moving_between_projects_waits_for_both_reorder_scopes() {
     acme_test_utils::cleanup::delete_user(pool, user.id)
         .await
         .unwrap();
+    db.cleanup().await;
 }
 
 // Hold a scoped task reorder open for one project, so a membership writer
@@ -260,6 +262,7 @@ async fn batch_soft_delete_waits_for_every_parent_scope() {
     acme_test_utils::cleanup::delete_user(pool, user.id)
         .await
         .unwrap();
+    db.cleanup().await;
 }
 
 // Scoped locks stop serialising disjoint parents: while a reorder holds one
@@ -322,4 +325,5 @@ async fn writers_to_different_projects_do_not_block_each_other() {
     acme_test_utils::cleanup::delete_user(pool, user.id)
         .await
         .unwrap();
+    db.cleanup().await;
 }

@@ -10,6 +10,7 @@ async fn test_create_user_fixture() {
     assert!(!user.email.is_empty());
     assert_eq!(user.role, "user");
     assert_eq!(user.status, "active");
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -19,6 +20,7 @@ async fn test_create_admin_fixture() {
     let admin = create_test_admin(db.pool()).await;
 
     assert_eq!(admin.role, "admin");
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -30,6 +32,7 @@ async fn test_create_project_fixture() {
 
     assert_eq!(project.owner_id, user.id);
     assert_eq!(project.status, "active");
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -43,4 +46,5 @@ async fn test_create_task_fixture() {
     assert_eq!(task.project_id, project.id);
     assert_eq!(task.status, "pending");
     assert_eq!(task.priority, "medium");
+    db.cleanup().await;
 }

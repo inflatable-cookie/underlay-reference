@@ -30,7 +30,7 @@ pub fn dev_database_url() -> Result<String, Box<dyn std::error::Error + Send + S
 
 // Main schema migrations live at `api/migrations` (repo root).
 // This path is relative to `crates/db/src`.
-static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
+pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
 
 /// Schemas to drop when resetting the dev database.
 ///

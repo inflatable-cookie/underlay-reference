@@ -62,6 +62,7 @@ async fn reserve_email_totp_send_grants_up_to_cap_then_refuses() {
         send_count, 3,
         "a refused reservation must not bump send_count"
     );
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -78,6 +79,7 @@ async fn reserve_email_totp_send_refuses_zero_cap() {
     assert!(!reserve_email_totp_send(&pool, user.id, 0)
         .await
         .expect("zero cap"));
+    db.cleanup().await;
 }
 
 #[tokio::test]
@@ -123,4 +125,5 @@ async fn concurrent_email_totp_reservations_do_not_exceed_hourly_cap() {
     .await
     .expect("read send_count");
     assert_eq!(send_count, max_per_hour);
+    db.cleanup().await;
 }
