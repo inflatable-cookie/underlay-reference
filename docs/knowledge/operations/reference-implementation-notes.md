@@ -39,9 +39,9 @@ records.
   `oxide test`, so the environment guard still fails closed.
 
 The workspace manifest owns the shared Tokio, Underlay HTTP, storage, and DB
-feature sets. The jobs and database commands select a single binary with
-`--workspace --bin` so Cargo also resolves their transitive features with the
-API's graph. `acme-db/test-faults` remains a compile-time feature. The API
+feature sets. The API, jobs, database and test-template cleanup commands select
+one binary with `--workspace --bin` to share workspace dependency resolution.
+`acme-db/test-faults` remains a compile-time feature. The API
 enables it through a dev-dependency for its composition tests. Normal package
 and workspace builds leave it disabled.
 
