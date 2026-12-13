@@ -1117,6 +1117,80 @@ async fn delete_and_purge_blob_failure_retains_row_and_retry_converges() {
 
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn purge_attempts_every_version_blob_in_one_cleanup_pass() {
+    let db = setup_test_db().await;
+    let pool = db.pool_clone();
+    let blob = Arc::new(FakeAdapter::default());
+
+    let media_id = acme_core::Uuid::new_v7().into_inner();
+    db_media::create_media(
+        &pool,
+        media_id,
+        "image",
+        "restricted",
+        "Purge every version",
+        Some("photo.png"),
+        None,
+    )
+    .await
+    .expect("create media");
+
+    let mut staging_keys = Vec::new();
+    for _ in 0..2 {
+        let version_id = acme_core::Uuid::new_v7().into_inner();
+        let staging = version_object_key(media_id, version_id, "photo.png").expect("staging key");
+        db_media::create_media_version(
+            &pool,
+            version_id,
+            media_id,
+            None,
+            staging.as_str(),
+            "image/png",
+        )
+        .await
+        .expect("create version");
+        blob.seed(staging.as_str(), PNG, "image/png");
+        staging_keys.push(staging);
+    }
+
+    // One failed delete must not stop the other version's cleanup: the purge
+    // keys every version once and still attempts them all.
+    blob.fail_deletes(staging_keys[0].as_str());
+    let err = super::super::purge_media(
+        admin_user(),
+        State(build_test_state(pool.clone(), blob.clone()).await),
+        Path(media_id),
+    )
+    .await
+    .expect_err("purge must fail when one blob delete fails");
+    assert_eq!(err.status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(db_media::get_media(&pool, media_id)
+        .await
+        .expect("load retained media")
+        .is_some());
+    assert_eq!(blob.stored(staging_keys[0].as_str()).as_deref(), Some(PNG));
+    assert!(blob.stored(staging_keys[1].as_str()).is_none());
+
+    blob.clear_fail_deletes();
+    let purged = super::super::purge_media(
+        admin_user(),
+        State(build_test_state(pool.clone(), blob.clone()).await),
+        Path(media_id),
+    )
+    .await
+    .expect("purge retry after blob recovery");
+    assert_eq!(purged.status(), StatusCode::OK);
+    assert!(blob.stored(staging_keys[0].as_str()).is_none());
+    assert!(blob.stored(staging_keys[1].as_str()).is_none());
+    assert!(db_media::get_media(&pool, media_id)
+        .await
+        .expect("load purged media")
+        .is_none());
+    db.cleanup().await;
+}
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
 async fn mismatched_declared_mime_refuses_before_publication() {
     let db = setup_test_db().await;
     let pool = db.pool_clone();

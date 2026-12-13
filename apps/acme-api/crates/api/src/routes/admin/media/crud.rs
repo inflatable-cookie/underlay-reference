@@ -621,16 +621,14 @@ pub async fn purge_media(
         }
     };
 
-    let mut cleanup_err = None;
-    // conformance: allow row-enrichment-loop: blob cleanup per version; one media item holds a bounded set and every delete is attempted so the first failure is retained
-    for version in &versions {
-        if let Err(e) =
-            super::upload::delete_version_blobs(state.blob_adapter.as_ref(), version).await
-        {
-            cleanup_err = cleanup_err.or(Some(e));
-        }
-    }
-    if let Some(e) = cleanup_err {
+    // One deduplicated key pass over every version, so the cleanup no longer
+    // costs an await per version row.
+    if let Err(e) = super::upload::delete_blob_keys(
+        state.blob_adapter.as_ref(),
+        super::upload::media_cleanup_keys(&versions),
+    )
+    .await
+    {
         return Err(super::upload::blob_cleanup_error(
             e,
             "media.purge",

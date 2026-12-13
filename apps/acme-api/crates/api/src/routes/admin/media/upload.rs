@@ -105,23 +105,59 @@ pub(crate) async fn delete_version_blobs(
     blob: &dyn BlobAdapter,
     version: &acme_db::media::MediaVersionRow,
 ) -> Result<(), BlobError> {
+    delete_blob_keys(blob, version_cleanup_keys(version)).await
+}
+
+/// Distinct staging and owned destination keys for every version of one media
+/// item, so a shared object is deleted once and the caller makes one delete
+/// pass instead of one per version.
+pub(crate) fn media_cleanup_keys(
+    versions: &[acme_db::media::MediaVersionRow],
+) -> Vec<BlobObjectKey> {
     let mut keys = Vec::new();
     let mut seen = HashSet::new();
+    for version in versions {
+        push_version_cleanup_keys(version, &mut keys, &mut seen);
+    }
+    keys
+}
+
+fn version_cleanup_keys(version: &acme_db::media::MediaVersionRow) -> Vec<BlobObjectKey> {
+    let mut keys = Vec::new();
+    let mut seen = HashSet::new();
+    push_version_cleanup_keys(version, &mut keys, &mut seen);
+    keys
+}
+
+fn push_version_cleanup_keys(
+    version: &acme_db::media::MediaVersionRow,
+    keys: &mut Vec<BlobObjectKey>,
+    seen: &mut HashSet<String>,
+) {
     for candidate in version
         .object_key
         .as_ref()
         .into_iter()
         .chain(version.published_object_key.as_ref())
     {
-        push_cleanup_key(&mut keys, &mut seen, candidate.clone());
+        push_cleanup_key(keys, seen, candidate.clone());
         if let Ok((staging, destination)) = version_blob_keys(candidate) {
-            push_cleanup_key(&mut keys, &mut seen, staging);
-            push_cleanup_key(&mut keys, &mut seen, destination);
+            push_cleanup_key(keys, seen, staging);
+            push_cleanup_key(keys, seen, destination);
         }
     }
+}
 
+/// Delete every cleanup key. `BlobAdapter` deletes one object per request and
+/// exposes no bulk form, so the deletes run one at a time: at most one delete
+/// is in flight against the object store, and every key is attempted so the
+/// first failure is the one reported.
+pub(crate) async fn delete_blob_keys(
+    blob: &dyn BlobAdapter,
+    keys: Vec<BlobObjectKey>,
+) -> Result<(), BlobError> {
     let mut first_err = None;
-    // conformance: allow row-enrichment-loop: delete each object and retain the first error while attempting all keys
+    // conformance: allow row-enrichment-loop: the blob adapter deletes one object key per request and has no bulk form; deletes run one at a time so at most one is in flight, and every key is attempted so the first failure is retained
     for key in keys {
         if let Err(e) = blob.delete_object_key(&key).await {
             tracing::error!("Failed to delete blob {}: {}", key, e);
