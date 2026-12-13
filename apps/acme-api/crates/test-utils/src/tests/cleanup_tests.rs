@@ -7,6 +7,7 @@ use underlay_db::SqlIdentifier;
 
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
+// Keep this name in sync with the fully qualified filters in dev:test.
 async fn clear_test_templates() {
     // The Effigy task has the same guard, but keep this destructive test safe
     // when invoked directly with a Rust test filter.

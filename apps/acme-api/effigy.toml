@@ -26,7 +26,8 @@ group = "Build"
 description = "Build all API workspace crates."
 
 [tasks."test:db"]
-run = "cd {repo} && if [ \"$EFFIGY_PROFILE_DATABASE\" != \"acme\" ] || [ -z \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" ] || [ \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" = \"$EFFIGY_PROFILE_FRONT_DECLARED\" ]; then echo 'run DB tests through effigy dev:test disposable profile'; exit 2; fi && oxide test --workspace -- --include-ignored --skip clear_test_templates; test_status=$?; oxide test --workspace -- --include-ignored --nocapture clear_test_templates; cleanup_status=$?; [ $test_status -eq 0 ] && [ $cleanup_status -eq 0 ]"
+# Keep the fully qualified cleanup test name paired across the suite skip and cleanup filter.
+run = "cd {repo} && if [ \"$EFFIGY_PROFILE_DATABASE\" != \"acme\" ] || [ -z \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" ] || [ \"${EFFIGY_PROFILE_FRONT_DECLARED#test.}\" = \"$EFFIGY_PROFILE_FRONT_DECLARED\" ]; then echo 'run DB tests through effigy dev:test disposable profile'; exit 2; fi && oxide test --workspace -- --include-ignored --skip cleanup::tests::clear_test_templates; test_status=$?; oxide test --workspace -- --include-ignored --nocapture cleanup::tests::clear_test_templates; cleanup_status=$?; [ $test_status -eq 0 ] && [ $cleanup_status -eq 0 ]"
 run_in = "host"
 visibility = "public"
 group = "Validation"
