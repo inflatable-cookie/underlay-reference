@@ -119,8 +119,10 @@ Postgres-only profile holds no `profile:api`, `dev:test` runs beside a live
 75. Missing database configuration fails those tests instead of returning early
 as a pass. Each DB test clones a migrated Underlay template into its own
 database and explicitly cleans it up. The suite runs with the default test
-thread count, then verifies that no test databases remain and clears the
-external server's cached templates.
+thread count, then a name-filtered pass runs the ignored `clear_test_templates`
+test in the same test graph. That test verifies that no test databases remain
+and clears the external server's cached templates. Both passes require the
+disposable test profile.
 The template is shared across test processes by migration fingerprint and role.
 
 The Rust test profile optimizes Argon2 code generation so auth integration
