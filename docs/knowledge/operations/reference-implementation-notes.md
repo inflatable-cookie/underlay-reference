@@ -354,10 +354,14 @@ runs each of them once, through `validate`. Package `validate` includes the
 package `health` check for docs, client, ui, admin and front, so `qa` runs
 `acme-docs/health` and `acme-api/health` directly and then root `validate`; the
 web packages generate public config and run `svelte-check` once per invocation.
+Admin and front production builds run in `effigy acme-admin/qa` and
+`effigy acme-front/qa`, respectively, after their checks. Root `qa` currently
+uses root `validate` rather than package `qa`, so run both package QA selectors
+when production build coverage is needed.
 A failing member fails its step and the root task. API health runs before
 validate because its formatting-plus-`oxide check` pair is not part of API
-`validate`. There is no consumer `qa` override (underlay-reference#36): the
-bundle's `qa` covers what #63's override did.
+`validate`. There is no consumer `qa` override (underlay-reference#36); the
+bundle owns root QA composition.
 API health checks formatting and types. API validation runs Clippy
 with all workspace targets and warnings denied, then `oxide test --workspace`
 to build and run the unit, integration, binary target, and doc tests. It
@@ -381,6 +385,10 @@ effigy acme-client/validate
 effigy acme-admin/validate
 effigy acme-front/validate
 effigy acme-ui/validate
+
+# Production web builds and their checks
+effigy acme-admin/qa
+effigy acme-front/qa
 
 # Workspace shape conformance
 effigy qa:workspace-shape
