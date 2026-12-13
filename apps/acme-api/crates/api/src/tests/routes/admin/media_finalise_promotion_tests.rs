@@ -1117,7 +1117,7 @@ async fn delete_and_purge_blob_failure_retains_row_and_retry_converges() {
 
 #[tokio::test]
 #[ignore = "requires disposable Postgres; run effigy dev:test"]
-async fn purge_attempts_every_version_blob_in_one_cleanup_pass() {
+async fn purge_continues_blob_cleanup_after_a_failed_delete() {
     let db = setup_test_db().await;
     let pool = db.pool_clone();
     let blob = Arc::new(FakeAdapter::default());
@@ -1135,7 +1135,7 @@ async fn purge_attempts_every_version_blob_in_one_cleanup_pass() {
     .await
     .expect("create media");
 
-    let mut staging_keys = Vec::new();
+    let mut seeded_keys = Vec::new();
     for _ in 0..2 {
         let version_id = acme_core::Uuid::new_v7().into_inner();
         let staging = version_object_key(media_id, version_id, "photo.png").expect("staging key");
@@ -1150,12 +1150,34 @@ async fn purge_attempts_every_version_blob_in_one_cleanup_pass() {
         .await
         .expect("create version");
         blob.seed(staging.as_str(), PNG, "image/png");
-        staging_keys.push(staging);
+        seeded_keys.push(staging.as_str().to_string());
     }
 
-    // One failed delete must not stop the other version's cleanup: the purge
-    // keys every version once and still attempts them all.
-    blob.fail_deletes(staging_keys[0].as_str());
+    // Purge walks versions newest first (`created_at DESC, id DESC`), so fail the
+    // key it deletes first and check that a version cleaned later still loses
+    // its blob. A cleanup that returned on the first error would keep both.
+    let versions = db_media::list_media_versions(&pool, media_id)
+        .await
+        .expect("list versions");
+    assert_eq!(versions.len(), 2);
+    let first_key = versions[0]
+        .object_key
+        .clone()
+        .expect("first version object key");
+    let later_key = versions[1]
+        .object_key
+        .clone()
+        .expect("later version object key");
+    assert_ne!(first_key.as_str(), later_key.as_str());
+    let mut cleanup_order = vec![
+        first_key.as_str().to_string(),
+        later_key.as_str().to_string(),
+    ];
+    cleanup_order.sort();
+    seeded_keys.sort();
+    assert_eq!(cleanup_order, seeded_keys);
+
+    blob.fail_deletes(first_key.as_str());
     let err = super::super::purge_media(
         admin_user(),
         State(build_test_state(pool.clone(), blob.clone()).await),
@@ -1168,8 +1190,11 @@ async fn purge_attempts_every_version_blob_in_one_cleanup_pass() {
         .await
         .expect("load retained media")
         .is_some());
-    assert_eq!(blob.stored(staging_keys[0].as_str()).as_deref(), Some(PNG));
-    assert!(blob.stored(staging_keys[1].as_str()).is_none());
+    assert_eq!(blob.stored(first_key.as_str()).as_deref(), Some(PNG));
+    assert!(
+        blob.stored(later_key.as_str()).is_none(),
+        "a failed delete must not stop the cleanup pass for later versions"
+    );
 
     blob.clear_fail_deletes();
     let purged = super::super::purge_media(
@@ -1180,8 +1205,8 @@ async fn purge_attempts_every_version_blob_in_one_cleanup_pass() {
     .await
     .expect("purge retry after blob recovery");
     assert_eq!(purged.status(), StatusCode::OK);
-    assert!(blob.stored(staging_keys[0].as_str()).is_none());
-    assert!(blob.stored(staging_keys[1].as_str()).is_none());
+    assert!(blob.stored(first_key.as_str()).is_none());
+    assert!(blob.stored(later_key.as_str()).is_none());
     assert!(db_media::get_media(&pool, media_id)
         .await
         .expect("load purged media")
