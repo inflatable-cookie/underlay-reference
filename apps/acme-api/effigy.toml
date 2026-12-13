@@ -32,10 +32,13 @@ visibility = "public"
 group = "Validation"
 description = "Run API database tests inside the disposable test profile."
 
+# Same graph as `clippy`: --all-targets turns on the test-faults seam through
+# the API's dev-dependency, so this type-checks the code --all-features did,
+# without a second check graph.
 [tasks.check]
-run = "cd {repo} && oxide check --workspace --all-features {args}"
+run = "cd {repo} && oxide check --workspace --all-targets {args}"
 group = "Validation"
-description = "Type-check every API workspace crate and feature."
+description = "Type-check every API workspace crate and target."
 
 # Dev database tools run on the host against the running hybrid profile
 # (`effigy dev`); the bundle's hybrid:exec executes its command on the host and
