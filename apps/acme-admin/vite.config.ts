@@ -12,6 +12,22 @@ const apiClientSrc = fileURLToPath(
   new URL("../../packages/acme-client/src", import.meta.url),
 );
 
+const declaredAllowedHosts = [
+  "acme.test",
+  "admin.acme.test",
+  "api.acme.test",
+];
+
+// Scoped worktree hostnames (e.g. acme-w<key>.test) arrive via the bundle's
+// EFFIGY_PROFILE_ALLOWED_HOSTS contract as a comma-separated list.
+function resolveAllowedHosts(): string[] {
+  const extra = (process.env.EFFIGY_PROFILE_ALLOWED_HOSTS ?? "")
+    .split(",")
+    .map((host) => host.trim())
+    .filter((host) => host.length > 0);
+  return [...new Set([...declaredAllowedHosts, ...extra])];
+}
+
 export default defineConfig({
   plugins: [
     devtoolsJson(),
@@ -79,11 +95,7 @@ export default defineConfig({
   server: {
     port: 41002,
     strictPort: true,
-    allowedHosts: [
-      "acme.test",
-      "admin.acme.test",
-      "api.acme.test",
-    ],
+    allowedHosts: resolveAllowedHosts(),
     watch: {
       // Always use polling: this codebase runs exclusively inside Docker containers
       // where inotify/fs.events don't propagate from the host filesystem.
