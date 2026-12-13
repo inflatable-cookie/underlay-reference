@@ -92,8 +92,10 @@ counting summary rows.
 The root plan contains this repository's catalogs only. Underlay and Poodle
 are released application dependencies, not sibling catalog checkouts.
 Database-backed Rust tests are marked ignored with a reason in normal QA.
-`effigy dev:test` runs the full Rust suite, including those tests, against its
-disposable Postgres profile.
+`effigy dev:test` runs the full Rust suite, including those tests, against the
+disposable Postgres-only `test-db` profile. Every test creates its own database
+from the migrator, so the profile needs no listener and `dev:test` runs beside
+a live `effigy dev`.
 
 ### Conformance
 
@@ -341,7 +343,9 @@ effigy dev:down
 # Whole stack inside one Linux workspace container (the previous default)
 effigy dev:container
 
-# Fresh isolated stack under test.acme.test, run acme-api/test once, tear down
+# Freshly emptied Postgres-only test-db stack: run acme-api/test:db against the
+# disposable database (no listeners, no bucket), then tear it down. Runs beside
+# a live `effigy dev` because it claims no `profile:api`
 effigy dev:test
 ```
 
@@ -358,12 +362,16 @@ effigy dev:test
 
 Notes:
 - `effigy dev` opens the bundle's hybrid TUI in a terminal. Without a TTY it
-  exits non-zero before starting anything and points at `--headless` or
-  `--detach`; `effigy dev --headless` starts the managed session, and
-  `effigy dev --plan` still prints the plan and exits 0. `effigy dev:down`
-  stops it. It needs Effigy `main` at or after `e91cd4c`
-  (`effigy bootstrap:local`), with the shared gateway restarted after
-  installing.
+  refuses with exit 2 before starting or stopping anything and names
+  `--headless` and `--detach`. `effigy dev --headless` follows the same run as
+  text and stops the stack when it ends; `effigy dev --detach` returns once the
+  run has started, not once the stack is ready, and `effigy dev stop` ends that
+  run. `effigy dev:down` stops the run and the profile from anywhere, including
+  beside a live `--headless` run, because `dev status`, `dev logs` and
+  `dev stop` are `dev` runs too; `effigy dev:hybrid:tui status|logs|stop` reads
+  and stops the run directly. `effigy dev --plan` still prints the plan and
+  exits 0. It needs Effigy 0.18.3 or later (`effigy bootstrap:local`), with the
+  shared gateway restarted after installing.
 - Host processes need the host toolchains: Rust for the API/jobs and Bun for
   front/admin (`effigy workspace:js:prepare`).
 - `effigy dev:container` is the previous whole-stack session: one `workspace`

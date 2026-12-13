@@ -107,11 +107,20 @@ database, containers and configuration.
 
 Rust DB integration tests use Rust's ignored-test status with the reason
 `requires disposable Postgres; run effigy dev:test`. The `dev:test` selector
-includes ignored tests in its disposable Postgres profile; missing database
-configuration fails those tests instead of returning early as a pass. Each DB
-test clones a migrated Underlay template into its own database and explicitly
-cleans it up. The suite runs with the default test thread count, then verifies
-that no test databases remain and clears the external server's cached templates.
+includes ignored tests in its disposable Postgres profile: the root
+`effigy.toml` sets `[bundle.profiles] test_services = "postgres"`, so
+`dev:test` wipes and starts only the `test-db` Postgres environment. That
+environment publishes `DATABASE_URL` only: no listeners, no Mailpit, DbGate or
+object store, and no bucket bootstrap. Each test creates its own database from
+`acme_db::MIGRATOR`, so an empty server with no migrations applied is what the
+suite expects, and no API listener or migrate step is needed. Because the
+Postgres-only profile holds no `profile:api`, `dev:test` runs beside a live
+`dev:hybrid`; the full `test` profile's API would be refused there with exit
+75. Missing database configuration fails those tests instead of returning early
+as a pass. Each DB test clones a migrated Underlay template into its own
+database and explicitly cleans it up. The suite runs with the default test
+thread count, then verifies that no test databases remain and clears the
+external server's cached templates.
 The template is shared across test processes by migration fingerprint and role.
 
 The Rust test profile optimizes Argon2 code generation so auth integration
@@ -334,13 +343,18 @@ a deployed build also needs that environment's overlay.
 
 ## Validation quick commands
 
-The bundle delegates root `health` and `validate` to the corresponding catalog
-selectors. Root `qa` is a consumer override in the root `effigy.toml`: it runs
-each package's `validate` once (in a bounded parallel step) instead of health
-then validate, so the web packages generate public config and run
-`svelte-check` once per invocation. Package `validate` includes the package
-`health` check for docs, client, ui, admin and front; API health runs first
-because its formatting-plus-`oxide check` pair is not part of API `validate`.
+The bundle delegates root `health`, `validate` and `qa` to the corresponding
+catalog selectors. The root `effigy.toml` sets `[bundle.checks] parallel = true`,
+so root `health` and `validate` run the `client`, `ui`, `admin` and `front`
+catalogs in one parallel step after the docs and API checks, and the bundle `qa`
+runs each of them once, through `validate`. Package `validate` includes the
+package `health` check for docs, client, ui, admin and front, so `qa` runs
+`acme-docs/health` and `acme-api/health` directly and then root `validate`; the
+web packages generate public config and run `svelte-check` once per invocation.
+A failing member fails its step and the root task. API health runs before
+validate because its formatting-plus-`oxide check` pair is not part of API
+`validate`. There is no consumer `qa` override (underlay-reference#36): the
+bundle's `qa` covers what #63's override did.
 API health checks formatting and types. API validation runs Clippy
 with all workspace targets and warnings denied, then `oxide test --workspace`
 to build and run the unit, integration, binary target, and doc tests. It
