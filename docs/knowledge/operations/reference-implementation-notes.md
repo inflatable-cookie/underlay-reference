@@ -386,9 +386,9 @@ effigy acme-ui/validate
 effigy qa:workspace-shape
 ```
 
-### Underlay 0.16 deployment
+### Underlay 0.18 deployment
 
-Rust `rust-v0.16.0` and TypeScript `ts-v0.17.0` share config contract 3.0.
+Rust `rust-v0.18.0` and TypeScript `ts-v0.18.0` share config contract 3.0.
 The deprecated `PUBLIC_*` URL bridge is gone, leaving
 `app.urls.api_base_url` as the only API base URL source; the Effigy dev
 profiles still export `EFFIGY_PROFILE_API_PUBLIC_URL` for it.
