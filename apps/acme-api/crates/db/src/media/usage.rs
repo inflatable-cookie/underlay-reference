@@ -108,6 +108,36 @@ pub async fn remove_media_usage_edge(
     Ok(result.rows_affected() > 0)
 }
 
+/// Clear every usage edge a set of owners holds for one provenance scope.
+///
+/// This is the batch form of `sync_media_usages_for_record` with an empty
+/// desired set: one statement instead of a list-and-remove round trip per
+/// owner. Callers that clear one record keep using the shared sync seam.
+pub async fn clear_media_usage_edges_for_owners(
+    pool: &DbPool,
+    used_by_type: &str,
+    used_by_ids: &[Uuid],
+    provenance_kind: &MediaUsageProvenanceKind,
+) -> Result<u64, sqlx::Error> {
+    if used_by_ids.is_empty() {
+        return Ok(0);
+    }
+    let result = sqlx::query(
+        r#"
+        DELETE FROM media.media_usage
+        WHERE used_by_type = $1
+          AND used_by_id = ANY($2)
+          AND provenance_kind = $3
+        "#,
+    )
+    .bind(used_by_type)
+    .bind(used_by_ids)
+    .bind(provenance_kind.as_str())
+    .execute(pool)
+    .await?;
+    Ok(result.rows_affected())
+}
+
 /// List all usage rows for a media item.
 pub async fn list_media_usages(
     pool: &DbPool,

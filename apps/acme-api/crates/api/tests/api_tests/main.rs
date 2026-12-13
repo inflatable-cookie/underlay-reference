@@ -1145,6 +1145,187 @@ mod database_tests {
             .expect("cleanup should succeed");
         db.cleanup().await;
     }
+
+    /// Batch delete clears description media usage for every project it removed
+    /// in one statement, without touching another owner's edges or a usage edge
+    /// recorded under a different provenance.
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "requires disposable Postgres; run effigy dev:test"]
+    async fn batch_clearing_project_description_usage_covers_every_project() {
+        use acme_db::media;
+        use acme_test_utils::{cleanup, setup_test_db};
+        use underlay_storage::media::MediaUsageProvenanceKind;
+        use uuid::Uuid;
+
+        async fn insert_project(pool: &sqlx::PgPool, owner_id: Uuid, project_id: Uuid) {
+            sqlx::query(
+                r#"
+                INSERT INTO acme.projects (id, owner_id, name, status)
+                VALUES ($1, $2, 'Batch Clear Test Project', 'active')
+                "#,
+            )
+            .bind(project_id)
+            .bind(owner_id)
+            .execute(pool)
+            .await
+            .expect("project insert should succeed");
+        }
+
+        async fn insert_usage_edge(
+            pool: &sqlx::PgPool,
+            media_id: Uuid,
+            used_by_id: Uuid,
+            locator_key: &str,
+            provenance_kind: &str,
+        ) {
+            sqlx::query(
+                r#"
+                INSERT INTO media.media_usage (
+                    id, media_id, used_by_type, used_by_id, owner_field,
+                    content_kind, locator_kind, locator_key, usage_role, provenance_kind
+                )
+                VALUES (
+                    $1, $2, 'project', $3, 'description',
+                    'structured_content', 'block_id', $4, 'embedded', $5
+                )
+                "#,
+            )
+            .bind(Uuid::now_v7())
+            .bind(media_id)
+            .bind(used_by_id)
+            .bind(locator_key)
+            .bind(provenance_kind)
+            .execute(pool)
+            .await
+            .expect("usage edge insert should succeed");
+        }
+
+        let db = setup_test_db().await;
+
+        let user_id = Uuid::now_v7();
+        let removed_project_ids = [Uuid::now_v7(), Uuid::now_v7()];
+        let kept_project_id = Uuid::now_v7();
+        let media_id = Uuid::now_v7();
+
+        sqlx::query(
+            r#"
+            INSERT INTO auth.users (id, email, role, status, display_name)
+            VALUES ($1, $2, 'user', 'active', 'Batch Clear Test User')
+            "#,
+        )
+        .bind(user_id)
+        .bind(format!("batch-clear-{}@example.com", user_id.simple()))
+        .execute(db.pool())
+        .await
+        .expect("user insert should succeed");
+
+        for project_id in removed_project_ids.iter().copied().chain([kept_project_id]) {
+            insert_project(db.pool(), user_id, project_id).await;
+        }
+
+        sqlx::query(
+            r#"
+            INSERT INTO media.media (id, kind, visibility, title, created_by, updated_by)
+            VALUES ($1, 'image', 'restricted', 'Batch Clear Test Media', $2, $2)
+            "#,
+        )
+        .bind(media_id)
+        .bind(user_id)
+        .execute(db.pool())
+        .await
+        .expect("media insert should succeed");
+
+        insert_usage_edge(
+            db.pool(),
+            media_id,
+            removed_project_ids[0],
+            "block_a",
+            "content_sync",
+        )
+        .await;
+        insert_usage_edge(
+            db.pool(),
+            media_id,
+            removed_project_ids[1],
+            "block_b",
+            "content_sync",
+        )
+        .await;
+        insert_usage_edge(
+            db.pool(),
+            media_id,
+            removed_project_ids[0],
+            "block_c",
+            "legacy_migration",
+        )
+        .await;
+        insert_usage_edge(
+            db.pool(),
+            media_id,
+            kept_project_id,
+            "block_d",
+            "content_sync",
+        )
+        .await;
+
+        let cleared_no_owner = media::clear_media_usage_edges_for_owners(
+            db.pool(),
+            "project",
+            &[],
+            &MediaUsageProvenanceKind::ContentSync,
+        )
+        .await
+        .expect("empty clear should succeed");
+        assert_eq!(cleared_no_owner, 0);
+
+        let cleared = media::clear_media_usage_edges_for_owners(
+            db.pool(),
+            "project",
+            &removed_project_ids,
+            &MediaUsageProvenanceKind::ContentSync,
+        )
+        .await
+        .expect("batch clear should succeed");
+        assert_eq!(cleared, 2);
+
+        let remaining: Vec<(Uuid, String)> = sqlx::query_as(
+            r#"
+            SELECT used_by_id, provenance_kind
+            FROM media.media_usage
+            WHERE media_id = $1
+            ORDER BY provenance_kind, locator_key
+            "#,
+        )
+        .bind(media_id)
+        .fetch_all(db.pool())
+        .await
+        .expect("remaining usage rows should load");
+
+        assert_eq!(
+            remaining,
+            vec![
+                (kept_project_id, "content_sync".to_string()),
+                (removed_project_ids[0], "legacy_migration".to_string()),
+            ]
+        );
+
+        sqlx::query("DELETE FROM media.media WHERE id = $1")
+            .bind(media_id)
+            .execute(db.pool())
+            .await
+            .expect("media cleanup should succeed");
+
+        for project_id in removed_project_ids.iter().copied().chain([kept_project_id]) {
+            cleanup::delete_project(db.pool(), project_id)
+                .await
+                .expect("project cleanup should succeed");
+        }
+
+        cleanup::delete_user(db.pool(), user_id)
+            .await
+            .expect("cleanup should succeed");
+        db.cleanup().await;
+    }
 }
 
 mod bounded_collection_tests {
