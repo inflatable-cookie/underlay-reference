@@ -383,9 +383,12 @@ effigy acme-ui/validate
 effigy qa:workspace-shape
 ```
 
-### Underlay 0.15 deployment
+### Underlay 0.16 deployment
 
-Rust `rust-v0.15.1` and TypeScript `ts-v0.16.1` share config contract 2.0.
+Rust `rust-v0.16.0` and TypeScript `ts-v0.17.0` share config contract 3.0.
+The deprecated `PUBLIC_*` URL bridge is gone, leaving
+`app.urls.api_base_url` as the only API base URL source; the Effigy dev
+profiles still export `EFFIGY_PROFILE_API_PUBLIC_URL` for it.
 Transaction pooling must use a positive statement cache capacity or leave it
 unset. During a rolling upgrade, old and new security-alert cooldown lock keys
 are different, so instances on different versions can emit duplicate alerts
