@@ -172,6 +172,16 @@ on first secrets-required task startup. Unlock the vault before starting dev;
 in a headless shell, provide its passphrase through `EFFIGY_SECRET_PASSPHRASE`
 when running `effigy secrets unlock`.
 
+Every key this workspace declares is an app-process key, and its `targets` say
+so: `tasks` (plus `rhai` for the generator) delivers it to a task's process,
+which is how the API and jobs receive secrets in the hybrid profiles and in
+`dev:container`. No backing service and no container entrypoint reads one, so
+none of them carries `containers`, and a backing-only start —
+`effigy container up`, or the database auto-start behind a DB-backed selector —
+runs with the vault locked. A `secrets = "required"` session (`effigy dev`,
+`effigy dev:container`, `effigy dev:test`) still needs the vault unlocked,
+because those sessions deliver the required keys to their tasks.
+
 Three keys are deliberately not `required = true`, each for a stated reason:
 
 | Key | Why not required | What is required |

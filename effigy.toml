@@ -131,25 +131,32 @@ visibility = "public"
 # bundle's generate hook fills the generatable dev keys on first
 # secrets-required task startup, so `effigy dev` still works from a clean
 # clone.
+#
+# These keys are app-process keys, so their targets stop at `tasks`: the managed
+# session injects a task's targeted secrets into that task's process, which is
+# how the API and jobs receive them in both the hybrid profiles and
+# `dev:container`, while no backing service or container entrypoint reads one.
+# Leaving `containers` here would gate an unattended `effigy container up` on a
+# vault passphrase for no consumer.
 
 [secrets.keys.auth_jwt_private_key]
 required = true
-targets = ["tasks", "containers", "rhai"]
+targets = ["tasks", "rhai"]
 description = "Ed25519 JWT signing key. Unconditional startup authority: the API refuses to start without it in every environment."
 
 [secrets.keys.auth_jwt_public_key]
 required = true
-targets = ["tasks", "containers", "rhai"]
+targets = ["tasks", "rhai"]
 description = "Ed25519 JWT verification key. Not confidential, but unconditional startup authority: the API refuses to start without it in every environment."
 
 [secrets.keys.encryption_key]
 required = false
-targets = ["tasks", "containers", "rhai"]
+targets = ["tasks", "rhai"]
 description = "Encrypts stored TOTP secrets. Required in deployed environments; may be absent with an explicit warning in local, effigy, and test, which is why this is not marked required."
 
 [secrets.keys.database_url]
 required = false
-targets = ["tasks", "containers"]
+targets = ["tasks"]
 description = "Application database URL. Local exception: local and effigy resolve it from the committed non-secret config/effigy.toml overlay, so no vault value is needed for the dev loop. Deployed environments must inject it as a real secret."
 
 # The API migration runner owns the reset, schema and overlay sequence.
