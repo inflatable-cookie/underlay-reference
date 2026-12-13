@@ -11,12 +11,13 @@
   "types": "dist/index.d.ts",
   "dependencies": {
     "@inflatable-cookie/nightfire": ">=0.7.0 <0.8",
-    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.17.0",
+    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.18.0",
     "@inflatable-cookie/poodle-core": "0.5.1",
     "@inflatable-cookie/poodle-svelte": "0.5.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "svelte": "^5.59.2",
     "typescript": "6.0.3",
     "vitest": "^5.1.2"
   }
