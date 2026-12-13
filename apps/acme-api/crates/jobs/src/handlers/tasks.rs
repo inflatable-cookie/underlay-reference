@@ -68,6 +68,7 @@ impl JobHandler for CleanupCompletedTasksHandler {
             let mut total_deleted = 0;
             let mut errors = 0;
 
+            // conformance: allow row-enrichment-loop: one transaction and reorder lock per project, and a failure is counted without aborting the remaining projects
             for project_id in &project_ids {
                 match acme_db::tasks::purge_completed_tasks(self.pool.as_ref(), *project_id, cutoff)
                     .await

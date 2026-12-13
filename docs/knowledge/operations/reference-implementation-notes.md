@@ -261,6 +261,9 @@ What this pattern demonstrates:
   - serialize exact Nightfire JSON
 - persist the JSON field unchanged
 - sync locator-aware media usage through the registry-backed extractor
+- clear usage for a batch of owners in one statement when a route removes many
+  records at once (`media::clear_media_usage_edges_for_owners`), rather than
+  syncing each owner separately
 - keep block/media registrations together in the app-level Nightfire module set
 
 Reference fields already using this pattern:

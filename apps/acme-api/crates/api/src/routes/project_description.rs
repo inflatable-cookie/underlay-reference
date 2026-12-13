@@ -44,3 +44,35 @@ pub(crate) async fn sync_project_description_media_usage(
     )
     .await
 }
+
+/// Clear project description media usage for many projects in one statement.
+///
+/// Batch delete removes a caller-supplied set of projects at once, so clearing
+/// their usage edges one project at a time would fetch and remove each
+/// project's edges separately.
+pub(crate) async fn clear_project_description_media_usage_for_projects(
+    pool: &acme_db::DbPool,
+    project_ids: &[Uuid],
+) -> Result<(), ApiError> {
+    media::clear_media_usage_edges_for_owners(
+        pool,
+        "project",
+        project_ids,
+        &MediaUsageProvenanceKind::ContentSync,
+    )
+    .await
+    .map(|_| ())
+    .map_err(|err| {
+        ApiError::internal(
+            "projects.description_media_clear_failed",
+            "Failed to clear project description media usage",
+        )
+        .with_context(serde_json::json!({
+            "operation": "project.description.clear",
+            "used_by_type": "project",
+            "owner_field": "description",
+            "project_count": project_ids.len(),
+            "error": err.to_string()
+        }))
+    })
+}

@@ -28,7 +28,8 @@ use crate::routes::admin::freshness::{
 };
 use crate::routes::admin::reorder_conflict::reorder_conflict_error;
 use crate::routes::project_description::{
-    prepare_project_description, sync_project_description_media_usage,
+    clear_project_description_media_usage_for_projects, prepare_project_description,
+    sync_project_description_media_usage,
 };
 use crate::state::{AdminUser, AppState};
 
@@ -718,9 +719,7 @@ pub async fn batch_delete_projects(
 
     match tasks::batch_soft_delete_projects(pool, &ids, batch_id).await {
         Ok(count) => {
-            for id in &ids {
-                sync_project_description_media_usage(pool, *id, None).await?;
-            }
+            clear_project_description_media_usage_for_projects(pool, &ids).await?;
 
             // Log activity for batch operation
             activity::log_activity_reported(
