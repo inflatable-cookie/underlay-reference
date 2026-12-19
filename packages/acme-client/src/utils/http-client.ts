@@ -48,6 +48,11 @@ function isNightfireValueLike(value: unknown): value is Record<string, unknown> 
   );
 }
 
+/** A WebAuthn credential keeps the W3C member names, such as `clientDataJSON`. */
+function isWebAuthnCredential(value: Record<string, unknown>): boolean {
+  return value.type === "public-key" && isPlainObject(value.response);
+}
+
 function camelToSnake(key: string): string {
   return key.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
 }
@@ -63,7 +68,7 @@ function toSnakeCaseValue<T>(value: T): T {
   if (!isPlainObject(value)) {
     return value;
   }
-  if (isNightfireValueLike(value) || isNightfireBlockLike(value)) {
+  if (isNightfireValueLike(value) || isNightfireBlockLike(value) || isWebAuthnCredential(value)) {
     return value;
   }
 

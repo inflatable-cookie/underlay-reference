@@ -11,7 +11,6 @@ import {
   TextInput as PoodleTextInput,
   TimeAgo
   } from "@inflatable-cookie/poodle-svelte";
-  import { tick } from "svelte";
   import { PageLoading } from "@inflatable-cookie/poodle-svelte";
   import { authCommands } from "@api-client";
   import { auth } from "#lib/stores/auth.js";
@@ -70,15 +69,6 @@ import {
   let createPasskeyNameOpen = $state(false);
   let createPasskeyNameValue = $state("");
   let createPasskeyNameResolver = $state<((value: string | undefined) => void) | null>(null);
-
-  $effect(() => {
-    if (!createPasskeyNameOpen) return;
-    void tick().then(() => {
-      const input = document.getElementById("create-passkey-name") as HTMLInputElement | null;
-      input?.focus();
-      input?.select();
-    });
-  });
 
   const promptPasskeyName = async (): Promise<string | undefined> => {
     createPasskeyNameValue = "";
