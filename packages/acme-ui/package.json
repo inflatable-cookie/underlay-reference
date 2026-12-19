@@ -35,9 +35,9 @@
   },
   "dependencies": {
     "@inflatable-cookie/nightfire": ">=0.7.2 <0.8",
-    "@inflatable-cookie/poodle-svelte": "0.6.2",
+    "@inflatable-cookie/poodle-svelte": "0.6.3",
     "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.19.0",
     "marked": "^18.3.0",
-    "@inflatable-cookie/poodle-core": "0.6.2"
+    "@inflatable-cookie/poodle-core": "0.6.3"
   }
 }
