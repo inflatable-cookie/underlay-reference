@@ -27,6 +27,10 @@
   }
 </script>
 
+<svelte:head>
+  <title>Create Account - Acme Tasks</title>
+</svelte:head>
+
 <h1>Create Account</h1>
 
 <form onsubmit={handleSubmit}>

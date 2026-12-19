@@ -113,7 +113,12 @@ export {
 } from "./types/admin-types.js";
 
 // Utilities - re-export from Underlay
-export { toUserMessage } from "@inflatable-cookie/underlay/client/errors";
+export {
+  UnderlayHttpError,
+  isAuthError,
+  isErrorEnvelope,
+  toUserMessage,
+} from "@inflatable-cookie/underlay/client/errors";
 
 // Query utilities - re-export from Underlay
 export {

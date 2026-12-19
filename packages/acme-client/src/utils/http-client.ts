@@ -8,7 +8,6 @@ import {
   UnderlayHttpError,
 } from "@inflatable-cookie/underlay/client/errors";
 
-import type { ApiError } from "../types/common-types.js";
 import { getCsrfHeaders, clearCsrfToken } from "./csrf-manager.js";
 
 export interface AcmeClientConfig {
@@ -90,29 +89,6 @@ function toCamelCaseValue<T>(value: T): T {
   return result as T;
 }
 
-function convertError(error: unknown): never {
-  if (error instanceof UnderlayHttpError) {
-    const underlayError = error;
-    const rawError = underlayError.envelope?.error as Record<string, unknown> | undefined;
-    const requestId = rawError?.request_id as string | undefined;
-    const fieldErrors = rawError?.field_errors as Record<string, unknown> | undefined;
-
-    const apiError: ApiError = Object.assign(new Error(underlayError.message), {
-      status: underlayError.status,
-      code: underlayError.envelope?.error.code ?? "unknown_error",
-      details: fieldErrors
-        ? { fieldErrors }
-        : undefined,
-      requestId,
-      raw: underlayError.envelope,
-    });
-
-    throw apiError;
-  }
-
-  throw error;
-}
-
 export class HttpClient {
   private underlayClient: UnderlayHttpClient;
   private fetchFn: typeof fetch;
@@ -154,28 +130,20 @@ export class HttpClient {
   }
 
   async get<T>(path: string, headers?: Record<string, string>): Promise<T> {
-    try {
-      const response = await this.underlayClient.get<unknown>(path, headers);
-      return toCamelCaseValue(response) as T;
-    } catch (error) {
-      convertError(error);
-    }
+    const response = await this.underlayClient.get<unknown>(path, headers);
+    return toCamelCaseValue(response) as T;
   }
 
   async getWithMeta<T>(
     path: string,
     headers?: Record<string, string>
   ): Promise<HttpResponseMeta<T>> {
-    try {
-      const response = await this.underlayClient.getWithMeta<unknown>(path, headers);
-      return {
-        status: response.status,
-        headers: response.headers,
-        body: response.body ? (toCamelCaseValue(response.body) as T) : null,
-      };
-    } catch (error) {
-      convertError(error);
-    }
+    const response = await this.underlayClient.getWithMeta<unknown>(path, headers);
+    return {
+      status: response.status,
+      headers: response.headers,
+      body: response.body ? (toCamelCaseValue(response.body) as T) : null,
+    };
   }
 
   async post<T>(path: string, body: unknown, headers?: Record<string, string>): Promise<T> {
@@ -195,7 +163,7 @@ export class HttpClient {
       if (error instanceof UnderlayHttpError && error.status === 401) {
         clearCsrfToken();
       }
-      convertError(error);
+      throw error;
     }
   }
 
@@ -214,7 +182,7 @@ export class HttpClient {
       if (error instanceof UnderlayHttpError && error.status === 401) {
         clearCsrfToken();
       }
-      convertError(error);
+      throw error;
     }
   }
 
@@ -242,7 +210,7 @@ export class HttpClient {
       if (error instanceof UnderlayHttpError && error.status === 401) {
         clearCsrfToken();
       }
-      convertError(error);
+      throw error;
     }
   }
 
@@ -261,7 +229,7 @@ export class HttpClient {
       if (error instanceof UnderlayHttpError && error.status === 401) {
         clearCsrfToken();
       }
-      convertError(error);
+      throw error;
     }
   }
 
@@ -289,7 +257,7 @@ export class HttpClient {
       if (error instanceof UnderlayHttpError && error.status === 401) {
         clearCsrfToken();
       }
-      convertError(error);
+      throw error;
     }
   }
 
@@ -304,7 +272,7 @@ export class HttpClient {
       if (error instanceof UnderlayHttpError && error.status === 401) {
         clearCsrfToken();
       }
-      convertError(error);
+      throw error;
     }
   }
 }

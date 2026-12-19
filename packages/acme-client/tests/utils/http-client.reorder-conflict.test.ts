@@ -66,6 +66,7 @@ describe("HttpClient reorder conflict envelope passthrough", () => {
       await client.put("/v1/admin/projects/reorder", { ids: [] });
       throw new Error("expected request to fail");
     } catch (error) {
+      expect(error).toBeInstanceOf(MockUnderlayHttpError);
       expect(error).toMatchObject({ status: 409 });
       const conflict = extractReorderConflict(error);
       expect(conflict).toEqual({
@@ -74,5 +75,24 @@ describe("HttpClient reorder conflict envelope passthrough", () => {
         message: "Items have changed since you started reordering."
       });
     }
+  });
+
+  it("propagates UnderlayHttpError with fieldErrors intact", async () => {
+    const err = new MockUnderlayHttpError(409, "Email already exists", {
+      error: {
+        code: "users.email_exists",
+        message: "Email already exists",
+        fieldErrors: { email: "Email is already in use" }
+      }
+    });
+    requestMock.mockRejectedValueOnce(err);
+
+    const client = new HttpClient({
+      baseUrl: "http://localhost:4000",
+      apiVersion: "v1",
+      enableCsrf: false
+    });
+
+    await expect(client.post("/v1/admin/users", { email: "admin@example.com" })).rejects.toBe(err);
   });
 });

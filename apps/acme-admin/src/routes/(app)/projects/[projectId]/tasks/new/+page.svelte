@@ -10,6 +10,7 @@
   import { prepareNightfireForSave } from "@inflatable-cookie/nightfire/validation";
   import { adminCommands, type Label, type Project, TaskPriority } from "@api-client";
   import { auth } from "#lib/stores/auth.js";
+  import { extractApiError } from "#lib/utils/api-errors.js";
   import TaskForm from "#lib/forms/TaskForm.svelte";
 
   interface Props {
@@ -25,6 +26,8 @@
   let dueDate = $state("");
   let selectedLabelIds = $state<string[]>([]);
   let submitting = $state(false);
+  let success = $state<boolean | null>(null);
+  let error = $state<string | null>(null);
   let fieldErrors = $state<Record<string, string> | null>(null);
 
   const pageData = useAuthenticatedData(
@@ -110,9 +113,11 @@
         redirectTo: `/projects/${data.projectId}/tasks/${task.id}`
       };
     } catch (e) {
+      const { message, fieldErrors: apiFieldErrors } = extractApiError(e, "Failed to create task");
       return {
         success: false,
-        error: e instanceof Error ? e.message : "Failed to create task"
+        error: message,
+        fieldErrors: apiFieldErrors
       };
     } finally {
       submitting = false;
@@ -120,6 +125,8 @@
   }
 
   function handleResult(result: SpaFormResult) {
+    success = result.success;
+    error = result.error ?? null;
     fieldErrors = result.fieldErrors ?? null;
   }
 </script>
@@ -133,7 +140,7 @@
   backIsContextual={computedBackInfo.isContextual ?? false}
   loading={pageData.loading}
   loadingMessage="Loading project..."
-  error={pageData.error}
+  error={pageData.error ?? (success === false && !fieldErrors ? error : null)}
   {fieldErrors}
   onSubmit={handleSubmit}
   onResult={handleResult}

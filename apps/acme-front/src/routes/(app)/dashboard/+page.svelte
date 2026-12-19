@@ -134,6 +134,10 @@
   }
 </script>
 
+<svelte:head>
+  <title>My Projects - Acme Tasks</title>
+</svelte:head>
+
 <div class="header">
   <h1>My Projects</h1>
   <Button type="button" variant="primary" onClick={openCreateDialog}>

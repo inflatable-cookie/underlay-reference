@@ -160,17 +160,17 @@ effigy secrets set <name>    # store one value; prompts, never echoes
 effigy secrets unlock        # unlock the local vault before starting dev
 ```
 
-`effigy secrets init` asks for a new vault passphrase, so run it from an
-interactive terminal; it refuses when the vault already exists. The vault lives
-at `.effigy/secrets/local.vault` and is gitignored. Values are never printed and
-never committed.
+`effigy secrets init` asks for a new vault passphrase in an interactive
+terminal, or accepts it headless through `EFFIGY_SECRET_PASSPHRASE`; it refuses
+when the vault already exists. The vault lives at `.effigy/secrets/local.vault`
+and is gitignored. Values are never printed and never committed.
 
 `auth_jwt_private_key` and `auth_jwt_public_key` are `required = true`: the API
 refuses to start without them in every environment. You do not normally set
 them by hand — the Effigy bundle's generate hook fills the generatable dev keys
 on first secrets-required task startup. Unlock the vault before starting dev;
 in a headless shell, provide its passphrase through `EFFIGY_SECRET_PASSPHRASE`
-when running `effigy secrets unlock`.
+when running `effigy secrets init` or `effigy secrets unlock`.
 
 Every key this workspace declares is an app-process key, and its `targets` say
 so: `tasks` (plus `rhai` for the generator) delivers it to a task's process,
@@ -337,8 +337,8 @@ effigy dev
 
 `workspace:js:prepare` is the single frozen root workspace install. There is no
 per-package install step. For a headless shell, provide the vault passphrase
-through `EFFIGY_SECRET_PASSPHRASE` when unlocking, then run `effigy dev
---headless`.
+through `EFFIGY_SECRET_PASSPHRASE` when initializing or unlocking the vault,
+then run `effigy dev --headless`.
 
 ### Running the Application
 
@@ -349,6 +349,12 @@ effigy dev
 effigy dev:hybrid:status
 effigy dev:hybrid:logs
 effigy dev:down
+
+# Hybrid with production UI builds (builds front and admin before serving):
+effigy dev:hybrid:release
+effigy dev:hybrid:release:status
+effigy dev:hybrid:release:logs
+effigy dev:hybrid:release:down
 
 # Whole stack inside one Linux workspace container (the previous default)
 effigy dev:container

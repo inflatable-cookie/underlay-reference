@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { UnderlayHttpError } from "@api-client";
 import { extractApiError } from "#lib/utils/api-errors.js";
 
 describe("extractApiError", () => {
@@ -22,29 +23,46 @@ describe("extractApiError", () => {
 		expect(result.message).toBeTruthy();
 	});
 
-	it("extracts field errors from details object", () => {
-		const error = {
-			message: "Validation failed",
-			details: {
-				email: "Invalid email format",
-				password: "Password too short",
+	it("extracts fieldErrors from UnderlayHttpError via Underlay's helper", () => {
+		const error = new UnderlayHttpError(409, "Email already exists", {
+			error: {
+				code: "users.email_exists",
+				message: "Email already exists",
+				fieldErrors: {
+					email: "Email is already in use",
+					display_name: "Display name is too long",
+				},
 			},
-		};
+		});
 
 		const result = extractApiError(error, "Fallback");
+		expect(result.message).toBe("Email already exists");
 		expect(result.fieldErrors).toEqual({
-			email: "Invalid email format",
-			password: "Password too short",
+			email: "Email is already in use",
+			displayName: "Display name is too long",
 		});
 	});
 
-	it("ignores non-string field error values", () => {
+	it("returns undefined fieldErrors for UnderlayHttpError without fieldErrors", () => {
+		const error = new UnderlayHttpError(400, "Bad request", {
+			error: {
+				code: "validation.failed",
+				message: "Bad request",
+			},
+		});
+
+		const result = extractApiError(error, "Fallback");
+		expect(result.message).toBe("Bad request");
+		expect(result.fieldErrors).toBeUndefined();
+	});
+
+	it("extracts fieldErrors from error-like objects and ignores non-string values", () => {
 		const error = {
 			message: "Validation failed",
-			details: {
+			fieldErrors: {
 				email: "Invalid email",
-				count: 42, // Not a string
-				nested: { foo: "bar" }, // Not a string
+				count: 42,
+				nested: { foo: "bar" },
 			},
 		};
 
@@ -54,24 +72,9 @@ describe("extractApiError", () => {
 		});
 	});
 
-	it("returns undefined fieldErrors when details is empty", () => {
-		const error = {
-			message: "Error",
-			details: {},
-		};
-
-		const result = extractApiError(error, "Fallback");
-		expect(result.fieldErrors).toBeUndefined();
-	});
-
-	it("handles details as array (ignores it)", () => {
-		const error = {
-			message: "Error",
-			details: ["item1", "item2"],
-		};
-
-		const result = extractApiError(error, "Fallback");
-		expect(result.fieldErrors).toBeUndefined();
+	it("returns undefined fieldErrors when fieldErrors is empty or an array", () => {
+		expect(extractApiError({ message: "Error", fieldErrors: {} }, "Fallback").fieldErrors).toBeUndefined();
+		expect(extractApiError({ message: "Error", fieldErrors: ["item1"] }, "Fallback").fieldErrors).toBeUndefined();
 	});
 });
 
