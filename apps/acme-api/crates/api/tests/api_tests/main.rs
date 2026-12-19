@@ -1888,7 +1888,8 @@ mod bounded_collection_tests {
     }
 }
 
-mod bounded_route_tests {
+mod database_route_tests {
+    mod admin_editing;
     use std::sync::Arc;
 
     use acme_api::{config::AcmeConfig, routes, state::AppState};
@@ -1918,12 +1919,14 @@ mod bounded_route_tests {
             &self,
             bearer_token: &str,
         ) -> underlay_auth::AuthResult<Principal> {
-            if bearer_token != "bounded-route-test-token" {
-                return Err(AuthError::TokenInvalid);
-            }
+            let role = match bearer_token {
+                "bounded-route-test-token" => "user",
+                "admin-route-test-token" => "admin",
+                _ => return Err(AuthError::TokenInvalid),
+            };
             Ok(Principal {
                 user_id: self.user_id,
-                roles: RoleSet::new(["user"]),
+                roles: RoleSet::new([role]),
             })
         }
     }

@@ -125,7 +125,7 @@ pub async fn list_users_admin(
     let mapping = FieldMapping::new()
         .map("email", "email")
         .map("display_name", "display_name")
-        .filter_only("query", "COALESCE(display_name, '') || ' ' || email")
+        .filter_expr("query", "COALESCE(display_name, '') || ' ' || email")
         .map("role", "role")
         .map("status", "status")
         .sort_only("created_at", "created_at")
@@ -134,7 +134,7 @@ pub async fn list_users_admin(
 
     let mut where_builder = WhereBuilder::new(1);
     for filter in &filters {
-        where_builder.add_filter(filter, &mapping.filter_map());
+        where_builder.add_mapped_filter(filter, &mapping);
     }
 
     let (where_clause, filter_values) = where_builder.build();

@@ -39,6 +39,7 @@
  */
 
 import type { TokenStore } from './token-store.js';
+import { UnderlayHttpError } from '@inflatable-cookie/underlay/client/errors';
 import { createTokenStore } from './token-store.js';
 import { clearCsrfToken } from './csrf-manager.js';
 import type { LoginRequest, LoginResponse, LoginUser, LoginStartRequest, LoginStartResponse, RegisterRequest } from '../types/common-types.js';
@@ -52,6 +53,8 @@ export interface AuthManagerConfig {
 	onLogout?: () => void;
 	/** Buffer time (seconds) before token expiry to trigger refresh. Default: 60. */
 	refreshBufferSeconds?: number;
+	/** Skip browser session restoration without the shared-domain logged_in cookie. */
+	useSessionCookieHint?: boolean;
 }
 
 /** Auth manager state. */
@@ -64,6 +67,7 @@ export interface AuthState {
 	user: LoginUser | null;
 	/** Error message if last auth operation failed. */
 	error: string | null;
+	refreshRateLimited: boolean;
 }
 
 /** Auth manager interface. */
@@ -158,7 +162,8 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 		initialized: false,
 		loading: false,
 		user: null,
-		error: null
+		error: null,
+		refreshRateLimited: false
 	};
 
 	// Track if we're currently refreshing to avoid concurrent refreshes
@@ -177,7 +182,8 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 			initialized: true,
 			loading: false,
 			user: response.user,
-			error: null
+			error: null,
+			refreshRateLimited: false
 		};
 
 		return response.user;
@@ -191,7 +197,8 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 			initialized: true,
 			loading: false,
 			user: null,
-			error: null
+			error: null,
+			refreshRateLimited: false
 		};
 
 		config.onLogout?.();
@@ -218,6 +225,11 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 			const response = await authCommands.refresh({ refreshToken: storedRefreshToken }, fetchFn);
 			return handleLoginResponse(response);
 		} catch (error) {
+			if (error instanceof UnderlayHttpError && error.status === 429) {
+				state = { ...state, loading: false, refreshRateLimited: true };
+				return null;
+			}
+
 			// Refresh failed - clear local state
 			store.clearToken();
 			state = {
@@ -225,7 +237,8 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 				initialized: true,
 				loading: false,
 				user: null,
-				error: null
+				error: null,
+				refreshRateLimited: false
 			};
 
 			// Only trigger logout callback if this was a known active session,
@@ -235,6 +248,18 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 			}
 
 			return null;
+		}
+	}
+
+	async function refreshOnce(fetchFn: typeof fetch, activeSession: boolean): Promise<LoginUser | null> {
+		if (refreshPromise) return refreshPromise;
+
+		state = { ...state, loading: true };
+		refreshPromise = doRefresh(fetchFn, activeSession);
+		try {
+			return await refreshPromise;
+		} finally {
+			refreshPromise = null;
 		}
 	}
 
@@ -260,26 +285,14 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 				return state.user;
 			}
 
-			// Always attempt refresh on initialization.
-			// The refresh_token is stored in an httpOnly cookie that the browser
-			// will send automatically. We can't check for it directly, so we
-			// optimistically try to refresh. If there's no valid refresh token,
-			// the server will return an error and we'll return null (no session).
-			//
-			// Note: We don't rely on the logged_in cookie because in cross-origin
-			// setups (frontend on localhost:40002, API on 127.0.0.1:40001), the
-			// cookie is set on the API origin and not visible to document.cookie.
-			//
-			// We pass false for triggerLogoutCallback because this is initial auth
-			// check - we don't know if the user ever had a session, so we shouldn't
-			// trigger the logout callback (which might redirect to login page).
+			if (config.useSessionCookieHint && typeof document !== 'undefined'
+				&& !store.getRefreshToken()
+				&& !document.cookie.split(';').some(cookie => cookie.trim() === 'logged_in=1')) {
+				state = { ...state, initialized: true, refreshRateLimited: false };
+				return null;
+			}
 
-			state = { ...state, loading: true };
-
-			// Don't trigger onLogout during initialization - this is just checking
-			// for an existing session, not losing one
-			const user = await doRefresh(fetchFn, false);
-			return user;
+			return refreshOnce(fetchFn, false);
 		},
 
 		async login(payload: LoginRequest, fetchFn: typeof fetch): Promise<LoginUser> {
@@ -363,42 +376,17 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 		},
 
 		async refresh(fetchFn: typeof fetch): Promise<LoginUser | null> {
-			// Avoid concurrent refresh calls
-			if (refreshPromise) {
-				return refreshPromise;
-			}
-
-			state = { ...state, loading: true };
-
-			// Trigger logout callback since explicit refresh implies active session
-			refreshPromise = doRefresh(fetchFn, true);
-
-			try {
-				return await refreshPromise;
-			} finally {
-				refreshPromise = null;
-			}
+			return refreshOnce(fetchFn, true);
 		},
 
 		getTokenProvider(fetchFn: typeof fetch): () => Promise<string | null> {
 			return async (): Promise<string | null> => {
 				// If token is about to expire, refresh first
 				if (store.isExpired(refreshBuffer)) {
-					// Avoid concurrent refresh calls
-					if (refreshPromise) {
-						await refreshPromise;
-					} else {
-						// Trigger logout callback since this is a known active session
-						refreshPromise = doRefresh(fetchFn, true);
-						try {
-							await refreshPromise;
-						} finally {
-							refreshPromise = null;
-						}
-					}
+					await refreshOnce(fetchFn, true);
 				}
 
-				return store.getToken();
+				return store.isExpired(0) ? null : store.getToken();
 			};
 		},
 

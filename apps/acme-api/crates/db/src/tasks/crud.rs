@@ -62,7 +62,7 @@ pub fn task_field_mapping() -> FieldMapping {
         .sort_only("position", "t.position")
         .sort_only("due_date", "t.due_date")
         .sort_only("created_at", "t.created_at")
-        .filter_only("project_id", "t.project_id::text")
+        .filter_expr("project_id", "t.project_id::text")
 }
 
 /// Create a new task.
@@ -207,7 +207,7 @@ pub async fn list_tasks_admin(
     }
 
     for filter in &filters {
-        where_builder.add_filter(filter, &mapping.filter_map());
+        where_builder.add_mapped_filter(filter, &mapping);
     }
 
     let (where_clause, filter_values) = where_builder.build();
