@@ -2002,7 +2002,7 @@ mod database_route_tests {
             create_test_task(db.pool(), first_project.id, Default::default()).await,
         ];
         let state = test_state(db.pool_clone(), acme_core::Uuid(owner.id)).await;
-        let app = routes::build_router_for_environment(Environment::Test, &[]).with_state(state);
+        let app = routes::build_router_for_environment(Environment::Test).with_state(state);
 
         let (status, first_projects) = get_page(app.clone(), "/v1/projects?page=1&limit=1").await;
         assert_eq!(status, axum::http::StatusCode::OK);
@@ -2070,7 +2070,7 @@ mod database_route_tests {
             ("staging", axum::http::StatusCode::NOT_FOUND),
             ("unknown", axum::http::StatusCode::NOT_FOUND),
         ] {
-            let response = routes::build_router_for_environment(Environment::parse(name), &[])
+            let response = routes::build_router_for_environment(Environment::parse(name))
                 .with_state(state.clone())
                 .oneshot(
                     Request::builder()

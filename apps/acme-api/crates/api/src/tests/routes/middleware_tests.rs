@@ -8,9 +8,10 @@
 use super::*;
 use axum::body::Body;
 use axum::http::{header, Request};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::Router;
 use tower::util::ServiceExt;
+use underlay_http::observability::Environment;
 
 const PASSKEY_REGISTER_START: &str = "/v1/auth/passkeys/register/start";
 const PASSKEY_REGISTER_FINISH: &str = "/v1/auth/passkeys/register/finish";
@@ -191,6 +192,122 @@ async fn safe_methods_are_never_challenged() {
     // GET is not registered on this route, so reaching 405 proves the
     // middleware passed the request through to the router untouched.
     assert_eq!(status(true, request).await, StatusCode::METHOD_NOT_ALLOWED);
+}
+
+const ALLOWED_ORIGIN: &str = "https://app.example.com";
+const DISALLOWED_ORIGIN: &str = "https://evil.example.com";
+
+/// The real policy stack — API version, CSRF, and CORS layered by
+/// `apply_policy_layers`, the same builder `main.rs` runs — over dummy
+/// business routes.
+fn policy_router() -> Router {
+    crate::routes::apply_policy_layers(
+        Router::new()
+            .route(ACCOUNT_PROFILE, post(ok))
+            .route("/v1/projects", get(ok)),
+        Environment::Test,
+        &[ALLOWED_ORIGIN.to_string()],
+        CsrfState::new(true, cookie_config()),
+        ApiVersionState::from_urls(&acme_test_utils::test_config().shared.app.urls),
+    )
+}
+
+fn allow_origin(response: &axum::response::Response) -> Option<String> {
+    response
+        .headers()
+        .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string)
+}
+
+#[tokio::test]
+async fn csrf_rejection_carries_cors_headers_for_an_allowed_origin() {
+    let mut request = cookie_backed_request(ACCOUNT_PROFILE, None, None);
+    request
+        .headers_mut()
+        .insert(header::ORIGIN, ALLOWED_ORIGIN.parse().unwrap());
+
+    let response = policy_router().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(allow_origin(&response).as_deref(), Some(ALLOWED_ORIGIN));
+}
+
+#[tokio::test]
+async fn csrf_rejection_carries_no_cors_headers_for_a_disallowed_origin() {
+    let mut request = cookie_backed_request(ACCOUNT_PROFILE, None, None);
+    request
+        .headers_mut()
+        .insert(header::ORIGIN, DISALLOWED_ORIGIN.parse().unwrap());
+
+    let response = policy_router().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(allow_origin(&response), None);
+}
+
+#[tokio::test]
+async fn api_version_rejection_carries_cors_headers_for_an_allowed_origin() {
+    let request = Request::builder()
+        .uri("/v1/projects")
+        .header("x-api-version", "1999-01-01")
+        .header(header::ORIGIN, ALLOWED_ORIGIN)
+        .body(Body::empty())
+        .unwrap();
+
+    let response = policy_router().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(allow_origin(&response).as_deref(), Some(ALLOWED_ORIGIN));
+}
+
+#[tokio::test]
+async fn api_version_rejection_carries_no_cors_headers_for_a_disallowed_origin() {
+    let request = Request::builder()
+        .uri("/v1/projects")
+        .header("x-api-version", "1999-01-01")
+        .header(header::ORIGIN, DISALLOWED_ORIGIN)
+        .body(Body::empty())
+        .unwrap();
+
+    let response = policy_router().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(allow_origin(&response), None);
+}
+
+#[tokio::test]
+async fn preflight_still_answers_for_an_allowed_origin() {
+    let request = Request::builder()
+        .method("OPTIONS")
+        .uri(ACCOUNT_PROFILE)
+        .header(header::ORIGIN, ALLOWED_ORIGIN)
+        .header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST")
+        .header(header::ACCESS_CONTROL_REQUEST_HEADERS, "x-csrf-token")
+        .body(Body::empty())
+        .unwrap();
+
+    let response = policy_router().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(allow_origin(&response).as_deref(), Some(ALLOWED_ORIGIN));
+    let methods = response
+        .headers()
+        .get(header::ACCESS_CONTROL_ALLOW_METHODS)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    assert!(methods.contains("post"), "preflight methods: {methods}");
+    let headers = response
+        .headers()
+        .get(header::ACCESS_CONTROL_ALLOW_HEADERS)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    assert!(
+        headers.contains("x-csrf-token"),
+        "preflight headers: {headers}"
+    );
 }
 
 #[tokio::test]
