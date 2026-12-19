@@ -21,7 +21,7 @@ use uuid::Uuid;
 async fn admin_app(db: &TestDb) -> (Router, Uuid) {
     let admin = create_test_admin(db.pool()).await;
     let state = test_state(db.pool_clone(), acme_core::Uuid(admin.id)).await;
-    let app = routes::build_router_for_environment(Environment::Test, &[]).with_state(state);
+    let app = routes::build_router_for_environment(Environment::Test).with_state(state);
     (app, admin.id)
 }
 

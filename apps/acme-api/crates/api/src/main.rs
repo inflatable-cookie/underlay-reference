@@ -124,27 +124,28 @@ async fn main() -> anyhow::Result<()> {
         .with_client_errors(true)
         .with_server_errors(true);
 
-    let app =
-        routes::build_router_for_environment(app_config.env, &shared.web.cors.allowed_origins)
-            .with_state(state.clone())
-            .layer(axum::Extension(trusted_proxy))
-            .layer(axum::middleware::from_fn_with_state(
-                routes::ApiVersionState::from_urls(&shared.app.urls),
-                routes::api_version_middleware,
-            ))
-            .layer(axum::middleware::from_fn_with_state(
-                routes::CsrfState::new(
-                    shared.web.cookies.csrf_protection,
-                    state.cookie_config.clone(),
-                ),
-                routes::csrf_protection_middleware,
-            ))
-            .layer(axum::middleware::from_fn_with_state(
-                error_logging_config,
-                underlay_http::error_logging_middleware,
-            ))
-            .layer(underlay_http::observability::trace_layer())
-            .layer(underlay_http::observability::request_id_layer());
+    // Policy layers (version, CSRF, CORS) go on through the shared builder
+    // so CORS sits outside the checks that reject requests — a rejection
+    // without CORS headers is unreadable to the browser app. The layers
+    // below only observe or annotate (proxy trust, error logging, tracing,
+    // request ids) and never reject, so they stay outside CORS.
+    let app = routes::apply_policy_layers(
+        routes::build_router_for_environment(app_config.env).with_state(state.clone()),
+        app_config.env,
+        &shared.web.cors.allowed_origins,
+        routes::CsrfState::new(
+            shared.web.cookies.csrf_protection,
+            state.cookie_config.clone(),
+        ),
+        routes::ApiVersionState::from_urls(&shared.app.urls),
+    )
+    .layer(axum::Extension(trusted_proxy))
+    .layer(axum::middleware::from_fn_with_state(
+        error_logging_config,
+        underlay_http::error_logging_middleware,
+    ))
+    .layer(underlay_http::observability::trace_layer())
+    .layer(underlay_http::observability::request_id_layer());
 
     let addr = underlay_http::HttpServerConfig::from_section(&shared.server, &shared.app.urls)?
         .socket_addr();
