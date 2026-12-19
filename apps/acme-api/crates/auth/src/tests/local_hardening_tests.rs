@@ -281,3 +281,192 @@ async fn totp_verification_is_throttled_per_user() {
     );
     db.cleanup().await;
 }
+
+/// Insert a passkey row with the metadata `passkey_register_finish` saves.
+async fn insert_passkey(
+    pool: &sqlx::PgPool,
+    user_id: Uuid,
+    credential_id: &str,
+) -> Result<sqlx::types::Uuid, sqlx::Error> {
+    let stored = underlay_auth::webauthn::StoredPasskey {
+        credential_id: credential_id.into(),
+        passkey_json: "{}".into(),
+        counter: None,
+    };
+    let metadata =
+        underlay_auth::webauthn::WebAuthnService::credential_metadata_from_stored_passkey(&stored);
+    let id = Uuid::new_v7().into_inner();
+    sqlx::query(
+        r#"
+        INSERT INTO auth.credentials (id, user_id, type, secret_encrypted, metadata, verified)
+        VALUES ($1, $2, 'passkey', $3, $4, TRUE)
+        "#,
+    )
+    .bind(id)
+    .bind(user_id.into_inner())
+    .bind(serde_json::to_string(&stored).expect("encode passkey"))
+    .bind(serde_json::to_value(&metadata).expect("encode metadata"))
+    .execute(pool)
+    .await?;
+    Ok(id)
+}
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn saved_passkey_is_found_by_its_credential_id() {
+    let (service, pool, db) = test_service().await;
+    let user_id = service
+        .register(&unique_email("passkey-find"), TEST_PASSWORD, "Passkey Find")
+        .await
+        .expect("register")
+        .user
+        .id;
+    let id = insert_passkey(&pool, user_id, "saved-credential")
+        .await
+        .expect("insert passkey");
+
+    let (found_user, found_id, stored) = service
+        .find_passkey_by_credential_id("saved-credential")
+        .await
+        .expect("lookup")
+        .expect("saved passkey is found");
+
+    assert_eq!(found_user, user_id);
+    assert_eq!(found_id.into_inner(), id);
+    assert_eq!(stored.credential_id, "saved-credential");
+    db.cleanup().await;
+}
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn duplicate_passkey_credential_id_is_rejected() {
+    let (service, pool, db) = test_service().await;
+    let mut user_ids = Vec::new();
+    for prefix in ["passkey-first", "passkey-second"] {
+        let session = service
+            .register(&unique_email(prefix), TEST_PASSWORD, "Passkey Unique")
+            .await
+            .expect("register");
+        user_ids.push(session.user.id);
+    }
+    insert_passkey(&pool, user_ids[0], "shared-credential")
+        .await
+        .expect("first passkey");
+
+    let err = insert_passkey(&pool, user_ids[1], "shared-credential")
+        .await
+        .expect_err("second passkey with the same credential ID must be rejected");
+
+    assert_eq!(
+        err.as_database_error().and_then(|e| e.constraint()),
+        Some("idx_auth_passkey_credential_id_unique")
+    );
+    db.cleanup().await;
+}
+
+const CREDENTIAL_ID_MIGRATION: &str =
+    include_str!("../../../../migrations/202612190000__passkey_credential_id_key.sql");
+
+/// Run the credential ID migration in one transaction, as the migrator does.
+async fn run_credential_id_migration(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::raw_sql(CREDENTIAL_ID_MIGRATION)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await
+}
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn credential_id_migration_renames_old_keys_and_stops_on_duplicates() {
+    let (service, pool, db) = test_service().await;
+    let user_id = service
+        .register(
+            &unique_email("passkey-migrate"),
+            TEST_PASSWORD,
+            "Passkey Migrate",
+        )
+        .await
+        .expect("register")
+        .user
+        .id;
+
+    // The index is already correct here, and the migration must accept that.
+    run_credential_id_migration(&pool)
+        .await
+        .expect("rerun over a correct index");
+
+    // Return to the baseline index with two rows under the old key.
+    sqlx::raw_sql(
+        r#"
+        DROP INDEX auth.idx_auth_passkey_credential_id_unique;
+        CREATE UNIQUE INDEX idx_auth_passkey_credential_id_unique
+            ON auth.credentials ((metadata->>'credentialId'))
+            WHERE type = 'passkey';
+        "#,
+    )
+    .execute(&pool)
+    .await
+    .expect("restore baseline index");
+    let first = insert_passkey(&pool, user_id, "old-credential")
+        .await
+        .expect("first passkey");
+    let second = insert_passkey(&pool, user_id, "other-credential")
+        .await
+        .expect("second passkey");
+    let old_key = |id: sqlx::types::Uuid, credential_id: &'static str| {
+        sqlx::query("UPDATE auth.credentials SET metadata = $2 WHERE id = $1")
+            .bind(id)
+            .bind(serde_json::json!({ "type": "passkey", "credentialId": credential_id }))
+    };
+    old_key(first, "old-credential")
+        .execute(&pool)
+        .await
+        .expect("use old key");
+    // Same ID under the new key: only detectable once the old key is renamed.
+    sqlx::query(
+        "UPDATE auth.credentials SET metadata = jsonb_set(metadata, '{credential_id}', '\"old-credential\"') WHERE id = $1",
+    )
+    .bind(second)
+    .execute(&pool)
+    .await
+    .expect("duplicate the credential ID");
+
+    let err = run_credential_id_migration(&pool)
+        .await
+        .expect_err("duplicates must stop the migration");
+    assert!(
+        err.to_string()
+            .contains("duplicate passkey credential IDs: 1"),
+        "unexpected error: {err}"
+    );
+    let untouched: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM auth.credentials WHERE type = 'passkey' AND (id = $1 AND metadata ? 'credentialId' OR id = $2)",
+    )
+    .bind(first)
+    .bind(second)
+    .fetch_one(&pool)
+    .await
+    .expect("count passkeys");
+    assert_eq!(
+        untouched, 2,
+        "a stopped migration changes and deletes nothing"
+    );
+
+    sqlx::query("DELETE FROM auth.credentials WHERE id = $1")
+        .bind(second)
+        .execute(&pool)
+        .await
+        .expect("resolve the duplicate");
+    run_credential_id_migration(&pool)
+        .await
+        .expect("migrate old keys");
+
+    let (_, found_id, _) = service
+        .find_passkey_by_credential_id("old-credential")
+        .await
+        .expect("lookup")
+        .expect("renamed passkey is found");
+    assert_eq!(found_id.into_inner(), first);
+    db.cleanup().await;
+}

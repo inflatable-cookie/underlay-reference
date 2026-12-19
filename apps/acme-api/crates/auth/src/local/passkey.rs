@@ -73,7 +73,7 @@ impl AcmeLocalAuthService {
             FROM auth.credentials
             WHERE type = 'passkey'
               AND verified = TRUE
-              AND metadata->>'credentialId' = $1
+              AND metadata->>'credential_id' = $1
             "#,
         )
         .bind(credential_id)
