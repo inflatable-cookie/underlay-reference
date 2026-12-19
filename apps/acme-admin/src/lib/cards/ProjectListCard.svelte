@@ -68,7 +68,6 @@
 
   function handleDelete(): void {
     onDelete?.(project.id);
-    confirmDeleteOpen = false;
   }
 
   function handleContextAction(value: string): void {
@@ -126,8 +125,8 @@
     description={`Are you sure you want to delete "${project.name}"? All tasks within this project will also be deleted.`}
     confirmLabel="Delete"
     onConfirm={handleDelete}
-    onCancel={() => {
-      confirmDeleteOpen = false;
+    onOpenChange={(open) => {
+      confirmDeleteOpen = open;
     }}
     tone="danger"
   />
