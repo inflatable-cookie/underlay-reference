@@ -158,6 +158,7 @@ pub async fn passkey_register_finish(
 
 /// Start passkey login (unauthenticated).
 pub async fn passkey_login_start(
+    ctx: RequestContext,
     State(state): State<AppState>,
     Json(payload): Json<PasskeyLoginStartRequest>,
 ) -> impl IntoResponse {
@@ -168,7 +169,7 @@ pub async fn passkey_login_start(
 
     match state
         .local_auth
-        .passkey_login_start(payload.email.as_deref())
+        .passkey_login_start(payload.email.as_deref(), client_ip(&ctx).as_deref())
         .await
     {
         Ok(response) => {

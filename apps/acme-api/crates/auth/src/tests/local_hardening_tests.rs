@@ -534,3 +534,112 @@ async fn metadata_key_migration_renames_the_remaining_old_keys() {
     );
     db.cleanup().await;
 }
+
+/// A registration response as an authenticator would send it, using "none"
+/// attestation so nothing needs signing.
+fn registration_credential(
+    start: &underlay_auth::webauthn::StartPasskeyRegistrationResponse,
+) -> RegisterPublicKeyCredential {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use base64::Engine;
+
+    // SHA-256 of the test relying party ID, `localhost`.
+    const RP_ID_HASH: &str = "49960de5880e8c687434170f6476605b8fe4aeb9a28632c7995cf3ba831d9763";
+    // The P-256 generator point: a public key that is valid on the curve.
+    const KEY_X: &str = "6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296";
+    const KEY_Y: &str = "4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5";
+
+    fn hex(value: &str) -> Vec<u8> {
+        (0..value.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&value[i..i + 2], 16).expect("hex"))
+            .collect()
+    }
+
+    let id = uuid::Uuid::now_v7();
+
+    let mut auth_data = hex(RP_ID_HASH);
+    auth_data.push(0x45); // user present, user verified, credential attached
+    auth_data.extend([0; 4]); // signature counter
+    auth_data.extend([0; 16]); // AAGUID
+    auth_data.extend([0, 16]); // credential ID length
+    auth_data.extend(id.as_bytes());
+    // COSE key: EC2, ES256, P-256, x, y.
+    auth_data.extend([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]);
+    auth_data.extend(hex(KEY_X));
+    auth_data.extend([0x22, 0x58, 0x20]);
+    auth_data.extend(hex(KEY_Y));
+
+    // CBOR: {"fmt": "none", "attStmt": {}, "authData": <bytes>}
+    let mut attestation = b"\xa3\x63fmt\x64none\x67attStmt\xa0\x68authData\x58".to_vec();
+    attestation.push(u8::try_from(auth_data.len()).expect("short authData"));
+    attestation.extend(auth_data);
+
+    let options = serde_json::to_value(&start.options).expect("serialize options");
+    let client_data = serde_json::json!({
+        "type": "webauthn.create",
+        "challenge": options["publicKey"]["challenge"],
+        "origin": "http://localhost:3000",
+    });
+
+    let id = URL_SAFE_NO_PAD.encode(id.as_bytes());
+    serde_json::from_value(serde_json::json!({
+        "id": id,
+        "rawId": id,
+        "type": "public-key",
+        "response": {
+            "attestationObject": URL_SAFE_NO_PAD.encode(attestation),
+            "clientDataJSON": URL_SAFE_NO_PAD.encode(client_data.to_string()),
+        },
+    }))
+    .expect("registration credential")
+}
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn passkey_registration_counts_once() {
+    let (service, _pool, db) = test_service().await;
+
+    let user_id = service
+        .register(
+            &unique_email("passkey-limit"),
+            TEST_PASSWORD,
+            "Passkey Limit Test",
+        )
+        .await
+        .expect("register fixture user")
+        .user
+        .id;
+
+    let mut used = None;
+    for attempt in 0..service.config.passkey_register_rate_limit_per_hour {
+        let start = service
+            .passkey_register_start(user_id)
+            .await
+            .unwrap_or_else(|err| panic!("start {attempt}: {err:?}"));
+        let state_id = Uuid::parse_str(&start.state_id).expect("state id");
+        service
+            .passkey_register_finish(user_id, state_id, registration_credential(&start), None)
+            .await
+            .unwrap_or_else(|err| panic!("finish {attempt}: {err:?}"));
+        used = Some((state_id, start));
+    }
+
+    // Finish is not counted, so it rests on the state working only once.
+    let (state_id, start) = used.expect("at least one registration");
+    let replay = service
+        .passkey_register_finish(user_id, state_id, registration_credential(&start), None)
+        .await
+        .expect_err("registration state must be single-use");
+    assert!(
+        matches!(replay, AuthError::BadRequest(_)),
+        "unexpected replay error: {replay:?}"
+    );
+
+    let refused = service.passkey_register_start(user_id).await;
+    assert!(
+        matches!(refused, Err(AuthError::RateLimited { .. })),
+        "start past the limit was not refused"
+    );
+    db.cleanup().await;
+}
