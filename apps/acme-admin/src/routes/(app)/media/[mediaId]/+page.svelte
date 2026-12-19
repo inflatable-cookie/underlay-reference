@@ -353,12 +353,14 @@ import { browser } from "$app/env";
   {/if}
 {/snippet}
 
-{#snippet mediaActionsTriggerSnippet()}
+{#snippet mediaActionsTriggerSnippet({ expanded, hasPopup }: { expanded: boolean; hasPopup: "menu" })}
   <PoodleIconButton
     type="button"
     icon="ellipsis"
     variant="secondary"
     ariaLabel="Media actions"
+    {expanded}
+    {hasPopup}
     tooltip="Actions"
   />
 {/snippet}
