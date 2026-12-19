@@ -4,6 +4,7 @@ import adapter from "@sveltejs/adapter-static";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vitest/config";
 import type { PluginOption } from "vite";
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { publicApiConfig } from "./src/lib/config/public-api.generated";
 
@@ -27,8 +28,40 @@ function resolveAllowedHosts(): string[] {
   return [...new Set([...declaredAllowedHosts, ...extra])];
 }
 
+function singlePoodleSvelteBuildCheck(): PluginOption {
+  const seenDirs = new Set<string>();
+  const resolvedRoots = new Set<string>();
+  const marker = "/@inflatable-cookie/poodle-svelte/";
+  return {
+    name: "single-poodle-svelte-build-check",
+    apply: "build",
+    load(id) {
+      const cleanId = id.split("?", 1)[0];
+      const idx = cleanId.indexOf(marker);
+      if (idx === -1) return null;
+      const pkgDir = cleanId.slice(0, idx + marker.length - 1);
+      if (seenDirs.has(pkgDir)) return null;
+      seenDirs.add(pkgDir);
+      try {
+        resolvedRoots.add(realpathSync(pkgDir));
+      } catch {
+        resolvedRoots.add(pkgDir);
+      }
+      return null;
+    },
+    buildEnd() {
+      if (resolvedRoots.size > 1) {
+        throw new Error(
+          `Build resolved ${resolvedRoots.size} copies of @inflatable-cookie/poodle-svelte:\n${[...resolvedRoots].join("\n")}`,
+        );
+      }
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    singlePoodleSvelteBuildCheck(),
     {
       name: "decode-encoded-fs-paths",
       enforce: "pre",

@@ -1,6 +1,7 @@
 export interface ApiError extends Error {
   status: number;
-  code: string;
+  code?: string;
+  fieldErrors?: Record<string, string>;
   details?: Record<string, unknown> | unknown;
   requestId?: string;
   raw?: unknown;

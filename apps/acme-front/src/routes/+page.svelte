@@ -28,6 +28,10 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Acme Tasks</title>
+</svelte:head>
+
 <div class="hero">
 	<h1>Acme Tasks</h1>
 	<p class="tagline">A simple task management app built with Underlay patterns.</p>

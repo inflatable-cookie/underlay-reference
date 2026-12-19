@@ -165,6 +165,10 @@
   const completedCount = $derived(tasks.filter(t => t.status === "completed").length);
 </script>
 
+<svelte:head>
+  <title>{project ? `${project.name} - Acme Tasks` : "Project - Acme Tasks"}</title>
+</svelte:head>
+
 {#if pageData.loading}
   <PageLoading presentation="inline" message="Loading project..." />
 {:else if pageData.error}

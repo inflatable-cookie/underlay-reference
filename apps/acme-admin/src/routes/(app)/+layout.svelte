@@ -126,9 +126,32 @@ import {
 		</div>
 	</header>
 
-	{#if mobileMenuOpen}
-		<div class="admin-mobile-overlay" role="dialog" aria-modal="true" aria-label="Navigation menu">
-			<nav class="admin-mobile-overlay__nav" aria-label="Main">
+	<Drawer
+		open={mobileMenuOpen}
+		edge="left"
+		modal={true}
+		ariaLabel="Navigation menu"
+		onRequestClose={closeMobileMenu}
+		onOpenChange={(open) => {
+			mobileMenuOpen = open;
+		}}
+	>
+		<div class="admin-mobile-drawer">
+			<div class="admin-mobile-drawer__header">
+				<a href="/" class="admin-mobile-header__brand" onclick={closeMobileMenu}>
+					<span class="admin-mobile-header__title">Acme</span>
+					<span class="admin-mobile-header__env">Admin</span>
+				</a>
+				<button
+					type="button"
+					class="admin-mobile-header__icon-btn"
+					aria-label="Close menu"
+					onclick={closeMobileMenu}
+				>
+					<X class="admin-mobile-header__icon" />
+				</button>
+			</div>
+			<nav class="admin-mobile-drawer__nav" aria-label="Main">
 				<AdminNavList
 					currentSection={currentSection}
 					currentPath={page.url.pathname}
@@ -142,7 +165,7 @@ import {
 				/>
 			</nav>
 		</div>
-	{/if}
+	</Drawer>
 
 	<div class="admin-main">
 		<nav class="admin-nav" aria-label="Main">
@@ -461,8 +484,27 @@ import {
 		display: none;
 	}
 
-	.admin-mobile-overlay {
-		display: none;
+	.admin-mobile-drawer {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-width: 17rem;
+	}
+
+	.admin-mobile-drawer__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: 0.75rem;
+		margin-bottom: 0.5rem;
+		border-bottom: 1px solid var(--admin-color-border-subtle);
+	}
+
+	.admin-mobile-drawer__nav {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		overflow-y: auto;
 	}
 
 	@media (max-width: 900px) {
@@ -542,31 +584,6 @@ import {
 		:global(.admin-mobile-header__icon) {
 			width: 1.5rem;
 			height: 1.5rem;
-		}
-
-		.admin-mobile-overlay {
-			display: flex;
-			flex-direction: column;
-			position: fixed;
-			inset: 0;
-			top: 3.5rem;
-			background: var(--admin-color-bg);
-			z-index: 100;
-			overflow-y: auto;
-			padding: 1rem;
-		}
-
-		.admin-mobile-overlay__nav {
-			display: flex;
-			flex-direction: column;
-			flex: 1;
-			padding: 1rem;
-			max-width: 420px;
-			margin: 0 auto;
-			width: 100%;
-			box-sizing: border-box;
-			background: var(--admin-color-surface-subtle);
-			border-radius: 0.75rem;
 		}
 
 		.admin-nav {
