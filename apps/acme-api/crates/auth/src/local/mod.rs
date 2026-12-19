@@ -204,6 +204,7 @@ pub struct AcmeLocalAuthService {
     #[allow(dead_code)] // Prepared for future OAuth implementation
     oauth_cipher: Option<OAuthTokenCipher>,
     rate_limiter: DynamicRateLimiter,
+    refresh_jwt: JwtService,
     config: AuthConfig,
     /// Canonical cipher for new TOTP secret writes (enc:v1: format).
     totp_cipher: Option<SecretCipher>,
@@ -416,6 +417,7 @@ impl AcmeLocalAuthService {
             google_oauth,
             oauth_cipher,
             rate_limiter,
+            refresh_jwt: jwt,
             config: auth_config,
             totp_cipher,
             encryption,

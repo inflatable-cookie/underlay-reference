@@ -643,3 +643,48 @@ async fn passkey_registration_counts_once() {
     );
     db.cleanup().await;
 }
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn refresh_limits_isolate_sessions_and_bad_tokens() {
+    let (service, _pool, db) = test_service().await;
+    let first = service
+        .register(&unique_email("limit-one"), TEST_PASSWORD, "One")
+        .await
+        .unwrap();
+    let second = service
+        .register(&unique_email("limit-two"), TEST_PASSWORD, "Two")
+        .await
+        .unwrap();
+    let original = SessionFingerprint::new(Some("192.0.2.1".into()), Some("agent-one".into()));
+    let changed = SessionFingerprint::new(Some("192.0.2.1".into()), Some("agent-two".into()));
+    for _ in 0..service.config.refresh_rate_limit_per_hour {
+        service
+            .check_refresh_rate_limit(Some(&first.refresh_token), &original)
+            .await
+            .unwrap();
+        service
+            .check_refresh_rate_limit(Some("invalid"), &original)
+            .await
+            .unwrap();
+    }
+    assert!(matches!(
+        service
+            .check_refresh_rate_limit(Some(&first.refresh_token), &changed)
+            .await,
+        Err(AuthError::RateLimited { .. })
+    ));
+    assert!(matches!(
+        service.check_refresh_rate_limit(None, &changed).await,
+        Err(AuthError::RateLimited { .. })
+    ));
+    service
+        .check_refresh_rate_limit(Some(&second.refresh_token), &changed)
+        .await
+        .unwrap();
+    service
+        .refresh(&first.refresh_token)
+        .await
+        .expect("limited session remains usable");
+    db.cleanup().await;
+}

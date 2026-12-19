@@ -85,13 +85,15 @@ Default hourly rate limits are:
 | Passkey registration, counted at start | User | 5 |
 | Passkey login start | Normalized email and IP, or IP alone without an email | 10 |
 | Email-code issuance | User | 5 |
-| Refresh | IP and shortened User-Agent hash | 60 |
+| Refresh | Verified token session, otherwise trusted IP | 60 |
 
 The values are configured in [`config/default.toml`](../../../config/default.toml);
 the keys are applied in
 [`rate_limit.rs`](../../../apps/acme-api/crates/auth/src/local/rate_limit.rs).
 The IP is the one the API resolves under its trusted proxy setting, so a
-forwarding header from an untrusted caller does not change it.
+forwarding header from an untrusted caller does not change it. Invalid or missing
+refresh tokens without a known IP share one bucket. A limited refresh does not
+rotate tokens, revoke the session, or clear cookies.
 Each TOTP login state, email code, and backup-code session allows five failed
 verification attempts by default. Password lockout begins after five failed
 logins and lasts 15 minutes by default. These values are configured alongside

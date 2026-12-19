@@ -355,24 +355,22 @@ pub async fn refresh(
     State(state): State<AppState>,
     Json(payload): Json<RefreshRequest>,
 ) -> impl IntoResponse {
-    // Extract fingerprint for rate limiting and session validation
     let fingerprint = session_fingerprint(&ctx);
+    let refresh_token = if !payload.refresh_token.is_empty() {
+        Some(payload.refresh_token.clone())
+    } else {
+        extract_refresh_token(&headers, &state.cookie_config)
+    };
 
-    // Check rate limit before processing
     if let Err(err) = state
         .local_auth
-        .check_refresh_rate_limit(&fingerprint)
+        .check_refresh_rate_limit(refresh_token.as_deref(), &fingerprint)
         .await
     {
         return map_auth_error_to_response(err);
     }
 
-    // Accept refresh token from body (mobile) or cookie (browser)
-    let refresh_token = if !payload.refresh_token.is_empty() {
-        payload.refresh_token.clone()
-    } else if let Some(cookie_token) = extract_refresh_token(&headers, &state.cookie_config) {
-        cookie_token
-    } else {
+    let Some(refresh_token) = refresh_token else {
         return ApiError::new(
             StatusCode::UNAUTHORIZED,
             "auth.missing_refresh_token",

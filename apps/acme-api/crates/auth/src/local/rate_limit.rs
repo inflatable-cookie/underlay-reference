@@ -93,36 +93,19 @@ impl AcmeLocalAuthService {
             .await
     }
 
-    /// Check rate limit for token refresh attempts.
-    ///
-    /// Rate limits by fingerprint (IP + User-Agent hash) to prevent
-    /// brute force enumeration of valid refresh tokens.
+    /// Limit verified refresh tokens per session, and all other attempts per IP.
+    /// When the trusted client IP is unavailable, invalid attempts share one bucket.
     pub async fn check_refresh_rate_limit(
         &self,
+        token: Option<&str>,
         fingerprint: &crate::SessionFingerprint,
     ) -> AuthResult<()> {
-        // Create a key based on fingerprint components
-        let ip_part = fingerprint.ip_address.as_deref().unwrap_or("unknown");
-        let ua_part = fingerprint
-            .user_agent
-            .as_deref()
-            .map(|ua| {
-                // Short hash of the user agent to keep the key bounded. Format
-                // to the full 16 hex digits before truncating: `{:x}` does not
-                // pad, so a small hash would otherwise be shorter than the
-                // slice and panic.
-                use std::collections::hash_map::DefaultHasher;
-                use std::hash::{Hash, Hasher};
-                let mut hasher = DefaultHasher::new();
-                ua.hash(&mut hasher);
-                format!("{:016x}", hasher.finish())[..8].to_string()
-            })
-            .unwrap_or_else(|| "unknown".to_string());
-
-        self.enforce_hourly_rate_limit(
-            &format!("refresh:{}:{}", ip_part, ua_part),
-            self.config.refresh_rate_limit_per_hour,
-        )
-        .await
+        let ip = fingerprint.ip_address.as_deref();
+        let key = match token.and_then(|token| self.refresh_jwt.verify_refresh_token(token).ok()) {
+            Some(claims) => format!("refresh:session:{}", claims.session_id),
+            None => format!("refresh:ip:{}", ip.unwrap_or("unknown")),
+        };
+        self.enforce_hourly_rate_limit(&key, self.config.refresh_rate_limit_per_hour)
+            .await
     }
 }
