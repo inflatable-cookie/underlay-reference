@@ -58,7 +58,6 @@
 
   function handleDelete(): void {
     onDelete?.(category.id);
-    confirmDeleteOpen = false;
   }
 
   function handleContextAction(value: string): void {
@@ -97,8 +96,8 @@
     description={`Are you sure you want to delete "${category.name}"? Projects will be unassigned from this category.`}
     confirmLabel="Delete"
     onConfirm={handleDelete}
-    onCancel={() => {
-      confirmDeleteOpen = false;
+    onOpenChange={(open) => {
+      confirmDeleteOpen = open;
     }}
     tone="danger"
   />
