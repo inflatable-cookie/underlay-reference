@@ -82,7 +82,7 @@ import {
 
 	// Redirect to login if not authenticated after initialization
 	$effect(() => {
-		if (!$authLoading && !$currentUser) {
+		if (!$authLoading && !$currentUser && !$auth.refreshRateLimited) {
 			goto('/login');
 		}
 	});

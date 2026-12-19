@@ -68,8 +68,8 @@ pub fn project_field_mapping() -> FieldMapping {
         .sort_only("created_at", "p.created_at")
         .sort_only("updated_at", "p.updated_at")
         .sort_only("category_name", "c.name")
-        .filter_only("category_id", "p.category_id::text")
-        .filter_only("owner_id", "p.owner_id::text")
+        .filter_expr("category_id", "p.category_id::text")
+        .filter_expr("owner_id", "p.owner_id::text")
 }
 
 /// Create a new project.
@@ -225,7 +225,7 @@ pub async fn list_projects_admin(
     where_builder.add_condition("p.deleted_at IS NULL");
 
     for filter in &filters {
-        where_builder.add_filter(filter, &mapping.filter_map());
+        where_builder.add_mapped_filter(filter, &mapping);
     }
 
     let (where_clause, filter_values) = where_builder.build();

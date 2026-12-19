@@ -266,17 +266,26 @@ const tokenStore = createTokenStore();
 
 ### Auth Manager
 
+The reference SPAs use the `logged_in` cookie as a startup hint. Set
+`web.cookies.domain` to the shared parent domain when the API and SPAs use
+separate hostnames. The HttpOnly refresh cookie still authenticates the refresh
+request. An anonymous page load skips refresh.
+
+A refresh response of `429` keeps the session and shows a retry message on the
+current page. The user can retry without signing in again. The API still
+limits refresh to 60 attempts per hour per request fingerprint.
+
 The `AuthManager` handles automatic token refresh:
 
 ```typescript
 import { createAuthManager, configureAcmeClient } from "acme-client";
 
 // Configure once at app startup
-configureAcmeClient({ apiUrl: "https://api.acme.test" });
+configureAcmeClient({ baseUrl: "https://api.acme.test", apiVersion: "2025-01-01" });
 
 const auth = createAuthManager({
   onLogout: () => goto("/login"),
-  refreshBuffer: 60, // Refresh 60s before expiry
+  useSessionCookieHint: true,
 });
 
 // Use in API calls

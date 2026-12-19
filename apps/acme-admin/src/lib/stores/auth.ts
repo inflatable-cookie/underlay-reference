@@ -45,6 +45,7 @@ export interface AuthState {
   user: LoginUser | null;
   /** Error message from last auth operation, or null. */
   error: string | null;
+  refreshRateLimited: boolean;
 }
 
 export interface AuthStore {
@@ -52,6 +53,7 @@ export interface AuthStore {
 
   /** Initialize auth state by checking for existing session. */
   initialize: () => Promise<void>;
+  retrySession: () => Promise<void>;
 
   /** Log in with email and password. Returns user on success, throws on failure. */
   login: (email: string, password: string) => Promise<LoginUser>;
@@ -93,6 +95,7 @@ export interface AuthStore {
 function createAuthStore(): AuthStore {
   // Create auth manager with logout callback
   const manager = createAuthManager({
+    useSessionCookieHint: true,
     onLogout: () => {
       if (browser) {
         goto('/login');
@@ -105,34 +108,36 @@ function createAuthStore(): AuthStore {
     initialized: false,
     loading: false,
     user: null,
-    error: null
+    error: null,
+    refreshRateLimited: false
   });
+
+  async function refreshSession(fetchFn: typeof fetch, restore = false) {
+    const user = await (restore ? manager.initialize(fetchFn) : manager.refresh(fetchFn));
+    const { refreshRateLimited } = manager.getState();
+    state.update(s => ({
+      ...s,
+      initialized: true,
+      loading: false,
+      user: refreshRateLimited ? s.user : user,
+      refreshRateLimited
+    }));
+    return user ? manager.getToken() : null;
+  }
 
   return {
     subscribe: state.subscribe,
 
     async initialize() {
       const current = get(state);
-      if (current.initialized) return;
+      if (current.initialized || current.loading) return;
 
       state.update(s => ({ ...s, loading: true }));
+      await refreshSession(fetch, true);
+    },
 
-      try {
-        const user = await manager.initialize(fetch);
-        state.set({
-          initialized: true,
-          loading: false,
-          user,
-          error: null
-        });
-      } catch {
-        state.set({
-          initialized: true,
-          loading: false,
-          user: null,
-          error: null
-        });
-      }
+    async retrySession() {
+      await refreshSession(fetch, !get(state).user);
     },
 
     async login(email: string, password: string): Promise<LoginUser> {
@@ -145,7 +150,8 @@ function createAuthStore(): AuthStore {
           initialized: true,
           loading: false,
           user,
-          error: null
+          error: null,
+          refreshRateLimited: false
         }));
         return user;
       } catch (e) {
@@ -170,7 +176,8 @@ function createAuthStore(): AuthStore {
             initialized: true,
             loading: false,
             user,
-            error: null
+            error: null,
+            refreshRateLimited: false
           }));
           return { requiresTwoFactor: false, user };
         }
@@ -199,7 +206,8 @@ function createAuthStore(): AuthStore {
           initialized: true,
           loading: false,
           user,
-          error: null
+          error: null,
+          refreshRateLimited: false
         }));
         return user;
       } catch (e) {
@@ -223,7 +231,8 @@ function createAuthStore(): AuthStore {
         initialized: true,
         loading: false,
         user: null,
-        error: null
+        error: null,
+        refreshRateLimited: false
       }));
 
       await goto('/login');
@@ -244,20 +253,14 @@ function createAuthStore(): AuthStore {
         initialized: true,
         loading: false,
         user,
-        error: null
+        error: null,
+        refreshRateLimited: false
       }));
       return user;
     },
 
     getRefreshHandler() {
-      return async (fetchFn: typeof fetch): Promise<string | null> => {
-        const user = await manager.refresh(fetchFn);
-        if (user) {
-          state.update(s => ({ ...s, user }));
-          return manager.getToken();
-        }
-        return null;
-      };
+      return refreshSession;
     }
   };
 }

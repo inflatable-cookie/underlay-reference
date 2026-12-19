@@ -3,13 +3,12 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use underlay_http::{
-    etag_header_value, if_match_matches, if_none_match_matches, weak_etag_for_bytes, ApiError,
+    etag_header_value, if_match_matches, if_none_match_matches, strong_etag_for_version, ApiError,
     CACHE_CONTROL_ADMIN_REVALIDATE,
 };
 
 pub fn detail_etag(resource_type: &str, resource_id: &str, updated_at: &str) -> String {
-    let payload = format!("{resource_type}:{resource_id}:{updated_at}");
-    weak_etag_for_bytes(payload.as_bytes())
+    strong_etag_for_version(resource_type, resource_id, updated_at)
 }
 
 pub fn build_etag_cache_headers(etag: &str) -> HeaderMap {

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { SessionRefreshNotice } from '@acme/ui/components';
+	import { auth } from '#lib/stores/auth.js';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import { resolveAdminPageTitle } from '#lib/utils/page-title.js';
@@ -28,7 +30,12 @@
 	data-density="compact"
 	data-control-size="md"
 >
-	{@render children()}
+	{#if $auth.refreshRateLimited}
+		<SessionRefreshNotice onRetry={auth.retrySession} />
+	{/if}
+	{#if !$auth.refreshRateLimited || $auth.user}
+		{@render children()}
+	{/if}
 </div>
 </IconProvider>
 

@@ -364,10 +364,12 @@ import { browser } from "$app/env";
 
 {#snippet headerActionsSnippet(_loadedMedia: MediaDetail)}
   {#if media}
+    {#if !media.deletedAt}
+      <PoodleButton type="button" variant="secondary" onClick={openEditDialog}>Edit media</PoodleButton>
+    {/if}
     <MediaActionsMenu
       {media}
       trigger={mediaActionsTriggerSnippet}
-      onEditRequest={openEditDialog}
       onSoftDeleteSuccess={() => goto("/media")}
       onRestoreSuccess={() => { reloadKey++; }}
     />

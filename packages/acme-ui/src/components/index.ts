@@ -5,3 +5,4 @@
 
 export { default as TaskStatusBadge } from "./TaskStatusBadge.svelte";
 export { default as PriorityBadge } from "./PriorityBadge.svelte";
+export { default as SessionRefreshNotice } from "./SessionRefreshNotice.svelte";

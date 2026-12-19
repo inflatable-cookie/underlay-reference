@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { SessionRefreshNotice } from '@acme/ui/components';
+	import { auth } from '#lib/stores/auth.js';
 	import favicon from '#lib/assets/favicon.svg';
 	import "@inflatable-cookie/poodle-core/tokens/styles.css";
 	import "@inflatable-cookie/poodle-core/tokens/theme-iceberg.css";
@@ -22,7 +24,12 @@
 	data-density="comfortable"
 	data-control-size="md"
 >
-	{@render children()}
+	{#if $auth.refreshRateLimited}
+		<SessionRefreshNotice onRetry={auth.retrySession} />
+	{/if}
+	{#if !$auth.refreshRateLimited || $auth.user}
+		{@render children()}
+	{/if}
 </div>
 
 <style>

@@ -76,7 +76,7 @@ Delete only scratch your own checks created, and leave unknown state alone.
   - `ETag`
   - `Cache-Control: private, no-cache, must-revalidate`
 - Detail GET endpoints should support `If-None-Match` and return `304` when unchanged.
-- Conflict-prone update endpoints should accept `If-Match` and return `412` with code `resource.precondition_failed` on mismatch.
+- Editable admin details emit a strong version ETag. The update takes it in `If-Match` and returns `412` with code `resource.precondition_failed` on mismatch.
 - Successful updates should return fresh payload + fresh `ETag` + admin cache-control header.
 
 ### Bounded reads and OpenAPI exposure
@@ -400,7 +400,7 @@ effigy qa:workspace-shape
 
 ### Underlay 0.18 deployment
 
-Rust `rust-v0.18.2` and TypeScript `ts-v0.18.2` share config contract 3.0.
+Rust `rust-v0.18.3` and TypeScript `ts-v0.18.3` share config contract 3.0.
 The deprecated `PUBLIC_*` URL bridge is gone, leaving
 `app.urls.api_base_url` as the only API base URL source; the Effigy dev
 profiles still export `EFFIGY_PROFILE_API_PUBLIC_URL` for it.
