@@ -223,7 +223,7 @@ nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = 
 
 Nightfire resolves from the public npm registry in the range `>=0.7.1 <0.8`
 (currently `0.7.1`), ahead of the Rust crate pinned at `v0.7.0` to match Underlay.
-Poodle core/Svelte packages resolve from the public npm registry at `0.6.1`.
+Poodle core/Svelte packages resolve from the public npm registry at `0.6.2`.
 
 The Rust toolchain is pinned to `1.100.0` (with `rustfmt` and `clippy`) by the
 root `rust-toolchain.toml`. `rust-version` in `apps/acme-api/Cargo.toml` sets the
