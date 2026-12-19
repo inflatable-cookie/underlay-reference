@@ -31,8 +31,8 @@
   let fieldErrors = $state<Record<string, string> | null>(null);
 
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const project = await adminCommands.getProject(data.projectId, fetch, token);
+    async (fetch) => {
+      const project = await adminCommands.getProject(data.projectId, fetch);
       return { project };
     },
     {
@@ -60,9 +60,7 @@
 
   $effect(() => {
     if (!project) return;
-    const token = auth.getToken();
-    if (!token) return;
-    adminCommands.listLabels(data.projectId, fetch, token, { limit: 100 }).then((result) => {
+    adminCommands.listLabels(data.projectId, fetch, { limit: 100 }).then((result) => {
       labels = result.data;
     });
   });
@@ -75,11 +73,6 @@
   ];
 
   async function handleSubmit(): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
     const errors: Record<string, string> = {};
     if (!title.trim()) errors.title = "Title is required";
 
@@ -104,8 +97,7 @@
           dueDate: dueDate || null,
           labelIds: selectedLabelIds.length > 0 ? selectedLabelIds : undefined
         },
-        fetch,
-        token
+        fetch
       );
 
       return {

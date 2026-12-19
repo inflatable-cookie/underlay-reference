@@ -15,6 +15,7 @@ import {
   Dialog,
   TextInput } from "@inflatable-cookie/poodle-svelte";
   import CategoryForm from "./CategoryForm.svelte";
+  import { parseCategoryFormData } from "./category-form.js";
 
   interface Props {
     value?: string | null;
@@ -32,7 +33,8 @@ import {
       name: string,
       slug: string,
       description: string | null,
-      color: string | null
+      color: string | null,
+      isActive?: boolean
     ) => Promise<SelectableRelation>;
   }
 
@@ -177,10 +179,9 @@ import {
   async function handleCreateSubmit(formData: FormData) {
     if (!createCategory) return;
 
-    const name = String(formData.get("name") ?? "").trim();
-    const slug = String(formData.get("slug") ?? "").trim();
-    const description = String(formData.get("description") ?? "").trim() || null;
-    const color = String(formData.get("color") ?? "#6366f1").trim() || null;
+    const { name, slug, description, color, isActive } = parseCategoryFormData(formData, {
+      defaultSlugFromName: true
+    });
 
     if (!name || !slug) {
       createError = "Name and slug are required";
@@ -191,7 +192,7 @@ import {
     createError = null;
 
     try {
-      const item = await createCategory(name, slug, description, color);
+      const item = await createCategory(name, slug, description, color, isActive);
       suggestionItems = [item, ...suggestionItems.filter((existing) => existing.id !== item.id)];
       handleSelect(item);
     } catch (e) {

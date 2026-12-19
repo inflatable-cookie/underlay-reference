@@ -30,7 +30,7 @@ describe("bounded list commands", () => {
         hasMore: false,
       });
 
-    const projects = await listProjects(fetch, "token");
+    const projects = await listProjects(fetch);
 
     expect(projects.map((project) => project.id)).toEqual(["project-1", "project-2"]);
     expect(getMock.mock.calls.map(([path]) => path)).toEqual([
@@ -52,7 +52,7 @@ describe("bounded list commands", () => {
         hasMore: false,
       });
 
-    const tasks = await listTasks("project id", fetch, "token");
+    const tasks = await listTasks("project id", fetch);
 
     expect(tasks.map((task) => task.id)).toEqual(["task-1", "task-2"]);
     expect(getMock.mock.calls.map(([path]) => path)).toEqual([
@@ -74,7 +74,7 @@ describe("bounded list commands", () => {
         hasMore: false,
       });
 
-    const passkeys = await listPasskeys(fetch, "token");
+    const passkeys = await listPasskeys(fetch);
 
     expect(passkeys.map((passkey) => passkey.id)).toEqual(["credential-1", "credential-2"]);
     expect(getMock.mock.calls.map(([path]) => path)).toEqual([
@@ -96,7 +96,7 @@ describe("bounded list commands", () => {
         hasMore: false,
       });
 
-    const usages = await listUsages("media id", fetch, "token");
+    const usages = await listUsages("media id", fetch);
 
     expect(usages.data.map((usage) => usage.id)).toEqual(["usage-1", "usage-2"]);
     expect(usages.total).toBe(2);
@@ -110,7 +110,7 @@ describe("bounded list commands", () => {
   it("passes the selected session page from the admin sessions template", async () => {
     getMock.mockResolvedValueOnce({ data: [{ id: "session-2" }], total: 25, hasMore: true });
 
-    const sessions = await listUserSessions("user id", fetch, "token", { page: 2, limit: 10 });
+    const sessions = await listUserSessions("user id", fetch, { page: 2, limit: 10 });
 
     expect(sessions.data).toEqual([{ id: "session-2" }]);
     expect(getMock).toHaveBeenCalledWith(

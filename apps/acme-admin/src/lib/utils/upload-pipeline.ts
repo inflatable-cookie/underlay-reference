@@ -10,7 +10,6 @@ export const MAX_FILE_SIZE = DEFAULT_MEDIA_UPLOAD_MAX_FILE_SIZE;
 export interface UploadPipelineOptions {
   file: File;
   fetchFn: typeof fetch;
-  accessToken: string;
   onProgress?: (progress: UploadProgress) => void;
 }
 
@@ -30,14 +29,14 @@ export interface UploadPipelineResult {
 
 const pipeline = createMediaUploadPipeline({
   detectKind: detectMediaKindFromMimeType,
-  createMedia: (request, context: { fetchFn: typeof fetch; accessToken: string }) =>
-    mediaCommands.createMedia(request, context.fetchFn, context.accessToken),
-  initiateUpload: (mediaId, request, context: { fetchFn: typeof fetch; accessToken: string }) =>
-    mediaCommands.initiateUpload(mediaId, request, context.fetchFn, context.accessToken),
-  finaliseUpload: (mediaId, versionId, request, context: { fetchFn: typeof fetch; accessToken: string }) =>
-    mediaCommands.finaliseUpload(mediaId, versionId, request, context.fetchFn, context.accessToken),
-  checkDuplicate: (request, context: { fetchFn: typeof fetch; accessToken: string }) =>
-    mediaCommands.checkDuplicate(request, context.fetchFn, context.accessToken)
+  createMedia: (request, context: { fetchFn: typeof fetch }) =>
+    mediaCommands.createMedia(request, context.fetchFn),
+  initiateUpload: (mediaId, request, context: { fetchFn: typeof fetch }) =>
+    mediaCommands.initiateUpload(mediaId, request, context.fetchFn),
+  finaliseUpload: (mediaId, versionId, request, context: { fetchFn: typeof fetch }) =>
+    mediaCommands.finaliseUpload(mediaId, versionId, request, context.fetchFn),
+  checkDuplicate: (request, context: { fetchFn: typeof fetch }) =>
+    mediaCommands.checkDuplicate(request, context.fetchFn)
 });
 
 export async function createAndUpload(
@@ -54,8 +53,7 @@ export async function replaceUpload(
 
 export async function checkDuplicate(
   file: File,
-  fetchFn: typeof fetch,
-  accessToken: string
+  fetchFn: typeof fetch
 ) {
-  return pipeline.checkDuplicate(file, { fetchFn, accessToken });
+  return pipeline.checkDuplicate(file, { fetchFn });
 }

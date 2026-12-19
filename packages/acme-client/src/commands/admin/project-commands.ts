@@ -31,10 +31,9 @@ import {
  */
 export async function listProjects(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: QueryParams
 ): Promise<PagedListResponse<ProjectWithCounts>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const path = appendQueryParams("/v1/admin/projects", toSnakeQueryParams(query));
   return await http.get<PagedListResponse<ProjectWithCounts>>(path);
 }
@@ -45,18 +44,16 @@ export async function listProjects(
 export async function getProject(
   projectId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Project> {
-  const result = await getProjectWithEtag(projectId, fetchFn, accessToken);
+  const result = await getProjectWithEtag(projectId, fetchFn);
   return result.data;
 }
 
 export async function getProjectWithEtag(
   projectId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<WithEtag<Project>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.getWithMeta<SingleResponse<Project>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}`
   );
@@ -72,9 +69,8 @@ export async function getProjectWithEtag(
 export async function createProject(
   payload: CreateProjectPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Project> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<Project>>(
     "/v1/admin/projects",
     payload
@@ -89,9 +85,8 @@ export async function updateProject(
   projectId: string,
   payload: UpdateProjectPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Project> {
-  const result = await updateProjectWithEtag(projectId, payload, fetchFn, accessToken);
+  const result = await updateProjectWithEtag(projectId, payload, fetchFn);
   return result.data;
 }
 
@@ -99,10 +94,9 @@ export async function updateProjectWithEtag(
   projectId: string,
   payload: UpdateProjectPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
   options?: { ifMatch?: string }
 ): Promise<WithEtag<Project>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const headers = options?.ifMatch ? { "If-Match": options.ifMatch } : undefined;
   const response = await http.patchWithMeta<SingleResponse<Project>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}`,
@@ -121,9 +115,8 @@ export async function updateProjectWithEtag(
 export async function softDeleteProject(
   projectId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.delete(`/v1/admin/projects/${encodeURIComponent(projectId)}`);
 }
 
@@ -133,9 +126,8 @@ export async function softDeleteProject(
 export async function reorderProjects(
   payload: ReorderPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<ReorderResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.put<ReorderResult>("/v1/admin/projects/reorder", payload);
 }
 
@@ -145,9 +137,8 @@ export async function reorderProjects(
 export async function batchDeleteProjects(
   payload: BatchDeletePayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<BatchDeleteResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.post<BatchDeleteResult>(
     "/v1/admin/projects:batch-delete",
     payload

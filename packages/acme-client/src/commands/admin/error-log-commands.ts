@@ -14,10 +14,9 @@ import { getAdminHttpClient } from "../../utils/client-factory.js";
  */
 export async function listErrorLogs(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: ListErrorLogsQuery
 ): Promise<ErrorLogsListResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
 
   const params = new URLSearchParams();
   if (query?.status_class) params.set("status_class", query.status_class);
@@ -41,9 +40,8 @@ export async function listErrorLogs(
 export async function getErrorLog(
   errorLogId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<ErrorLogDetail> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.get<SingleResponse<ErrorLogDetail>>(
     `/v1/admin/error-logs/${encodeURIComponent(errorLogId)}`
   );
@@ -55,9 +53,8 @@ export async function getErrorLog(
  */
 export async function getErrorLogStats(
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<ErrorLogStats> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.get<SingleResponse<ErrorLogStats>>(
     "/v1/admin/error-logs/stats"
   );

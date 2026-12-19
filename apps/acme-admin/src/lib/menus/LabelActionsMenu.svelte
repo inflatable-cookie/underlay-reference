@@ -3,7 +3,6 @@
   import { gotoWithContext } from "@inflatable-cookie/underlay/client/navigation";
   import { EntityActionsMenu } from "@inflatable-cookie/underlay/templates";
   import { adminCommands, type Label } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
 
   interface Props {
     label: Label;
@@ -12,12 +11,6 @@
   }
 
   let { label, onSoftDeleteSuccess, onEditRequest }: Props = $props();
-
-  function requireToken(): string {
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    return token;
-  }
 
   function handleEditRequest(): void {
     if (onEditRequest) {
@@ -50,8 +43,7 @@
       await adminCommands.softDeleteLabel(
         label.projectId,
         label.id,
-        window.fetch.bind(window),
-        requireToken()
+        window.fetch.bind(window)
       );
     }
   });

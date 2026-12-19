@@ -19,8 +19,8 @@
   let fieldErrors = $state<Record<string, string> | null>(null);
 
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const project = await adminCommands.getProject(data.projectId, fetch, token);
+    async (fetch) => {
+      const project = await adminCommands.getProject(data.projectId, fetch);
       return { project };
     },
     {
@@ -34,11 +34,6 @@
   const { backInfo } = consumeNavigationContext("Back to labels", defaultBackHref);
 
   async function handleSubmit(formData: FormData): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
     const name = String(formData.get("name") ?? "").trim();
     const color = String(formData.get("color") ?? "").trim();
 
@@ -59,8 +54,7 @@
       const label = await adminCommands.createLabel(
         data.projectId,
         { name, color: color || undefined },
-        fetch,
-        token
+        fetch
       );
 
       return {

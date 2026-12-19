@@ -35,19 +35,19 @@
   {backLabel}
   {query}
   {onQueryChange}
-  dataLoader={async (fetch, token, request) => {
-    const response = await adminCommands.listJobs(fetch, token, {
+  dataLoader={async (fetch, _token, request) => {
+    const response = await adminCommands.listJobs(fetch, {
       status: getStatus(request.status),
       page: request.page,
       limit: request.limit
     });
     return toPagedListResult<JobSummary>(response);
   }}
-  statsLoader={async (fetch, token) => await adminCommands.getJobStats(fetch, token)}
-  retryAction={async (job, fetch, token) => {
-    await adminCommands.retryJob(job.id, fetch, token);
+  statsLoader={async (fetch) => await adminCommands.getJobStats(fetch)}
+  retryAction={async (job, fetch) => {
+    await adminCommands.retryJob(job.id, fetch);
   }}
-  cancelAction={async (job, fetch, token) => {
-    await adminCommands.cancelJob(job.id, fetch, token);
+  cancelAction={async (job, fetch) => {
+    await adminCommands.cancelJob(job.id, fetch);
   }}
 />

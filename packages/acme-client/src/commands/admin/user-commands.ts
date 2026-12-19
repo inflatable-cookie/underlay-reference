@@ -23,9 +23,8 @@ import { toSnakeQueryParams } from "./utils.js";
 export async function createUser(
   payload: CreateUserPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<User> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<User>>("/v1/admin/users", {
     email: payload.email,
     role: payload.role,
@@ -43,10 +42,9 @@ export async function createUser(
  */
 export async function listUsers(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: ListUsersQuery
 ): Promise<UserListResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const path = appendQueryParams("/v1/admin/users", toSnakeQueryParams(query));
   return await http.get<UserListResponse>(path);
 }
@@ -57,18 +55,16 @@ export async function listUsers(
 export async function getUser(
   userId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<UserDetail> {
-  const result = await getUserWithEtag(userId, fetchFn, accessToken);
+  const result = await getUserWithEtag(userId, fetchFn);
   return result.data;
 }
 
 export async function getUserWithEtag(
   userId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<WithEtag<UserDetail>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.getWithMeta<SingleResponse<UserDetail>>(
     `/v1/admin/users/${encodeURIComponent(userId)}`
   );
@@ -85,9 +81,8 @@ export async function updateUser(
   userId: string,
   payload: UpdateUserPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<User> {
-  const result = await updateUserWithEtag(userId, payload, fetchFn, accessToken);
+  const result = await updateUserWithEtag(userId, payload, fetchFn);
   return result.data;
 }
 
@@ -95,10 +90,9 @@ export async function updateUserWithEtag(
   userId: string,
   payload: UpdateUserPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
   options?: { ifMatch?: string }
 ): Promise<WithEtag<User>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const headers = options?.ifMatch ? { "If-Match": options.ifMatch } : undefined;
   const response = await http.putWithMeta<SingleResponse<User>>(
     `/v1/admin/users/${encodeURIComponent(userId)}`,
@@ -123,9 +117,8 @@ export async function updateUserRole(
   userId: string,
   payload: UpdateUserRolePayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<User> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.put<SingleResponse<User>>(
     `/v1/admin/users/${encodeURIComponent(userId)}/role`,
     payload
@@ -139,9 +132,8 @@ export async function updateUserRole(
 export async function suspendUser(
   userId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<User> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<User>>(
     `/v1/admin/users/${encodeURIComponent(userId)}/suspend`,
     {}
@@ -155,9 +147,8 @@ export async function suspendUser(
 export async function unsuspendUser(
   userId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<User> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<User>>(
     `/v1/admin/users/${encodeURIComponent(userId)}/unsuspend`,
     {}
@@ -173,10 +164,9 @@ export async function unsuspendUser(
 export async function listUserSessions(
   userId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
   request: { page: number; limit: number } = { page: 1, limit: 50 }
 ): Promise<PagedListResponse<Session>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.get<PagedListResponse<Session>>(
     appendPageListParams(
       `/v1/admin/users/${encodeURIComponent(userId)}/sessions`,
@@ -194,9 +184,8 @@ export async function revokeUserSession(
   userId: string,
   sessionId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.post(
     `/v1/admin/users/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(sessionId)}/revoke`,
     {}

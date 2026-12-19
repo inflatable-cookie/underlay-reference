@@ -5,7 +5,6 @@
   import type { QueryParams } from "@inflatable-cookie/underlay/client/query";
   import { ProjectListCard } from "#lib/cards/index.js";
   import { adminCommands, type ProjectWithCounts } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
   import { useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
 
   interface Props {
@@ -65,15 +64,12 @@
   }
 
   async function dataLoader(fetch: typeof window.fetch, token: string | null, nextQuery: QueryParams) {
-    if (!token) throw new Error("Not authenticated");
-    const response = await adminCommands.listProjects(fetch, token, withFixedFilters(nextQuery));
+    const response = await adminCommands.listProjects(fetch, withFixedFilters(nextQuery));
     return toPagedListResult(response);
   }
 
   async function handleBatchDelete(ids: string[]) {
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    const result = await adminCommands.batchDeleteProjects({ ids }, fetch, token);
+    const result = await adminCommands.batchDeleteProjects({ ids }, fetch);
     toastStore.push({
       variant: "success",
       message: `Deleted ${result.deleted} project${result.deleted === 1 ? "" : "s"}`
@@ -89,15 +85,13 @@
   }
 
   async function loadCategories(context?: { query?: string; value?: string | null }) {
-    const token = auth.getToken();
-    if (!token) return [{ value: "All", label: "All categories" }];
-    const categories = await adminCommands.listCategoriesForSuggestions(fetch, token, {
+    const categories = await adminCommands.listCategoriesForSuggestions(fetch, {
       query: context?.query,
       limit: 20
     });
     if (context?.value && context.value !== "All" && !categories.some((category) => category.id === context.value)) {
       try {
-        const category = await adminCommands.getCategory(context.value, fetch, token);
+        const category = await adminCommands.getCategory(context.value, fetch);
         categories.unshift(category);
       } catch {
         // Ignore stale selections and keep the rest of the option list.
@@ -110,9 +104,7 @@
   }
 
   async function handleDeleteProject(projectId: string) {
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    await adminCommands.softDeleteProject(projectId, fetch, token);
+    await adminCommands.softDeleteProject(projectId, fetch);
     toastStore.push({ variant: "success", message: "Project deleted" });
   }
 
@@ -181,9 +173,7 @@
       : {
           enabled: true,
           handler: async (orderedIds: string[]) => {
-            const token = auth.getToken();
-            if (!token) throw new Error("Not authenticated");
-            await adminCommands.reorderProjects({ ids: orderedIds }, fetch, token);
+            await adminCommands.reorderProjects({ ids: orderedIds }, fetch);
           }
         }
   );

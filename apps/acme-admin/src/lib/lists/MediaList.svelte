@@ -4,7 +4,6 @@
   import type { QueryParams } from "@inflatable-cookie/underlay/client/query";
   import { MediaListPage, toPagedListResult } from "@inflatable-cookie/underlay/templates";
   import { mediaCommands } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
 
   interface Props {
     title?: string;
@@ -31,26 +30,19 @@
   }: Props = $props();
 
   async function dataLoader(fetch: typeof window.fetch, token: string | null, nextQuery: QueryParams) {
-    if (!token) throw new Error("Not authenticated");
-    const response = await mediaCommands.listMedia(fetch, token, {
+    const response = await mediaCommands.listMedia(fetch, {
       profile: "list",
       query: nextQuery
     });
     return toPagedListResult(response);
   }
 
-  function requireToken(): string {
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    return token;
-  }
-
   async function deleteMedia(mediaId: string) {
-    await mediaCommands.softDeleteMedia(mediaId, fetch, requireToken());
+    await mediaCommands.softDeleteMedia(mediaId, fetch);
   }
 
   async function batchDeleteMedia(ids: string[]) {
-    return await mediaCommands.batchDeleteMedia({ ids }, fetch, requireToken());
+    return await mediaCommands.batchDeleteMedia({ ids }, fetch);
   }
 
   function handleUpload() {

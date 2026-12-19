@@ -96,9 +96,8 @@ interface SingleResponse<T> {
 
 export async function listProjects(
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<UserProject[]> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   return collectPages((page) =>
     http.get<PagedListResponse<UserProject>>(
       appendPageListParams("/v1/projects", { page, limit: USER_LIST_PAGE_SIZE }),
@@ -109,9 +108,8 @@ export async function listProjects(
 export async function createProject(
   payload: CreateUserProjectPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<UserProject> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<UserProject>>("/v1/projects", payload);
   return response.data;
 }
@@ -119,9 +117,8 @@ export async function createProject(
 export async function getProject(
   projectId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<UserProject> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.get<SingleResponse<UserProject>>(`/v1/projects/${projectId}`);
   return response.data;
 }
@@ -130,9 +127,8 @@ export async function updateProject(
   projectId: string,
   payload: UpdateUserProjectPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<UserProject> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.patch<SingleResponse<UserProject>>(`/v1/projects/${projectId}`, payload);
   return response.data;
 }
@@ -140,9 +136,8 @@ export async function updateProject(
 export async function deleteProject(
   projectId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   await http.delete<void>(`/v1/projects/${projectId}`);
 }
 
@@ -153,9 +148,8 @@ export async function deleteProject(
 export async function listTasks(
   projectId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<UserTask[]> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const path = `/v1/projects/${projectId}/tasks`;
   return collectPages((page) =>
     http.get<PagedListResponse<UserTask>>(
@@ -168,9 +162,8 @@ export async function createTask(
   projectId: string,
   payload: CreateUserTaskPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<UserTask> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<UserTask>>(`/v1/projects/${projectId}/tasks`, payload);
   return response.data;
 }
@@ -180,9 +173,8 @@ export async function updateTask(
   taskId: string,
   payload: UpdateUserTaskPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<UserTask> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.patch<SingleResponse<UserTask>>(`/v1/projects/${projectId}/tasks/${taskId}`, payload);
   return response.data;
 }
@@ -191,8 +183,7 @@ export async function deleteTask(
   projectId: string,
   taskId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   await http.delete<void>(`/v1/projects/${projectId}/tasks/${taskId}`);
 }

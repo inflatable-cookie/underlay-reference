@@ -29,7 +29,7 @@ export async function register(
   fetchFn: typeof fetch,
   options?: AuthTokenModeOptions,
 ): Promise<LoginResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include' });
+  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
   const response = await http.post<SingleResponse<LoginResponse>>(
     "/v1/auth/register",
     payload,
@@ -43,7 +43,7 @@ export async function login(
   fetchFn: typeof fetch,
   options?: AuthTokenModeOptions,
 ): Promise<LoginResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include' });
+  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
   const response = await http.post<SingleResponse<LoginResponse>>(
     "/v1/auth/login",
     payload,
@@ -57,7 +57,7 @@ export async function loginStart(
   fetchFn: typeof fetch,
   options?: AuthTokenModeOptions,
 ): Promise<LoginStartResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include' });
+  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
   const response = await http.post<SingleResponse<LoginStartResponse>>(
     "/v1/auth/login/start",
     payload,
@@ -71,7 +71,7 @@ export async function loginFinish(
   fetchFn: typeof fetch,
   options?: AuthTokenModeOptions,
 ): Promise<LoginResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include' });
+  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
   const response = await http.post<SingleResponse<LoginResponse>>(
     "/v1/auth/login/finish",
     payload,
@@ -85,7 +85,7 @@ export async function refresh(
   fetchFn: typeof fetch,
   options?: AuthTokenModeOptions,
 ): Promise<LoginResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include' });
+  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
   // CSRF token is automatically injected by HttpClient for mutating requests
   const response = await http.post<SingleResponse<LoginResponse>>(
     "/v1/auth/refresh",
@@ -100,16 +100,15 @@ export async function logout(
   fetchFn: typeof fetch,
   accessToken?: string,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, accessToken, credentials: 'include' });
+  const http = getHttpClient({ fetchFn, accessToken, credentials: 'include', auth: false });
   // CSRF token is automatically injected by HttpClient for mutating requests
   await http.post<void>("/v1/auth/logout", payload);
 }
 
 export async function me(
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<LoginUser> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.get<SingleResponse<LoginUser>>("/v1/auth/me");
   return response.data;
 }
@@ -117,9 +116,8 @@ export async function me(
 export async function changePassword(
   payload: ChangePasswordRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, accessToken, credentials: "include" });
+  const http = getHttpClient({ fetchFn, credentials: "include" });
   // CSRF token is automatically injected by HttpClient for mutating requests
   await http.post<void>("/v1/auth/password/change", payload);
 }

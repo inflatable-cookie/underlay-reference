@@ -8,7 +8,6 @@
   import { copyToClipboard, useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
   import { gotoWithContext } from "@inflatable-cookie/underlay/client/navigation";
   import { goto } from "$app/navigation";
-  import { auth } from "#lib/stores/auth.js";
   import type { PageData } from "./$types";
   import { adminCommands, type Category } from "@api-client";
   import ProjectsListPage from "#lib/lists/ProjectsListPage.svelte";
@@ -27,8 +26,7 @@
   let category = $state<Category | null>(null);
 
   async function categoryLoader(fetch: typeof window.fetch, token: string | null) {
-    if (!token) throw new Error("Not authenticated");
-    const nextCategory = await adminCommands.getCategory(data.categoryId, fetch, token);
+    const nextCategory = await adminCommands.getCategory(data.categoryId, fetch);
     category = nextCategory;
     return nextCategory;
   }
@@ -44,9 +42,7 @@
 
   async function handleDelete() {
     if (!category) return;
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    await adminCommands.softDeleteCategory(category.id, fetch, token);
+    await adminCommands.softDeleteCategory(category.id, fetch);
     await goto("/categories");
   }
 

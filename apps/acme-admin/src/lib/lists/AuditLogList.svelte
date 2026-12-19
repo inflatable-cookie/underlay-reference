@@ -65,8 +65,8 @@
   {query}
   {onQueryChange}
   {resourceOptions}
-  dataLoader={async (fetch, token, request) => {
-    const response = await adminCommands.listActivity(fetch, token, {
+  dataLoader={async (fetch, _token, request) => {
+    const response = await adminCommands.listActivity(fetch, {
       action: request.action,
       resourceType: request.resourceType,
       page: request.page,

@@ -7,9 +7,8 @@ import { getAdminHttpClient } from "../../utils/client-factory.js";
  */
 export async function getDashboardStats(
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<DashboardStats> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.get<SingleResponse<DashboardStats>>(
     "/v1/admin/dashboard/stats"
   );

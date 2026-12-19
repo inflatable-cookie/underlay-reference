@@ -23,7 +23,6 @@
   import CheckSquare from "lucide-svelte/icons/check-square";
   import Trash2 from "lucide-svelte/icons/trash-2";
 
-  import { auth, authLoading, currentUser } from "#lib/stores/auth.js";
   import * as userCommands from "@api-client/commands/user-commands.js";
   import type { UserProject, UserTask } from "@api-client/commands/user-commands.js";
   import type { PageData } from "./$types";
@@ -38,22 +37,17 @@
 
   // Fetch project and tasks
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
+    async (fetch) => {
       const [project, tasks] = await Promise.all([
-        userCommands.getProject(data.projectId, fetch, token),
-        userCommands.listTasks(data.projectId, fetch, token)
+        userCommands.getProject(data.projectId, fetch),
+        userCommands.listTasks(data.projectId, fetch)
       ]);
       return { project, tasks };
     },
     {
-      getToken: () => auth.getToken(),
       defaultValue: { project: null as UserProject | null, tasks: [] as UserTask[] }
     }
   );
-
-  $effect(() => {
-    pageData.tryFetch($authLoading, $currentUser);
-  });
 
   const project = $derived(pageData.data?.project);
   const tasks = $derived(pageData.data?.tasks ?? []);
@@ -83,12 +77,6 @@
   async function handleCreateTask() {
     if (!newTaskTitle.trim() || creating) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      toastStore.push({ variant: "error", message: "Not authenticated" });
-      return;
-    }
-
     creating = true;
 
     try {
@@ -99,8 +87,7 @@
           description: newTaskDescription.trim() || null,
           priority: newTaskPriority
         },
-        fetch,
-        token
+        fetch
       );
       toastStore.push({ variant: "success", message: "Task created" });
       showCreateDialog = false;
@@ -114,9 +101,6 @@
   }
 
   async function handleToggleTask(task: UserTask) {
-    const token = auth.getToken();
-    if (!token) return;
-
     const newStatus = task.status === "completed" ? "pending" : "completed";
 
     try {
@@ -124,8 +108,7 @@
         data.projectId,
         task.id,
         { status: newStatus },
-        fetch,
-        token
+        fetch
       );
       await pageData.refetch();
     } catch (e) {
@@ -135,11 +118,8 @@
   }
 
   async function handleDeleteTask(taskId: string) {
-    const token = auth.getToken();
-    if (!token) return;
-
     try {
-      await userCommands.deleteTask(data.projectId, taskId, fetch, token);
+      await userCommands.deleteTask(data.projectId, taskId, fetch);
       toastStore.push({ variant: "success", message: "Task deleted" });
       await pageData.refetch();
     } catch (e) {
@@ -149,11 +129,8 @@
   }
 
   async function handleDeleteProject() {
-    const token = auth.getToken();
-    if (!token) return;
-
     try {
-      await userCommands.deleteProject(data.projectId, fetch, token);
+      await userCommands.deleteProject(data.projectId, fetch);
       toastStore.push({ variant: "success", message: "Project deleted" });
       await goto("/dashboard");
     } catch (e) {

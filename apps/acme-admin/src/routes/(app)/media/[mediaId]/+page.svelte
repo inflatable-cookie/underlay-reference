@@ -89,15 +89,14 @@ import { browser } from "$app/env";
   let reloadKey = $state(0);
 
   async function mediaLoader(fetchFn: typeof window.fetch, token: string | null) {
-    if (!token) throw new Error("Not authenticated");
-    const result = await mediaCommands.getMediaWithEtag(mediaId, fetchFn, token);
+    const result = await mediaCommands.getMediaWithEtag(mediaId, fetchFn);
     media = result.data;
     currentEtag = result.etag;
     return result.data;
   }
 
   const versionsData = useAuthenticatedData(
-    async (fetchFn, token) => mediaCommands.listVersions(mediaId, fetchFn, token),
+    async (fetchFn) => mediaCommands.listVersions(mediaId, fetchFn),
     {
       getAuthLoading: () => true,
       defaultValue: {
@@ -109,7 +108,7 @@ import { browser } from "$app/env";
   );
 
   const usagesData = useAuthenticatedData(
-    async (fetchFn, token) => mediaCommands.listUsages(mediaId, fetchFn, token),
+    async (fetchFn) => mediaCommands.listUsages(mediaId, fetchFn),
     {
       getAuthLoading: () => true,
       defaultValue: {
@@ -173,12 +172,6 @@ import { browser } from "$app/env";
     e.preventDefault();
     if (!browser || !media) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      editDialogError = "Not authenticated";
-      return;
-    }
-
     editDialogSubmitting = true;
     editDialogError = null;
 
@@ -191,7 +184,6 @@ import { browser } from "$app/env";
           visibility: editVisibility as MediaVisibility
         },
         window.fetch.bind(window),
-        token,
         { ifMatch: currentEtag ?? undefined }
       );
       currentEtag = result.etag;
@@ -203,8 +195,7 @@ import { browser } from "$app/env";
       if (isPreconditionFailed(e)) {
         const latest = await mediaCommands.getMediaWithEtag(
           media.id,
-          window.fetch.bind(window),
-          token
+          window.fetch.bind(window)
         );
         currentEtag = latest.etag;
         media = latest.data;
@@ -242,18 +233,11 @@ import { browser } from "$app/env";
   async function confirmActivate() {
     if (!browser || !media || !versionDialogs.selectedVersion) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      toastStore.push({ variant: "error", message: "Not authenticated" });
-      return;
-    }
-
     try {
       await mediaCommands.activateVersion(
         media.id,
         versionDialogs.selectedVersion.id,
-        window.fetch.bind(window),
-        token
+        window.fetch.bind(window)
       );
       toastStore.push({ variant: "success", message: "Version activated" });
       versionDialogs.clear();
@@ -268,18 +252,11 @@ import { browser } from "$app/env";
   async function confirmDelete() {
     if (!browser || !media || !versionDialogs.selectedVersion) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      toastStore.push({ variant: "error", message: "Not authenticated" });
-      return;
-    }
-
     try {
       await mediaCommands.deleteVersion(
         media.id,
         versionDialogs.selectedVersion.id,
-        window.fetch.bind(window),
-        token
+        window.fetch.bind(window)
       );
       toastStore.push({ variant: "success", message: "Version deleted" });
       versionDialogs.clear();
@@ -583,13 +560,10 @@ import { browser } from "$app/env";
       mediaId={media.id}
       maxFileSize={MAX_FILE_SIZE}
       replaceUpload={({ file, mediaId: replaceMediaId, onProgress }) => {
-        const token = auth.getToken();
-        if (!token) throw new Error("Not authenticated");
         return replaceUpload({
           file,
           mediaId: replaceMediaId,
           fetchFn: fetch,
-          accessToken: token,
           onProgress
         });
       }}

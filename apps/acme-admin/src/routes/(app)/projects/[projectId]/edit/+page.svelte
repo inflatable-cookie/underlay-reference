@@ -36,8 +36,8 @@ import {
 
   // Fetch project data
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const { data: project, etag } = await adminCommands.getProjectWithEtag(data.projectId, fetch, token);
+    async (fetch) => {
+      const { data: project, etag } = await adminCommands.getProjectWithEtag(data.projectId, fetch);
       if (!project) {
         throw new Error("Project not found");
       }
@@ -59,9 +59,7 @@ import {
 
   // Lazy-load categories for the RelationSelector
   async function fetchCategories(options?: SuggestionRequestOptions): Promise<Category[]> {
-    const token = auth.getToken();
-    if (!token) return [];
-    return adminCommands.listCategoriesForSuggestions(fetch, token, options);
+    return adminCommands.listCategoriesForSuggestions(fetch, options);
   }
 
   // Function to create categories inline
@@ -69,15 +67,12 @@ import {
     name: string,
     slug: string,
     description: string | null,
-    color: string | null
+    color: string | null,
+    isActive?: boolean
   ): Promise<Category> {
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-
     return adminCommands.createCategory(
-      { name, slug, description, color },
-      fetch,
-      token
+      { name, slug, description, color, isActive },
+      fetch
     );
   }
 
@@ -119,11 +114,6 @@ import {
    * Handle form submission.
    */
   async function handleSubmit(formData: FormData): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
     const name = String(formData.get("name") ?? "").trim();
     const description = parseNightfireField(formData, "description");
     const categoryId = String(formData.get("categoryId") ?? "").trim() || null;
@@ -157,7 +147,6 @@ import {
         data.projectId,
         { name, description, categoryId, status },
         fetch,
-        token,
         { ifMatch: currentEtag ?? undefined }
       );
       currentEtag = result.etag;
@@ -173,7 +162,7 @@ import {
       return { success: true, values: buildValues() };
     } catch (e) {
       if (isPreconditionFailed(e)) {
-        const latest = await adminCommands.getProjectWithEtag(data.projectId, fetch, token);
+        const latest = await adminCommands.getProjectWithEtag(data.projectId, fetch);
         currentEtag = latest.etag;
         formValues = {
           name: latest.data.name,

@@ -33,10 +33,9 @@ import {
  */
 export async function listCategories(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: QueryParams,
 ): Promise<PagedListResponse<CategoryWithCounts>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const path = appendQueryParams(
     "/v1/admin/categories",
     toSnakeQueryParams(query),
@@ -49,13 +48,12 @@ export async function listCategories(
  */
 export async function listCategoriesForSuggestions(
   fetchFn: typeof fetch,
-  accessToken: string,
   options?: SuggestionRequestOptions,
 ): Promise<Category[]> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const query = options?.query?.trim();
   if (query) {
-    const response = await listCategories(fetchFn, accessToken, {
+    const response = await listCategories(fetchFn, {
       page: 1,
       limit: options?.limit ?? 20,
       filters: [{ field: "name", value: query }],
@@ -74,18 +72,16 @@ export async function listCategoriesForSuggestions(
 export async function getCategory(
   categoryId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<Category> {
-  const result = await getCategoryWithEtag(categoryId, fetchFn, accessToken);
+  const result = await getCategoryWithEtag(categoryId, fetchFn);
   return result.data;
 }
 
 export async function getCategoryWithEtag(
   categoryId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<WithEtag<Category>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.getWithMeta<SingleResponse<Category>>(
     `/v1/admin/categories/${encodeURIComponent(categoryId)}`,
   );
@@ -101,9 +97,8 @@ export async function getCategoryWithEtag(
 export async function createCategory(
   payload: CreateCategoryPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<Category> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<Category>>(
     "/v1/admin/categories",
     payload,
@@ -118,13 +113,11 @@ export async function updateCategory(
   categoryId: string,
   payload: UpdateCategoryPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<Category> {
   const result = await updateCategoryWithEtag(
     categoryId,
     payload,
     fetchFn,
-    accessToken,
   );
   return result.data;
 }
@@ -133,10 +126,9 @@ export async function updateCategoryWithEtag(
   categoryId: string,
   payload: UpdateCategoryPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
   options?: { ifMatch?: string },
 ): Promise<WithEtag<Category>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const headers = options?.ifMatch
     ? { "If-Match": options.ifMatch }
     : undefined;
@@ -157,9 +149,8 @@ export async function updateCategoryWithEtag(
 export async function softDeleteCategory(
   categoryId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.delete(`/v1/admin/categories/${encodeURIComponent(categoryId)}`);
 }
 
@@ -169,9 +160,8 @@ export async function softDeleteCategory(
 export async function reorderCategories(
   payload: ReorderPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<ReorderResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.put<ReorderResult>("/v1/admin/categories/reorder", payload);
 }
 
@@ -181,8 +171,7 @@ export async function reorderCategories(
 export async function batchDeleteCategories(
   payload: BatchDeletePayload,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<BatchDeleteResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.post<BatchDeleteResult>("/v1/admin/categories:batch-delete", payload);
 }

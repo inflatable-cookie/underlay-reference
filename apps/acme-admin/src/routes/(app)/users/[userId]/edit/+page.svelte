@@ -32,8 +32,8 @@ import {
   let { data }: Props = $props();
 
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const { data: user, etag } = await adminCommands.getUserWithEtag(data.userId, fetch, token);
+    async (fetch) => {
+      const { data: user, etag } = await adminCommands.getUserWithEtag(data.userId, fetch);
       return { user, etag };
     },
     {
@@ -72,11 +72,6 @@ import {
   let intent = $state<"save" | "save-close">("save-close");
 
   async function handleSubmit(formData: FormData): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
     if (!user) {
       return { success: false, error: "Data not loaded" };
     }
@@ -116,7 +111,6 @@ import {
         user.id,
         { email, displayName, role: role as UserRole, status: status as UserStatus },
         fetch,
-        token,
         { ifMatch: currentEtag ?? undefined }
       );
       currentEtag = result.etag;
@@ -129,7 +123,7 @@ import {
       return { success: true, values: buildValues() };
     } catch (e) {
       if (isPreconditionFailed(e)) {
-        const latest = await adminCommands.getUserWithEtag(user.id, fetch, token);
+        const latest = await adminCommands.getUserWithEtag(user.id, fetch);
         currentEtag = latest.etag;
         formValues = {
           email: latest.data.email,

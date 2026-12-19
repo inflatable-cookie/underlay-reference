@@ -15,10 +15,9 @@ import { getAdminHttpClient } from "../../utils/client-factory.js";
  */
 export async function listJobs(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: ListJobsQuery
 ): Promise<JobListResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
 
   const params = new URLSearchParams();
   if (query?.status) params.set("status", query.status);
@@ -43,9 +42,8 @@ export async function listJobs(
 export async function getJob(
   jobId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<JobDetail> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.get<SingleResponse<JobDetail>>(
     `/v1/admin/jobs/${encodeURIComponent(jobId)}`
   );
@@ -57,9 +55,8 @@ export async function getJob(
  */
 export async function getJobStats(
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<JobStats> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.get<SingleResponse<JobStats>>(
     "/v1/admin/jobs/stats"
   );
@@ -72,9 +69,8 @@ export async function getJobStats(
 export async function cancelJob(
   jobId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<JobDetail> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<JobDetail>>(
     `/v1/admin/jobs/${encodeURIComponent(jobId)}/cancel`,
     {}
@@ -90,9 +86,8 @@ export async function cancelJob(
 export async function retryJob(
   jobId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<JobDetail> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<JobDetail>>(
     `/v1/admin/jobs/${encodeURIComponent(jobId)}/retry`,
     {}

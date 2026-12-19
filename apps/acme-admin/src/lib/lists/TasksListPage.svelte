@@ -9,7 +9,6 @@
     Select
   } from "@inflatable-cookie/poodle-svelte";
   import { adminCommands, TaskStatus, type TaskWithLabels } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
   import { useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
   import { TaskListCard } from "#lib/cards/index.js";
 
@@ -55,8 +54,7 @@
   }
 
   async function dataLoader(fetch: typeof window.fetch, token: string | null, taskQuery: QueryParams) {
-    if (!token) throw new Error("Not authenticated");
-    const response = await adminCommands.listTasks(projectId, fetch, token, taskQuery);
+    const response = await adminCommands.listTasks(projectId, fetch, taskQuery);
     return toPagedListResult(response);
   }
 
@@ -69,9 +67,7 @@
   }
 
   async function handleDeleteTask(taskId: string) {
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    await adminCommands.softDeleteTask(projectId, taskId, fetch, token);
+    await adminCommands.softDeleteTask(projectId, taskId, fetch);
     toastStore.push({ variant: "success", message: "Task deleted" });
   }
 
@@ -156,9 +152,7 @@
               cancelLabel: "Keep tasks"
             },
             handler: async (ids: string[]) => {
-              const token = auth.getToken();
-              if (!token) throw new Error("Not authenticated");
-              const result = await adminCommands.batchDeleteTasks(projectId, { ids }, fetch, token);
+              const result = await adminCommands.batchDeleteTasks(projectId, { ids }, fetch);
               toastStore.push({
                 variant: "success",
                 message: `Deleted ${result.deleted} task${result.deleted === 1 ? "" : "s"}`
@@ -174,13 +168,10 @@
               content: statusDialog
             },
             handler: async (ids: string[], values?: Record<string, unknown>) => {
-              const token = auth.getToken();
-              if (!token) throw new Error("Not authenticated");
               const result = await adminCommands.batchUpdateTaskStatus(
                 projectId,
                 { ids, status: values?.status as TaskStatus },
-                fetch,
-                token
+                fetch
               );
               toastStore.push({
                 variant: "success",
@@ -197,9 +188,7 @@
       : {
           enabled: true,
           handler: async (orderedIds: string[]) => {
-            const token = auth.getToken();
-            if (!token) throw new Error("Not authenticated");
-            await adminCommands.reorderTasks(projectId, { ids: orderedIds }, fetch, token);
+            await adminCommands.reorderTasks(projectId, { ids: orderedIds }, fetch);
           }
         }
   );

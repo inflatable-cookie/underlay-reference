@@ -42,10 +42,10 @@
   let currentEtag = $state<string | null>(null);
 
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
+    async (fetch) => {
       const [taskResult, project] = await Promise.all([
-        adminCommands.getTaskWithEtag(data.projectId, data.taskId, fetch, token),
-        adminCommands.getProject(data.projectId, fetch, token)
+        adminCommands.getTaskWithEtag(data.projectId, data.taskId, fetch),
+        adminCommands.getProject(data.projectId, fetch)
       ]);
       return { task: taskResult.data, taskEtag: taskResult.etag, project };
     },
@@ -96,11 +96,9 @@
 
   $effect(() => {
     if (!task) return;
-    const token = auth.getToken();
-    if (!token) return;
     Promise.all([
-      adminCommands.listLabels(data.projectId, fetch, token, { limit: 100 }),
-      adminCommands.getTaskLabels(data.projectId, data.taskId, fetch, token)
+      adminCommands.listLabels(data.projectId, fetch, { limit: 100 }),
+      adminCommands.getTaskLabels(data.projectId, data.taskId, fetch)
     ]).then(([allLabels, taskLabels]) => {
       labels = allLabels.data;
       if (!labelsInitialized) {
@@ -124,11 +122,6 @@
   ];
 
   async function handleSubmit(): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
     const errors: Record<string, string> = {};
     if (!title.trim()) errors.title = "Title is required";
 
@@ -156,7 +149,6 @@
           labelIds: selectedLabelIds
         },
         fetch,
-        token,
         { ifMatch: currentEtag ?? undefined }
       );
 
@@ -168,7 +160,7 @@
       };
     } catch (e) {
       if (isPreconditionFailed(e)) {
-        const latest = await adminCommands.getTaskWithEtag(data.projectId, data.taskId, fetch, token);
+        const latest = await adminCommands.getTaskWithEtag(data.projectId, data.taskId, fetch);
         currentEtag = latest.etag;
         title = latest.data.title;
         description = latest.data.description ?? "";
@@ -176,7 +168,7 @@
         status = latest.data.status;
         priority = latest.data.priority;
         dueDate = latest.data.dueDate?.split("T")[0] ?? "";
-        const latestLabels = await adminCommands.getTaskLabels(data.projectId, data.taskId, fetch, token);
+        const latestLabels = await adminCommands.getTaskLabels(data.projectId, data.taskId, fetch);
         selectedLabelIds = latestLabels.map((label) => label.id);
 
         return {

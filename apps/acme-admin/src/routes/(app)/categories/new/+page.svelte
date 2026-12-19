@@ -6,15 +6,13 @@ import { EntityFormPage } from "@inflatable-cookie/underlay/templates";
 import {
   consumeNavigationContext
 } from "@inflatable-cookie/underlay/runtime/navigation";
-import { slugify } from "@inflatable-cookie/underlay/utils/slug";
 import {
   goto } from "$app/navigation";
-  import { adminCommands,
-  type Category } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
+  import { adminCommands } from "@api-client";
   import { resolveRedirectTo } from "@inflatable-cookie/underlay/client/route-protection";
   import { extractApiError } from "#lib/utils/api-errors.js";
   import CategoryForm from "#lib/forms/CategoryForm.svelte";
+  import { DEFAULT_CATEGORY_COLOR, parseCategoryFormData } from "#lib/forms/category-form.js";
     
   // Navigation context
   const defaultBackHref = "/categories";
@@ -29,17 +27,13 @@ import {
 
   // Slug validation function
   async function validateSlug(slug: string) {
-    const token = auth.getToken();
-    if (!token) return { valid: false, message: "Not authenticated" };
-
     return await adminCommands.validateField(
       {
         entity: "category",
         field: "slug",
         value: slug
       },
-      window.fetch.bind(window),
-      token
+      window.fetch.bind(window)
     );
   }
 
@@ -47,23 +41,22 @@ import {
    * Handle form submission.
    */
   async function handleSubmit(formData: FormData): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
-    const name = String(formData.get("name") ?? "").trim();
-    const slug = String(formData.get("slug") ?? "").trim() || slugify(name);
-    const description = String(formData.get("description") ?? "").trim() || null;
-    const color = String(formData.get("color") ?? "#6366f1").trim();
-    const formIntent = String(formData.get("intent") ?? "save-close");
-    const formReturnTo = String(formData.get("returnTo") ?? "").trim() || null;
+    const {
+      name,
+      slug,
+      description,
+      color,
+      isActive,
+      intent: formIntent,
+      returnTo: formReturnTo
+    } = parseCategoryFormData(formData, { defaultSlugFromName: true });
 
     const buildValues = () => ({
       name,
       slug,
       description,
       color,
+      isActive,
       intent: formIntent
     });
 
@@ -83,9 +76,8 @@ import {
 
     try {
       const category = await adminCommands.createCategory(
-        { name, slug, description, color },
-        fetch,
-        token
+        { name, slug, description, color, isActive },
+        fetch
       );
 
       if (formIntent === "save-close") {
@@ -139,8 +131,8 @@ import {
       name: typeof formValues?.name === "string" ? formValues.name : "",
       slug: typeof formValues?.slug === "string" ? formValues.slug : "",
       description: typeof formValues?.description === "string" ? formValues.description : "",
-      color: typeof formValues?.color === "string" ? formValues.color : "#6366f1",
-      isActive: true
+      color: typeof formValues?.color === "string" ? formValues.color : DEFAULT_CATEGORY_COLOR,
+      isActive: typeof formValues?.isActive === "boolean" ? formValues.isActive : true
     }}
     errors={fieldErrors}
     cancelHref={backInfo.href}

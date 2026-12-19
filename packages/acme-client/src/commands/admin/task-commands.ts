@@ -33,10 +33,9 @@ import {
 export async function listTasks(
   projectId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: QueryParams
 ): Promise<PagedListResponse<TaskWithLabels>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const path = appendQueryParams(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks`,
     toSnakeQueryParams(query)
@@ -51,9 +50,8 @@ export async function getTask(
   projectId: string,
   taskId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Task> {
-  const result = await getTaskWithEtag(projectId, taskId, fetchFn, accessToken);
+  const result = await getTaskWithEtag(projectId, taskId, fetchFn);
   return result.data;
 }
 
@@ -61,9 +59,8 @@ export async function getTaskWithEtag(
   projectId: string,
   taskId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<WithEtag<Task>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.getWithMeta<SingleResponse<Task>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`
   );
@@ -80,9 +77,8 @@ export async function createTask(
   projectId: string,
   payload: CreateTaskPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Task> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<Task>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks`,
     payload
@@ -98,14 +94,12 @@ export async function updateTask(
   taskId: string,
   payload: UpdateTaskPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Task> {
   const result = await updateTaskWithEtag(
     projectId,
     taskId,
     payload,
-    fetchFn,
-    accessToken
+    fetchFn
   );
   return result.data;
 }
@@ -115,10 +109,9 @@ export async function updateTaskWithEtag(
   taskId: string,
   payload: UpdateTaskPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
   options?: { ifMatch?: string }
 ): Promise<WithEtag<Task>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const headers = options?.ifMatch ? { "If-Match": options.ifMatch } : undefined;
   const response = await http.patchWithMeta<SingleResponse<Task>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
@@ -138,9 +131,8 @@ export async function softDeleteTask(
   projectId: string,
   taskId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.delete(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`
   );
@@ -153,9 +145,8 @@ export async function reorderTasks(
   projectId: string,
   payload: ReorderPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<ReorderResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.put<ReorderResult>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks/reorder`,
     payload
@@ -169,9 +160,8 @@ export async function batchDeleteTasks(
   projectId: string,
   payload: BatchDeletePayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<BatchDeleteResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.post<BatchDeleteResult>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks:batch-delete`,
     payload
@@ -185,9 +175,8 @@ export async function batchUpdateTaskStatus(
   projectId: string,
   payload: BatchUpdateTaskStatusPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<BatchUpdateResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.post<BatchUpdateResult>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks/batch-update`,
     payload

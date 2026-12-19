@@ -22,10 +22,10 @@
   let currentEtag = $state<string | null>(null);
 
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
+    async (fetch) => {
       const [labelResult, project] = await Promise.all([
-        adminCommands.getLabelWithEtag(data.projectId, data.labelId, fetch, token),
-        adminCommands.getProject(data.projectId, fetch, token)
+        adminCommands.getLabelWithEtag(data.projectId, data.labelId, fetch),
+        adminCommands.getProject(data.projectId, fetch)
       ]);
       return { label: labelResult.data, labelEtag: labelResult.etag, project };
     },
@@ -69,11 +69,6 @@
   );
 
   async function handleSubmit(formData: FormData): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
     const name = String(formData.get("name") ?? "").trim();
     const color = String(formData.get("color") ?? "").trim();
 
@@ -96,7 +91,6 @@
         data.labelId,
         { name, color: color || undefined },
         fetch,
-        token,
         { ifMatch: currentEtag ?? undefined }
       );
 
@@ -108,7 +102,7 @@
       };
     } catch (e) {
       if (isPreconditionFailed(e)) {
-        const latest = await adminCommands.getLabelWithEtag(data.projectId, data.labelId, fetch, token);
+        const latest = await adminCommands.getLabelWithEtag(data.projectId, data.labelId, fetch);
         currentEtag = latest.etag;
         nameValue = latest.data.name;
         colorValue = latest.data.color || "#6366f1";

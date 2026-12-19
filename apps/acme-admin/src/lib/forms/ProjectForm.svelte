@@ -56,7 +56,13 @@ import {
     fetchCategories?: (options?: SuggestionRequestOptions) => Promise<Category[]>;
     initialCategorySelection?: ReturnType<typeof categoryToSelectable> | null;
     /** Function to create a new category inline */
-    createCategory?: (name: string, slug: string, description: string | null, color: string | null) => Promise<Category>;
+    createCategory?: (
+      name: string,
+      slug: string,
+      description: string | null,
+      color: string | null,
+      isActive?: boolean
+    ) => Promise<Category>;
     intent?: "save" | "save-close";
     errors?: Record<string, string> | null;
     cancelHref?: string;
@@ -181,8 +187,8 @@ import {
         placeholder="Select a category…"
         createLabel="Add new category"
         createCategory={createCategory
-          ? async (name, slug, description, color) => categoryToSelectable(
-              await createCategory(name, slug, description, color)
+          ? async (name, slug, description, color, isActive) => categoryToSelectable(
+              await createCategory(name, slug, description, color, isActive)
             )
           : undefined}
         error={errors?.categoryId ?? null}
@@ -251,10 +257,10 @@ import {
 
 <FormActions align="end" showTopBorder>
   <div class="project-form__actions" bind:this={actionBarElement}>
-    <input type="hidden" name="intent" value={intent} />
+    <input type="hidden" data-underlay-ignore-dirty name="intent" value={intent} />
 
     {#if returnTo}
-      <input type="hidden" name="returnTo" value={returnTo} />
+      <input type="hidden" data-underlay-ignore-dirty name="returnTo" value={returnTo} />
     {/if}
 
     <Button type="button" variant="ghost" onClick={handleCancel}>

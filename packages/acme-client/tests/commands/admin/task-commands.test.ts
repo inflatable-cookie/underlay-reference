@@ -24,8 +24,7 @@ describe("admin task command endpoints", () => {
     const result = await batchDeleteTasks(
       "proj 123",
       { ids: ["task_1", "task_2"] },
-      fetch,
-      "access_token"
+      fetch
     );
 
     expect(postMock).toHaveBeenCalledWith(
@@ -45,8 +44,7 @@ describe("admin task command endpoints", () => {
         ids: ["task_1", "task_2", "task_3"],
         status: "completed",
       },
-      fetch,
-      "access_token"
+      fetch
     );
 
     expect(postMock).toHaveBeenCalledWith(

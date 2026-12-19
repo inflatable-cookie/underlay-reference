@@ -47,7 +47,7 @@ function hasValidToken(): boolean {
  * Fetch a new CSRF token from the server.
  */
 async function fetchCsrfToken(fetchFn: typeof fetch): Promise<string> {
-  const http = getHttpClient({ fetchFn, credentials: "include" });
+  const http = getHttpClient({ fetchFn, credentials: "include", auth: false });
   const response = await http.get<{ data: { csrfToken: string } }>(
     "/v1/auth/csrf-token"
   );

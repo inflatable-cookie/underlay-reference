@@ -8,7 +8,6 @@
 	import Image from "lucide-svelte/icons/image";
 	import Settings from "lucide-svelte/icons/settings";
 	import Box from "lucide-svelte/icons/box";
-	import { auth } from "#lib/stores/auth.js";
 
 	let stats = $state<DashboardStats | null>(null);
 	let statsError = $state<string | null>(null);
@@ -37,25 +36,19 @@
 	);
 
 	onMount(async () => {
-		const token = auth.getToken();
-		if (token) {
-			// Fetch dashboard stats
-			try {
-				stats = await adminCommands.getDashboardStats(fetch, token);
-			} catch (err) {
-				statsError = err instanceof Error ? err.message : "Failed to fetch stats";
-			}
+		// Fetch dashboard stats
+		try {
+			stats = await adminCommands.getDashboardStats(fetch);
+		} catch (err) {
+			statsError = err instanceof Error ? err.message : "Failed to fetch stats";
+		}
 
-			// Fetch recent activity
-			try {
-				const activityResponse = await adminCommands.listActivity(fetch, token, { limit: 10 });
-				recentActivity = activityResponse.data;
-			} catch (err) {
-				activityError = err instanceof Error ? err.message : "Failed to fetch activity";
-			}
-		} else {
-			statsError = "Not authenticated";
-			activityError = "Not authenticated";
+		// Fetch recent activity
+		try {
+			const activityResponse = await adminCommands.listActivity(fetch, { limit: 10 });
+			recentActivity = activityResponse.data;
+		} catch (err) {
+			activityError = err instanceof Error ? err.message : "Failed to fetch activity";
 		}
 		statsLoading = false;
 		activityLoading = false;

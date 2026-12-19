@@ -22,7 +22,6 @@
     adminCommands,
     type Project
   } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
   import { useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
   import { getProjectStatusTone } from "#lib/utils/accents.js";
 
@@ -34,8 +33,7 @@
 
   // Project data loader
   async function projectLoader(fetch: typeof window.fetch, token: string | null) {
-    if (!token) throw new Error("Not authenticated");
-    const projectResult = await adminCommands.getProject(data.projectId, fetch, token);
+    const projectResult = await adminCommands.getProject(data.projectId, fetch);
     project = projectResult;
     return projectResult;
   }
@@ -52,9 +50,7 @@
 
   async function handleDelete() {
     if (!project) return;
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    await adminCommands.softDeleteProject(project.id, fetch, token);
+    await adminCommands.softDeleteProject(project.id, fetch);
     toastStore.push({ variant: "success", message: "Project deleted" });
     await goto("/projects");
   }

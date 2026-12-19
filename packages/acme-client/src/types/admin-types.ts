@@ -31,6 +31,7 @@ export interface CreateCategoryPayload {
   slug: string;
   description?: string | null;
   color?: string | null;
+  isActive?: boolean;
 }
 
 export interface UpdateCategoryPayload {

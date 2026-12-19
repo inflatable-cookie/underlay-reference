@@ -42,20 +42,20 @@
   }
 
   async function dataLoader(id: string, fetch: typeof globalThis.fetch, token: string) {
-    return normalizeTask(await adminCommands.getScheduledTask(id, fetch, token));
+    return normalizeTask(await adminCommands.getScheduledTask(id, fetch));
   }
 
   async function jobRunsLoader(task: SystemScheduledTaskDetailItem, fetch: typeof globalThis.fetch, token: string) {
-    const jobs = await adminCommands.listJobs(fetch, token, { jobType: task.jobType, limit: 50 });
+    const jobs = await adminCommands.listJobs(fetch, { jobType: task.jobType, limit: 50 });
     return { data: jobs.data.map(normalizeJob), total: jobs.total, hasMore: jobs.hasMore };
   }
 
   async function toggleAction(task: SystemScheduledTaskDetailItem, fetch: typeof globalThis.fetch, token: string) {
-    await adminCommands.toggleScheduledTask(task.id, !task.enabled, fetch, token);
+    await adminCommands.toggleScheduledTask(task.id, !task.enabled, fetch);
   }
 
   async function triggerAction(task: SystemScheduledTaskDetailItem, fetch: typeof globalThis.fetch, token: string) {
-    const result = await adminCommands.triggerScheduledTask(task.id, fetch, token);
+    const result = await adminCommands.triggerScheduledTask(task.id, fetch);
     return { jobId: result.jobId };
   }
 </script>

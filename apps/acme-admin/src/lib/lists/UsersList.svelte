@@ -31,9 +31,8 @@
     onQueryChange
   }: Props = $props();
 
-  const dataLoader: UsersListLoader<User> = async (fetchFn, token, nextQuery) => {
-    if (!token) throw new Error("Not authenticated");
-    const response = await adminCommands.listUsers(fetchFn, token, nextQuery);
+  const dataLoader: UsersListLoader<User> = async (fetchFn, _token, nextQuery) => {
+    const response = await adminCommands.listUsers(fetchFn, nextQuery);
     const result = toPagedListResult(response);
     return { data: result.data, total: result.total ?? 0, hasMore: result.hasMore };
   };

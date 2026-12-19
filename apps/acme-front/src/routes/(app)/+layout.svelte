@@ -1,11 +1,19 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
-  import { auth, currentUser, authLoading } from "#lib/stores/auth.js";
+  import { configureAuth } from "@inflatable-cookie/underlay/runtime/auth";
+  import { auth, authLoading, currentUser } from "#lib/stores/auth.js";
   import { Button } from "@inflatable-cookie/poodle-svelte";
   import { PageLoading } from "@inflatable-cookie/poodle-svelte";
   import LogOut from "lucide-svelte/icons/log-out";
   import User from "lucide-svelte/icons/user";
+
+  configureAuth({
+    getToken: () => auth.getToken(),
+    onRefresh: auth.getRefreshHandler(),
+    getAuthLoading: () => $authLoading,
+    getCurrentUser: () => $currentUser
+  });
 
   let { children } = $props();
 

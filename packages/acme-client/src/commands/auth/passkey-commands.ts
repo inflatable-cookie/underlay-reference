@@ -21,9 +21,8 @@ import { appendPageListParams } from "@inflatable-cookie/underlay/client/page-li
 
 export async function passkeyRegisterStart(
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<PasskeyStartResponse> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<PasskeyStartResponse>>("/v1/auth/passkeys/register/start", {});
   return response.data;
 }
@@ -31,27 +30,24 @@ export async function passkeyRegisterStart(
 export async function passkeyRegisterFinish(
   payload: PasskeyRegisterFinishRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   await http.post<void>("/v1/auth/passkeys/register/finish", payload);
 }
 
 /** @deprecated Use passkeyRegisterStart instead */
 export async function passkeyConnectStart(
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<PasskeyStartResponse> {
-  return passkeyRegisterStart(fetchFn, accessToken);
+  return passkeyRegisterStart(fetchFn);
 }
 
 /** @deprecated Use passkeyRegisterFinish instead */
 export async function passkeyConnectFinish(
   payload: PasskeyRegisterFinishRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  return passkeyRegisterFinish(payload, fetchFn, accessToken);
+  return passkeyRegisterFinish(payload, fetchFn);
 }
 
 // ============================================================================
@@ -60,9 +56,8 @@ export async function passkeyConnectFinish(
 
 export async function listPasskeys(
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<PasskeyCredential[]> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const passkeys: PasskeyCredential[] = [];
   let page = 1;
   while (true) {
@@ -78,9 +73,8 @@ export async function listPasskeys(
 export async function deletePasskey(
   credentialId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   await http.delete<void>(`/v1/auth/passkeys/${credentialId}`);
 }
 
@@ -88,9 +82,8 @@ export async function renamePasskey(
   credentialId: string,
   payload: PasskeyRenameRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   await http.patch<void>(`/v1/auth/passkeys/${credentialId}`, payload);
 }
 
@@ -102,7 +95,7 @@ export async function passkeyLoginStart(
   payload: PasskeyLoginStartRequest,
   fetchFn: typeof fetch,
 ): Promise<PasskeyStartResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include' });
+  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
   const response = await http.post<SingleResponse<PasskeyStartResponse>>("/v1/auth/passkeys/login/start", payload);
   return response.data;
 }
@@ -111,7 +104,7 @@ export async function passkeyLoginFinish(
   payload: PasskeyLoginFinishRequest,
   fetchFn: typeof fetch,
 ): Promise<LoginResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include' });
+  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
   const response = await http.post<SingleResponse<LoginResponse>>("/v1/auth/passkeys/login/finish", payload);
   return response.data;
 }
@@ -123,9 +116,8 @@ export async function passkeyLoginFinish(
 export async function passkeyVerifyStart(
   purpose: EmailTotpPurpose,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<PasskeyStartResponse> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<PasskeyStartResponse>>(
     "/v1/auth/passkeys/verify/start",
     { purpose }
@@ -136,9 +128,8 @@ export async function passkeyVerifyStart(
 export async function passkeyVerifyFinish(
   payload: PasskeyVerifyFinishRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<VerificationSessionResponse> {
-  const http = getHttpClient({ fetchFn, accessToken });
+  const http = getHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<VerificationSessionResponse>>(
     "/v1/auth/passkeys/verify/finish",
     payload

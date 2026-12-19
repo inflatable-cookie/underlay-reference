@@ -29,19 +29,19 @@
   {backLabel}
   {query}
   {onQueryChange}
-  dataLoader={async (fetch, token, request) => {
-    const response = await adminCommands.listScheduledTasks(fetch, token, {
+  dataLoader={async (fetch, _token, request) => {
+    const response = await adminCommands.listScheduledTasks(fetch, {
       enabled: request.enabled,
       page: request.page,
       limit: request.limit
     });
     return toPagedListResult<ScheduledTaskSummary>(response);
   }}
-  triggerAction={async (task, fetch, token) => {
-    const result = await adminCommands.triggerScheduledTask(task.id, fetch, token);
+  triggerAction={async (task, fetch) => {
+    const result = await adminCommands.triggerScheduledTask(task.id, fetch);
     return { jobId: result.jobId };
   }}
-  toggleAction={async (task, fetch, token) => {
-    await adminCommands.toggleScheduledTask(task.id, !task.enabled, fetch, token);
+  toggleAction={async (task, fetch) => {
+    await adminCommands.toggleScheduledTask(task.id, !task.enabled, fetch);
   }}
 />

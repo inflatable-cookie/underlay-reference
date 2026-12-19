@@ -238,6 +238,7 @@ pub async fn create_category(
     slug: &str,
     description: Option<&str>,
     color: Option<&str>,
+    is_active: Option<bool>,
 ) -> Result<CategoryRow, sqlx::Error> {
     let mut tx = crate::reorder_lock::begin(pool).await?;
     // Categories reorder in the global scope (no parent), so the whole-table
@@ -245,8 +246,8 @@ pub async fn create_category(
     crate::reorder_lock::lock_all(&mut tx, "acme.categories").await?;
     let row = sqlx::query_as::<_, CategoryRow>(
         r#"
-        INSERT INTO acme.categories (id, name, slug, description, color)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO acme.categories (id, name, slug, description, color, is_active)
+        VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING id, name, slug, description, color, weight, is_active, created_at, updated_at, deleted_at
         "#,
     )
@@ -255,6 +256,7 @@ pub async fn create_category(
     .bind(slug)
     .bind(description)
     .bind(color)
+    .bind(is_active.unwrap_or(true))
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
