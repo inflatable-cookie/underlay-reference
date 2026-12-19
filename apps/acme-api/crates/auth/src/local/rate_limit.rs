@@ -63,7 +63,8 @@ impl AcmeLocalAuthService {
         .await
     }
 
-    /// Check rate limit for passkey registration start.
+    /// Count a passkey registration. Called at start only: finish needs the
+    /// single-use state that start issues.
     pub(super) async fn check_passkey_register_rate_limit(&self, user_id: Uuid) -> AuthResult<()> {
         self.enforce_hourly_rate_limit(
             &format!("passkey_register:{}", user_id),
@@ -73,13 +74,19 @@ impl AcmeLocalAuthService {
     }
 
     /// Check rate limit for passkey login start.
+    ///
+    /// Keyed per client, so one caller cannot use up another's slots. With no
+    /// client IP, only a sign-in that names an email is limited.
     pub(super) async fn check_passkey_login_rate_limit(
         &self,
         email: Option<&str>,
+        ip: Option<&str>,
     ) -> AuthResult<()> {
-        let key = match email {
-            Some(email) => format!("passkey_login:{}", email.to_lowercase()),
-            None => "passkey_login:discoverable".to_string(),
+        let key = match (email, ip) {
+            (Some(email), Some(ip)) => format!("passkey_login:{}:{}", email.to_lowercase(), ip),
+            (Some(email), None) => format!("passkey_login:{}", email.to_lowercase()),
+            (None, Some(ip)) => format!("passkey_login_discoverable:{}", ip),
+            (None, None) => return Ok(()),
         };
 
         self.enforce_hourly_rate_limit(&key, self.config.passkey_login_rate_limit_per_hour)

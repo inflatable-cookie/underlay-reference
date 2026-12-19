@@ -286,3 +286,7 @@ mod client_ip_tests;
 #[cfg(test)]
 #[path = "../../../tests/routes/csrf_tests.rs"]
 mod csrf_tests;
+
+#[cfg(test)]
+#[path = "../../../tests/routes/passkey_limit_tests.rs"]
+mod passkey_limit_tests;

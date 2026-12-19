@@ -263,8 +263,8 @@ impl AcmeLocalAuthService {
         credential: RegisterPublicKeyCredential,
         display_name: Option<&str>,
     ) -> AuthResult<Credential> {
-        self.check_passkey_register_rate_limit(user_id).await?;
-
+        // Not rate limited: start counted this registration, and its state is
+        // consumed here, so it finishes at most once.
         let value = self
             .consume_user_auth_state(user_id, state_id, "passkey_registration")
             .await?
@@ -323,8 +323,9 @@ impl AcmeLocalAuthService {
     pub async fn passkey_login_start(
         &self,
         email: Option<&str>,
+        ip: Option<&str>,
     ) -> AuthResult<underlay_auth::webauthn::StartPasskeyAuthenticationResponse> {
-        self.check_passkey_login_rate_limit(email).await?;
+        self.check_passkey_login_rate_limit(email, ip).await?;
 
         if let Some(email) = email {
             let Some(user) = self.find_user_by_email(email).await? else {
