@@ -405,7 +405,7 @@ The deprecated `PUBLIC_*` URL bridge is gone, leaving
 `app.urls.api_base_url` as the only API base URL source; the Effigy dev
 profiles still export `EFFIGY_PROFILE_API_PUBLIC_URL` for it.
 Transaction pooling must use a positive statement cache capacity or leave it
-unset. During a rolling upgrade to Underlay 0.19, old and new security-alert cooldown lock keys
+unset. During a rolling upgrade to Underlay 0.15, old and new security-alert cooldown lock keys
 are different, so instances on different versions can emit duplicate alerts
 until the rollout completes. Coordinate the rollout or tolerate that window.
 
