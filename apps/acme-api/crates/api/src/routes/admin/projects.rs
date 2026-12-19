@@ -167,10 +167,10 @@ pub struct ListProjectsQuery {
 /// List projects with counts (admin).
 ///
 /// Supports filtering and sorting via query parameters:
-/// - `sort=name:asc,weight:desc,categoryName:asc`
-/// - `filter[categoryId]=<uuid>`
+/// - `sort=name:asc,weight:desc,category_name:asc`
+/// - `filter[category_id]=<uuid>`
 /// - `filter[status]=active`
-/// - `filter[ownerId]=<uuid>`
+/// - `filter[owner_id]=<uuid>`
 pub async fn list_projects(
     AdminUser(_user): AdminUser,
     State(state): State<AppState>,

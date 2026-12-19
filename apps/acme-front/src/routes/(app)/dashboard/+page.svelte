@@ -24,7 +24,6 @@
   import Plus from "lucide-svelte/icons/plus";
   import FolderOpen from "lucide-svelte/icons/folder-open";
 
-  import { auth, authLoading, currentUser } from "#lib/stores/auth.js";
   import * as userCommands from "@api-client/commands/user-commands.js";
   import type { UserProject } from "@api-client/commands/user-commands.js";
 
@@ -32,20 +31,14 @@
 
   // Fetch projects
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const projects = await userCommands.listProjects(fetch, token);
+    async (fetch) => {
+      const projects = await userCommands.listProjects(fetch);
       return { projects };
     },
     {
-      getToken: () => auth.getToken(),
       defaultValue: { projects: [] as UserProject[] }
     }
   );
-
-  // Trigger fetch when auth is ready
-  $effect(() => {
-    pageData.tryFetch($authLoading, $currentUser);
-  });
 
   // Create project dialog state
   let showCreateDialog = $state(false);
@@ -105,12 +98,6 @@
   async function handleCreateProject() {
     if (!newProjectName.trim() || creating) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      toastStore.push({ variant: "error", message: "Not authenticated" });
-      return;
-    }
-
     creating = true;
 
     try {
@@ -119,8 +106,7 @@
           name: newProjectName.trim(),
           description: prepareNightfireForSave(newProjectDescription) ?? null
         },
-        fetch,
-        token
+        fetch
       );
       toastStore.push({ variant: "success", message: "Project created" });
       showCreateDialog = false;

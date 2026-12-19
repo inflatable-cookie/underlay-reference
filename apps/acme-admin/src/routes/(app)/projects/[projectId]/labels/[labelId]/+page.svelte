@@ -16,8 +16,7 @@
   let label = $state<Label | null>(null);
 
   async function labelLoader(fetch: typeof window.fetch, token: string | null) {
-    if (!token) throw new Error("Not authenticated");
-    const nextLabel = await adminCommands.getLabel(data.projectId, data.labelId, fetch, token);
+    const nextLabel = await adminCommands.getLabel(data.projectId, data.labelId, fetch);
     label = nextLabel;
     return nextLabel;
   }

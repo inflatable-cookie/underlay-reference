@@ -24,9 +24,8 @@ import { getAdminHttpClient } from "../../utils/client-factory.js";
 export async function validateField(
   payload: ValidateFieldPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<ValidationResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.post<ValidationResult>(
     "/v1/admin/validate-field",
     payload

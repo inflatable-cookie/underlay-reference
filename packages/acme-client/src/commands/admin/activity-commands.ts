@@ -9,10 +9,9 @@ import { getAdminHttpClient } from "../../utils/client-factory.js";
  */
 export async function listActivity(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: ListActivityQuery
 ): Promise<ActivityListResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
 
   const params = new URLSearchParams();
   if (query?.action) params.set("action", query.action);
@@ -32,10 +31,9 @@ export async function listActivity(
 export async function listActivityForUser(
   userId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: ListActivityQuery
 ): Promise<ActivityListResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
 
   const params = new URLSearchParams();
   if (query?.page !== undefined) params.set("page", String(query.page));

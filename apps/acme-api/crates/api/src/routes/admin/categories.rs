@@ -99,6 +99,7 @@ pub struct CreateCategoryRequest {
     pub slug: String,
     pub description: Option<String>,
     pub color: Option<String>,
+    pub is_active: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -246,6 +247,7 @@ pub async fn create_category(
         &req.slug,
         req.description.as_deref(),
         req.color.as_deref(),
+        req.is_active,
     )
     .await
     {

@@ -30,8 +30,8 @@ import {
 
   // Fetch user profile when auth is ready
   const profileData = useAuthenticatedData(
-    async (fetch, token) => {
-      return await accountCommands.getProfile(fetch, token);
+    async (fetch) => {
+      return await accountCommands.getProfile(fetch);
     },
     {
       defaultValue: null as UserProfile | null
@@ -182,12 +182,6 @@ import {
   ];
 
   const handleSubmit = async () => {
-    const token = auth.getToken();
-    if (!token) {
-      saveError = "Not authenticated";
-      return;
-    }
-
     saving = true;
     saveError = null;
     saveSuccess = null;
@@ -206,7 +200,7 @@ import {
     };
 
     try {
-      await accountCommands.updateProfile(updates, fetch, token);
+      await accountCommands.updateProfile(updates, fetch);
       // Reload local profile data
       await profileData.refetch();
       saveSuccess = "Profile saved successfully";

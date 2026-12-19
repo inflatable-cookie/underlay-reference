@@ -150,12 +150,14 @@ export {
 // Client factory (for apps to configure)
 export {
   configureAcmeClient,
+  configureAcmeClientAuth,
   getHttpClient,
   getAdminHttpClient,
   getFrontHttpClient,
   getSharedHttpClient,
 } from "./utils/client-factory.js";
 export type {
+  AcmeClientAuthConfig,
   AcmeClientConfig,
   HttpClientOptions,
   Audience,

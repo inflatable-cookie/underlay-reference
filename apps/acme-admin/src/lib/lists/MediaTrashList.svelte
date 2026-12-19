@@ -23,15 +23,15 @@
   });
 
   async function dataLoader(fetch: typeof globalThis.fetch, token: string, query: QueryParams) {
-    return await mediaCommands.listMediaTrash(fetch, token, query);
+    return await mediaCommands.listMediaTrash(fetch, query);
   }
 
   async function restoreAction(media: SystemMediaTrashItem, fetch: typeof globalThis.fetch, token: string) {
-    await mediaCommands.restoreMedia(media.id, fetch, token);
+    await mediaCommands.restoreMedia(media.id, fetch);
   }
 
   async function purgeAction(media: SystemMediaTrashItem, fetch: typeof globalThis.fetch, token: string) {
-    await mediaCommands.purgeMedia(media.id, fetch, token);
+    await mediaCommands.purgeMedia(media.id, fetch);
   }
 </script>
 

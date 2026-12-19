@@ -17,8 +17,8 @@
   {active}
   {onCountChange}
   getActionTone={getActivityTone}
-  dataLoader={async (id, fetchFn, token, request) => {
-    return await adminCommands.listActivityForUser(id, fetchFn, token, {
+  dataLoader={async (id, fetchFn, _token, request) => {
+    return await adminCommands.listActivityForUser(id, fetchFn, {
       page: request.page,
       limit: request.limit
     });

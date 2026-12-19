@@ -13,10 +13,10 @@ import {
   type UserStatus,
   UserRole as UserRoleConst,
   UserStatus as UserStatusConst } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
   import { resolveRedirectTo } from "@inflatable-cookie/underlay/client/route-protection";
   import { extractApiError } from "#lib/utils/api-errors.js";
   import UserForm from "#lib/forms/UserForm.svelte";
+  import { parseFormBoolean } from "#lib/forms/category-form.js";
   
   const defaultBackHref = "/users";
   const { backInfo, returnTo } = consumeNavigationContext("Back to users", defaultBackHref);
@@ -28,16 +28,11 @@ import {
   let intent = $state<"save" | "save-close">("save-close");
 
   async function handleSubmit(formData: FormData): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
     const email = String(formData.get("email") ?? "").trim();
     const displayName = String(formData.get("displayName") ?? "").trim() || null;
     const role = String(formData.get("role") ?? UserRoleConst.User).trim();
     const status = String(formData.get("status") ?? UserStatusConst.Active).trim();
-    const sendPasswordReset = String(formData.get("sendPasswordReset") ?? "true") === "true";
+    const sendPasswordReset = parseFormBoolean(formData, "sendPasswordReset", true);
     const formIntent = String(formData.get("intent") ?? "save-close");
     const formReturnTo = String(formData.get("returnTo") ?? "").trim() || null;
 
@@ -68,8 +63,7 @@ import {
     try {
       const user = await adminCommands.createUser(
         { email, displayName, role: role as UserRole, status: status as UserStatus, sendPasswordReset },
-        fetch,
-        token
+        fetch
       );
 
       if (formIntent === "save-close") {

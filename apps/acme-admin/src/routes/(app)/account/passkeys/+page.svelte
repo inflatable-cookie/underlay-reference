@@ -28,8 +28,8 @@ import {
 
   // Page data - fetched when auth is ready
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const passkeyList = await authCommands.listPasskeys(fetch, token).catch(() => []);
+    async (fetch) => {
+      const passkeyList = await authCommands.listPasskeys(fetch).catch(() => []);
       return { passkeys: passkeyList as PasskeyCredential[] };
     },
     {
@@ -116,12 +116,6 @@ import {
   const saveRenamePasskey = async (credentialId: string) => {
     if (renamePasskeyBusy) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      passkeyError = "Not authenticated";
-      return;
-    }
-
     const displayName = renamePasskeyValue.trim();
     if (!displayName) {
       passkeyError = "Passkey name is required.";
@@ -131,7 +125,7 @@ import {
     renamePasskeyBusy = true;
 
     try {
-      await authCommands.renamePasskey(credentialId, { displayName }, fetch, token);
+      await authCommands.renamePasskey(credentialId, { displayName }, fetch);
       cancelRenamePasskey();
       passkeySuccess = "Passkey renamed.";
       await pageData.refetch();
@@ -152,16 +146,10 @@ import {
   const confirmDeletePasskey = async () => {
     if (!deletePasskeyId || deletePasskeyBusy) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      passkeyError = "Not authenticated";
-      return;
-    }
-
     deletePasskeyBusy = true;
 
     try {
-      await authCommands.deletePasskey(deletePasskeyId, fetch, token);
+      await authCommands.deletePasskey(deletePasskeyId, fetch);
       passkeySuccess = "Passkey deleted.";
       deletePasskeyOpen = false;
       deletePasskeyId = null;
@@ -179,12 +167,6 @@ import {
 
     if (passkeyBusy) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      passkeyError = "Not authenticated";
-      return;
-    }
-
     if (!("PublicKeyCredential" in window) || !navigator.credentials) {
       passkeyError = "Passkeys are not supported in this browser.";
       return;
@@ -193,7 +175,7 @@ import {
     passkeyBusy = true;
 
     try {
-      const startData = await authCommands.passkeyConnectStart(fetch, token) as PasskeyStartResponse;
+      const startData = await authCommands.passkeyConnectStart(fetch) as PasskeyStartResponse;
       const publicKey = toPublicKeyCreationOptions(startData.options);
 
       if (!publicKey.challenge) {
@@ -216,7 +198,7 @@ import {
         stateId: startData.stateId,
         credential: credentialCreationToJson(cred),
         displayName: displayName?.trim() || undefined
-      }, fetch, token);
+      }, fetch);
 
       passkeySuccess = "Passkey added.";
       await pageData.refetch();

@@ -11,7 +11,6 @@
   import type { PageData } from "./$types";
   import { goto } from "$app/navigation";
   import { adminCommands, type Label, type Project, type Task } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
   import { Code, Pill, TimeAgo } from "@inflatable-cookie/poodle-svelte";
   import { getTaskPriorityTone, getTaskStatusTone } from "#lib/utils/accents.js";
 
@@ -26,12 +25,10 @@
   let labels = $state<Label[]>([]);
 
   async function taskLoader(fetch: typeof window.fetch, token: string | null) {
-    if (!token) throw new Error("Not authenticated");
-
     const [nextTask, nextProject, nextLabels] = await Promise.all([
-      adminCommands.getTask(data.projectId, data.taskId, fetch, token),
-      adminCommands.getProject(data.projectId, fetch, token),
-      adminCommands.getTaskLabels(data.projectId, data.taskId, fetch, token)
+      adminCommands.getTask(data.projectId, data.taskId, fetch),
+      adminCommands.getProject(data.projectId, fetch),
+      adminCommands.getTaskLabels(data.projectId, data.taskId, fetch)
     ]);
 
     task = nextTask;
@@ -85,9 +82,7 @@
 
   async function handleDelete() {
     if (!task) return;
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    await adminCommands.softDeleteTask(data.projectId, task.id, fetch, token);
+    await adminCommands.softDeleteTask(data.projectId, task.id, fetch);
     await goto(`/projects/${data.projectId}`);
   }
 

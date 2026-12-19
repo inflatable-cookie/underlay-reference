@@ -26,10 +26,9 @@ import {
 export async function listLabels(
   projectId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: QueryParams
 ): Promise<PagedListResponse<Label>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const path = appendQueryParams(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/labels`,
     toSnakeQueryParams(query)
@@ -44,9 +43,8 @@ export async function getLabel(
   projectId: string,
   labelId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Label> {
-  const result = await getLabelWithEtag(projectId, labelId, fetchFn, accessToken);
+  const result = await getLabelWithEtag(projectId, labelId, fetchFn);
   return result.data;
 }
 
@@ -54,9 +52,8 @@ export async function getLabelWithEtag(
   projectId: string,
   labelId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<WithEtag<Label>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.getWithMeta<SingleResponse<Label>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/labels/${encodeURIComponent(labelId)}`
   );
@@ -73,9 +70,8 @@ export async function createLabel(
   projectId: string,
   payload: CreateLabelPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Label> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<Label>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/labels`,
     payload
@@ -91,14 +87,12 @@ export async function updateLabel(
   labelId: string,
   payload: UpdateLabelPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Label> {
   const result = await updateLabelWithEtag(
     projectId,
     labelId,
     payload,
-    fetchFn,
-    accessToken
+    fetchFn
   );
   return result.data;
 }
@@ -108,10 +102,9 @@ export async function updateLabelWithEtag(
   labelId: string,
   payload: UpdateLabelPayload,
   fetchFn: typeof fetch,
-  accessToken: string,
   options?: { ifMatch?: string }
 ): Promise<WithEtag<Label>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const headers = options?.ifMatch ? { "If-Match": options.ifMatch } : undefined;
   const response = await http.patchWithMeta<SingleResponse<Label>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/labels/${encodeURIComponent(labelId)}`,
@@ -131,9 +124,8 @@ export async function softDeleteLabel(
   projectId: string,
   labelId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.delete(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/labels/${encodeURIComponent(labelId)}`
   );
@@ -146,9 +138,8 @@ export async function getTaskLabels(
   projectId: string,
   taskId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Label[]> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.get<ListResponse<Label>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/labels`
   );
@@ -163,9 +154,8 @@ export async function setTaskLabels(
   taskId: string,
   payload: SetLabelsPayload,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<Label[]> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.put<ListResponse<Label>>(
     `/v1/admin/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/labels`,
     payload

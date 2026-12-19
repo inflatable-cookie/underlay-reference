@@ -28,7 +28,6 @@
     type UserRole,
     UserRole as UserRoleConst
   } from "@api-client";
-  import { auth } from "#lib/stores/auth.js";
   import { UserActivityTab, UserSessionsTab } from "#lib/lists/index.js";
   import {
     getUserRoleTone,
@@ -51,8 +50,7 @@
   let sessionsCount = $state<number | null>(null);
 
   async function userLoader(fetch: typeof window.fetch, token: string | null) {
-    if (!token) throw new Error("Not authenticated");
-    const result = await adminCommands.getUser(data.userId, fetch, token);
+    const result = await adminCommands.getUser(data.userId, fetch);
     user = result;
     return result;
   }
@@ -108,11 +106,8 @@
 
   async function handleSuspend() {
     if (!user) return;
-    const token = auth.getToken();
-    if (!token) return;
-
     try {
-      await adminCommands.suspendUser(user.id, fetch, token);
+      await adminCommands.suspendUser(user.id, fetch);
       toastStore.push({ variant: "success", message: "User suspended" });
       reloadRevision += 1;
     } catch (error) {
@@ -123,11 +118,8 @@
 
   async function handleUnsuspend() {
     if (!user) return;
-    const token = auth.getToken();
-    if (!token) return;
-
     try {
-      await adminCommands.unsuspendUser(user.id, fetch, token);
+      await adminCommands.unsuspendUser(user.id, fetch);
       toastStore.push({ variant: "success", message: "User reactivated" });
       reloadRevision += 1;
     } catch (error) {
@@ -138,12 +130,9 @@
 
   async function handleRoleChange() {
     if (!user) return;
-    const token = auth.getToken();
-    if (!token) return;
-
     updatingRole = true;
     try {
-      await adminCommands.updateUserRole(user.id, { role: selectedRole }, fetch, token);
+      await adminCommands.updateUserRole(user.id, { role: selectedRole }, fetch);
       toastStore.push({ variant: "success", message: "Role updated" });
       showRoleDialog = false;
       reloadRevision += 1;

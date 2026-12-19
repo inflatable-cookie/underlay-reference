@@ -10,10 +10,9 @@ import { getAdminHttpClient } from "../../utils/client-factory.js";
 
 export async function listScheduledTasks(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: ListScheduledTasksQuery
 ): Promise<ScheduledTaskListResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
 
   const params = new URLSearchParams();
   if (query?.enabled !== undefined) params.set("enabled", String(query.enabled));
@@ -34,9 +33,8 @@ export async function listScheduledTasks(
 export async function getScheduledTask(
   taskId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<ScheduledTaskDetail> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.get<SingleResponse<ScheduledTaskDetail>>(
     `/v1/admin/scheduled-tasks/${encodeURIComponent(taskId)}`
   );
@@ -47,9 +45,8 @@ export async function toggleScheduledTask(
   taskId: string,
   enabled: boolean,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.post(
     `/v1/admin/scheduled-tasks/${encodeURIComponent(taskId)}/toggle`,
     { enabled }
@@ -59,9 +56,8 @@ export async function toggleScheduledTask(
 export async function triggerScheduledTask(
   taskId: string,
   fetchFn: typeof fetch,
-  accessToken: string
 ): Promise<TriggerScheduledTaskResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<TriggerScheduledTaskResult>>(
     `/v1/admin/scheduled-tasks/${encodeURIComponent(taskId)}/trigger`,
     {}

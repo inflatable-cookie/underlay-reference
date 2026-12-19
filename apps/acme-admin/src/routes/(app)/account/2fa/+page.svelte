@@ -17,8 +17,8 @@ import {
   
   // Page data - fetched when auth is ready
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const totpStatus = await authCommands.totpStatus(fetch, token).catch(() => ({ enabled: false }));
+    async (fetch) => {
+      const totpStatus = await authCommands.totpStatus(fetch).catch(() => ({ enabled: false }));
       return { totpEnabled: totpStatus.enabled };
     },
     {
@@ -52,17 +52,11 @@ import {
   const setupTotp = async () => {
     if (totpBusy) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      totpError = "Not authenticated";
-      return;
-    }
-
     totpBusy = true;
     totpError = null;
 
     try {
-      const setup = await authCommands.totpSetup(fetch, token);
+      const setup = await authCommands.totpSetup(fetch);
       totpSetup = setup as typeof totpSetup;
     } catch (e) {
       totpError = e instanceof Error ? e.message : "Failed to start 2FA setup";
@@ -74,12 +68,6 @@ import {
   const enableTotp = async () => {
     if (totpBusy || !totpSetup) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      totpError = "Not authenticated";
-      return;
-    }
-
     const code = enableCode.trim();
     if (!code) {
       totpError = "Enter the code from your authenticator app";
@@ -90,7 +78,7 @@ import {
     totpError = null;
 
     try {
-      await authCommands.totpEnable({ setupId: totpSetup.setupId, code }, fetch, token);
+      await authCommands.totpEnable({ setupId: totpSetup.setupId, code }, fetch);
       totpSetup = undefined;
       enableCode = "";
       await pageData.refetch();
@@ -104,17 +92,11 @@ import {
   const disableTotp = async () => {
     if (totpBusy) return;
 
-    const token = auth.getToken();
-    if (!token) {
-      totpError = "Not authenticated";
-      return;
-    }
-
     totpBusy = true;
     totpError = null;
 
     try {
-      await authCommands.totpDisable(fetch, token);
+      await authCommands.totpDisable(fetch);
       disableTotpOpen = false;
       await pageData.refetch();
       // Re-trigger setup after disabling

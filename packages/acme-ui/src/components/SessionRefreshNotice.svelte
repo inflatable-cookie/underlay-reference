@@ -15,7 +15,7 @@
 </script>
 
 <div class="notice">
-  <p role="status">Too many session refresh attempts. Wait a few minutes and try again.</p>
+  <p role="status">Too many session refresh attempts. Wait up to an hour and try again.</p>
   <Button type="button" disabled={retrying} onClick={retry}>Retry session</Button>
 </div>
 

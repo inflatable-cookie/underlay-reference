@@ -3,7 +3,6 @@
   import { page } from "$app/state";
   import { useToasts } from "@inflatable-cookie/underlay/runtime/feedback";
   import { MediaUploadWorkflowPage } from "@inflatable-cookie/underlay/templates";
-  import { auth } from "#lib/stores/auth.js";
   import {
     MAX_FILE_SIZE,
     checkDuplicate,
@@ -14,14 +13,6 @@
   const toastStore = useToasts();
   const replaceMediaId = $derived(page.url.searchParams.get("replace"));
 
-  function requireToken(): string {
-    const token = auth.getToken();
-    if (!token) {
-      throw new Error("Not authenticated");
-    }
-    return token;
-  }
-
   function notify(variant: "success" | "info" | "error", message: string): void {
     toastStore.push({ variant, message });
   }
@@ -30,12 +21,11 @@
 <MediaUploadWorkflowPage
   {replaceMediaId}
   maxFileSize={MAX_FILE_SIZE}
-  checkDuplicate={(file) => checkDuplicate(file, fetch, requireToken())}
+  checkDuplicate={(file) => checkDuplicate(file, fetch)}
   createUpload={({ file, title, onProgress }) =>
     createAndUpload({
       file,
       fetchFn: fetch,
-      accessToken: requireToken(),
       title,
       onProgress
     })}
@@ -44,7 +34,6 @@
       file,
       mediaId,
       fetchFn: fetch,
-      accessToken: requireToken(),
       onProgress
     })}
   navigate={(href) => goto(href)}

@@ -55,8 +55,7 @@
   ];
 
   async function dataLoader(fetchFn: typeof fetch, token: string | null, query: QueryParams) {
-    if (!token) throw new Error("Not authenticated");
-    const response = await adminCommands.listLabels(projectId, fetchFn, token, query);
+    const response = await adminCommands.listLabels(projectId, fetchFn, query);
     return toPagedListResult(response);
   }
 

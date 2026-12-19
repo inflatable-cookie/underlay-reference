@@ -275,21 +275,30 @@ A refresh response of `429` keeps the session and shows a retry message on the
 current page. The user can retry without signing in again. The API still
 limits refresh to 60 attempts per hour per request fingerprint.
 
-The `AuthManager` handles automatic token refresh:
+The `AuthManager` handles automatic token refresh, and `configureAcmeClient`
+binds it once at app startup so every authenticated command reads the current
+token, shares one in-flight refresh across parallel `401`s, and retries once:
 
 ```typescript
 import { createAuthManager, configureAcmeClient } from "acme-client";
-
-// Configure once at app startup
-configureAcmeClient({ baseUrl: "https://api.acme.test", apiVersion: "2025-01-01" });
 
 const auth = createAuthManager({
   onLogout: () => goto("/login"),
   useSessionCookieHint: true,
 });
 
-// Use in API calls
-const token = await auth.getToken();
+// Configure once at app startup (hooks.client.ts)
+configureAcmeClient({
+  baseUrl: "https://api.acme.test",
+  apiVersion: "2025-01-01",
+  auth: {
+    getToken: () => auth.getToken(),
+    onRefresh: async (fetchFn) => {
+      const user = await auth.refresh(fetchFn);
+      return user ? auth.getToken() : null;
+    },
+  },
+});
 ```
 
 ### Protected Routes

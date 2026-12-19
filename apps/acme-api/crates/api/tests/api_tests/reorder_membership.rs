@@ -95,7 +95,7 @@ async fn category_insert_and_restore_wait_for_reorder() {
     let insert_pool = writer_pool.clone();
     let writer_slug = slug.clone();
     let writer = tokio::spawn(async move {
-        categories::create_category(&insert_pool, id, "race", &writer_slug, None, None).await
+        categories::create_category(&insert_pool, id, "race", &writer_slug, None, None, None).await
     });
     wait_for_reorder_lock(&mut tx, writer_pid, &writer).await;
     tx.commit().await.unwrap();

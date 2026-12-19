@@ -122,9 +122,8 @@ function normalizeMediaDetail(media: MediaDetail): MediaDetail {
 export async function checkDuplicate(
   request: CheckDuplicateRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<CheckDuplicateResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<CheckDuplicateResponse>(
     "/v1/admin/media/check-duplicate",
     request,
@@ -147,10 +146,9 @@ export async function checkDuplicate(
  */
 export async function listMedia(
   fetchFn: typeof fetch,
-  accessToken: string,
   options?: ListMediaOptions,
 ): Promise<PagedListResponse<MediaSummary>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   let path = "/v1/admin/media";
   if (options?.query) {
     path = appendQueryParams(path, toSnakeQueryParams(options.query));
@@ -167,10 +165,9 @@ export async function listMedia(
 
 export async function listMediaAdmin(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: QueryParams,
 ): Promise<MediaSummary[]> {
-  const response = await listMedia(fetchFn, accessToken, {
+  const response = await listMedia(fetchFn, {
     profile: "list",
     query,
   });
@@ -182,10 +179,9 @@ export async function listMediaAdmin(
  */
 export async function listMediaTrash(
   fetchFn: typeof fetch,
-  accessToken: string,
   query?: QueryParams,
 ): Promise<PagedListResponse<MediaSummary>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   let path = "/v1/admin/media/trash";
   if (query) {
     path = appendQueryParams(path, toSnakeQueryParams(query));
@@ -205,9 +201,8 @@ export async function listMediaTrash(
 export async function createMedia(
   request: CreateMediaRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<MediaDetail> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<SingleResponse<MediaDetail>>(
     "/v1/admin/media",
     request,
@@ -221,18 +216,16 @@ export async function createMedia(
 export async function getMedia(
   mediaId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<MediaDetail> {
-  const result = await getMediaWithEtag(mediaId, fetchFn, accessToken);
+  const result = await getMediaWithEtag(mediaId, fetchFn);
   return result.data;
 }
 
 export async function getMediaWithEtag(
   mediaId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<WithEtag<MediaDetail>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.getWithMeta<SingleResponse<MediaDetail>>(
     `/v1/admin/media/${encodeURIComponent(mediaId)}`,
   );
@@ -249,13 +242,11 @@ export async function updateMedia(
   mediaId: string,
   request: UpdateMediaRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<MediaDetail> {
   const result = await updateMediaWithEtag(
     mediaId,
     request,
     fetchFn,
-    accessToken,
   );
   return result.data;
 }
@@ -264,10 +255,9 @@ export async function updateMediaWithEtag(
   mediaId: string,
   request: UpdateMediaRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
   options?: { ifMatch?: string },
 ): Promise<WithEtag<MediaDetail>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const headers = options?.ifMatch
     ? { "If-Match": options.ifMatch }
     : undefined;
@@ -288,9 +278,8 @@ export async function updateMediaWithEtag(
 export async function softDeleteMedia(
   mediaId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.post(
     `/v1/admin/media/${encodeURIComponent(mediaId)}/soft-delete`,
     {},
@@ -303,9 +292,8 @@ export async function softDeleteMedia(
 export async function restoreMedia(
   mediaId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.post(`/v1/admin/media/${encodeURIComponent(mediaId)}/restore`, {});
 }
 
@@ -315,9 +303,8 @@ export async function restoreMedia(
 export async function purgeMedia(
   mediaId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.delete(`/v1/admin/media/${encodeURIComponent(mediaId)}`);
 }
 
@@ -342,9 +329,8 @@ export async function initiateUpload(
   mediaId: string,
   request: InitiateUploadRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<InitiateUploadResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<InitiateUploadResponse>(
     `/v1/admin/media/${encodeURIComponent(mediaId)}/versions/initiate-upload`,
     request,
@@ -368,9 +354,8 @@ export async function finaliseUpload(
   versionId: string,
   request: FinaliseUploadRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<FinaliseUploadResponse> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const response = await http.post<FinaliseUploadResponse>(
     `/v1/admin/media/${encodeURIComponent(mediaId)}/versions/${encodeURIComponent(versionId)}/finalise-upload`,
     request,
@@ -388,9 +373,8 @@ export async function finaliseUpload(
 export async function listVersions(
   mediaId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<PagedListResponse<MediaVersion>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const path = `/v1/admin/media/${encodeURIComponent(mediaId)}/versions`;
   const response = await collectAllPages((page) =>
     http.get<PagedListResponse<MediaVersion>>(
@@ -410,9 +394,8 @@ export async function activateVersion(
   mediaId: string,
   versionId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.post(
     `/v1/admin/media/${encodeURIComponent(mediaId)}/versions/${encodeURIComponent(versionId)}/activate`,
     {},
@@ -428,9 +411,8 @@ export async function deleteVersion(
   mediaId: string,
   versionId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<void> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   await http.delete(
     `/v1/admin/media/${encodeURIComponent(mediaId)}/versions/${encodeURIComponent(versionId)}`,
   );
@@ -442,9 +424,8 @@ export async function deleteVersion(
 export async function listUsages(
   mediaId: string,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<PagedListResponse<MediaUsage>> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   const path = `/v1/admin/media/${encodeURIComponent(mediaId)}/usage`;
   return collectAllPages((page) =>
     http.get<PagedListResponse<MediaUsage>>(
@@ -474,9 +455,8 @@ export interface BatchDeleteMediaResult {
 export async function batchDeleteMedia(
   request: BatchDeleteMediaRequest,
   fetchFn: typeof fetch,
-  accessToken: string,
 ): Promise<BatchDeleteMediaResult> {
-  const http = getAdminHttpClient({ fetchFn, accessToken });
+  const http = getAdminHttpClient({ fetchFn });
   return await http.post<BatchDeleteMediaResult>(
     "/v1/admin/media:batch-delete",
     request,

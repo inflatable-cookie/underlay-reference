@@ -21,6 +21,7 @@ import {
   import { extractApiError,
   isPreconditionFailed } from "#lib/utils/api-errors.js";
   import CategoryForm from "#lib/forms/CategoryForm.svelte";
+  import { DEFAULT_CATEGORY_COLOR, parseCategoryFormData } from "#lib/forms/category-form.js";
   import { goto } from "$app/navigation";
 
   interface Props {
@@ -31,8 +32,8 @@ import {
 
   // Fetch category data
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const { data: category, etag } = await adminCommands.getCategoryWithEtag(data.categoryId, fetch, token);
+    async (fetch) => {
+      const { data: category, etag } = await adminCommands.getCategoryWithEtag(data.categoryId, fetch);
       if (!category) {
         throw new Error("Category not found");
       }
@@ -74,9 +75,6 @@ import {
   // Slug validation function
   async function validateSlug(slug: string) {
     if (!category) return { valid: false, message: "Data not loaded" };
-    const token = auth.getToken();
-    if (!token) return { valid: false, message: "Not authenticated" };
-
     return await adminCommands.validateField(
       {
         entity: "category",
@@ -84,8 +82,7 @@ import {
         value: slug,
         exclude_id: category.id
       },
-      window.fetch.bind(window),
-      token
+      window.fetch.bind(window)
     );
   }
 
@@ -93,18 +90,15 @@ import {
    * Handle form submission.
    */
   async function handleSubmit(formData: FormData): Promise<SpaFormResult> {
-    const token = auth.getToken();
-    if (!token) {
-      return { success: false, error: "Not authenticated" };
-    }
-
-    const name = String(formData.get("name") ?? "").trim();
-    const slug = String(formData.get("slug") ?? "").trim();
-    const description = String(formData.get("description") ?? "").trim() || null;
-    const color = String(formData.get("color") ?? "#6366f1").trim();
-    const isActive = formData.get("isActive") === "on";
-    const formIntent = String(formData.get("intent") ?? "save-close");
-    const formReturnTo = String(formData.get("returnTo") ?? "").trim() || null;
+    const {
+      name,
+      slug,
+      description,
+      color,
+      isActive,
+      intent: formIntent,
+      returnTo: formReturnTo
+    } = parseCategoryFormData(formData);
 
     const buildValues = () => ({
       name,
@@ -134,7 +128,6 @@ import {
         data.categoryId,
         { name, slug, description, color, isActive },
         fetch,
-        token,
         { ifMatch: currentEtag ?? undefined }
       );
       currentEtag = result.etag;
@@ -150,7 +143,7 @@ import {
       return { success: true, values: buildValues() };
     } catch (e) {
       if (isPreconditionFailed(e)) {
-        const latest = await adminCommands.getCategoryWithEtag(data.categoryId, fetch, token);
+        const latest = await adminCommands.getCategoryWithEtag(data.categoryId, fetch);
         currentEtag = latest.etag;
         formValues = {
           name: latest.data.name,
@@ -226,7 +219,7 @@ import {
         name: typeof formValues?.name === "string" ? formValues.name : category.name,
         slug: typeof formValues?.slug === "string" ? formValues.slug : category.slug,
         description: typeof formValues?.description === "string" ? formValues.description : category.description ?? "",
-        color: typeof formValues?.color === "string" ? formValues.color : category.color ?? "#6366f1",
+        color: typeof formValues?.color === "string" ? formValues.color : category.color ?? DEFAULT_CATEGORY_COLOR,
         isActive: typeof formValues?.isActive === "boolean" ? formValues.isActive : category.isActive
       }}
       errors={fieldErrors}

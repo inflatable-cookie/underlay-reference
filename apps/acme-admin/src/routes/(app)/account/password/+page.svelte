@@ -22,8 +22,8 @@ import { auth } from "#lib/stores/auth.js";
 
   // Page data - fetched when auth is ready
   const pageData = useAuthenticatedData(
-    async (fetch, token) => {
-      const totpStatus = await authCommands.totpStatus(fetch, token).catch(() => ({ enabled: false }));
+    async (fetch) => {
+      const totpStatus = await authCommands.totpStatus(fetch).catch(() => ({ enabled: false }));
       return { totpEnabled: totpStatus.enabled };
     },
     {
@@ -68,17 +68,11 @@ import { auth } from "#lib/stores/auth.js";
   };
 
   const requestEmailTotp = async () => {
-    const token = auth.getToken();
-    if (!token) {
-      verificationError = "Not authenticated";
-      return;
-    }
-
     verificationBusy = true;
     verificationError = null;
 
     try {
-      await authCommands.requestEmailTotp("password_change", fetch, token);
+      await authCommands.requestEmailTotp("password_change", fetch);
       emailTotpSent = true;
     } catch (e) {
       verificationError = e instanceof Error ? e.message : "Failed to send verification code";
@@ -88,12 +82,6 @@ import { auth } from "#lib/stores/auth.js";
   };
 
   const verifyEmailTotp = async () => {
-    const token = auth.getToken();
-    if (!token) {
-      verificationError = "Not authenticated";
-      return;
-    }
-
     const code = verificationCode.trim();
     if (!code || code.length !== 6) {
       verificationError = "Enter the 6-digit code from your email";
@@ -104,7 +92,7 @@ import { auth } from "#lib/stores/auth.js";
     verificationError = null;
 
     try {
-      const response = await authCommands.verifyEmailTotp(code, "password_change", fetch, token);
+      const response = await authCommands.verifyEmailTotp(code, "password_change", fetch);
       verificationSessionId = response.verificationSessionId;
       passwordStep = "password";
     } catch (e) {
@@ -115,12 +103,6 @@ import { auth } from "#lib/stores/auth.js";
   };
 
   const verifyTotp = async () => {
-    const token = auth.getToken();
-    if (!token) {
-      verificationError = "Not authenticated";
-      return;
-    }
-
     const code = verificationCode.trim();
     if (!code) {
       verificationError = "Enter the code from your authenticator app";
@@ -131,7 +113,7 @@ import { auth } from "#lib/stores/auth.js";
     verificationError = null;
 
     try {
-      const response = await authCommands.verifyTotp(code, "password_change", fetch, token);
+      const response = await authCommands.verifyTotp(code, "password_change", fetch);
       verificationSessionId = response.verificationSessionId;
       passwordStep = "password";
     } catch (e) {
@@ -142,12 +124,6 @@ import { auth } from "#lib/stores/auth.js";
   };
 
   const changePassword = async () => {
-    const token = auth.getToken();
-    if (!token) {
-      passwordError = "Not authenticated";
-      return;
-    }
-
     if (!verificationSessionId) {
       passwordError = "Verification required";
       return;
@@ -174,8 +150,7 @@ import { auth } from "#lib/stores/auth.js";
     try {
       await authCommands.changePasswordWithVerification(
         { verificationSessionId, newPassword },
-        fetch,
-        token
+        fetch
       );
       passwordStep = "success";
     } catch (e) {

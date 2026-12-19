@@ -27,15 +27,15 @@
   }
 
   async function dataLoader(id: string, fetch: typeof globalThis.fetch, token: string) {
-    return normalizeJob(await adminCommands.getJob(id, fetch, token));
+    return normalizeJob(await adminCommands.getJob(id, fetch));
   }
 
   async function cancelAction(job: SystemJobDetailItem, fetch: typeof globalThis.fetch, token: string) {
-    await adminCommands.cancelJob(job.id, fetch, token);
+    await adminCommands.cancelJob(job.id, fetch);
   }
 
   async function retryAction(job: SystemJobDetailItem, fetch: typeof globalThis.fetch, token: string) {
-    await adminCommands.retryJob(job.id, fetch, token);
+    await adminCommands.retryJob(job.id, fetch);
   }
 </script>
 

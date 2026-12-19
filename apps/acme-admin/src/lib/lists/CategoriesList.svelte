@@ -5,7 +5,6 @@
   import { EntityListPage, toPagedListResult } from "@inflatable-cookie/underlay/templates";
   import { adminCommands, type CategoryWithCounts } from "@api-client";
   import { CategoryListCard } from "#lib/cards/index.js";
-  import { auth } from "#lib/stores/auth.js";
 
   interface Props {
     title?: string;
@@ -34,22 +33,17 @@
   const toastStore = useToasts();
 
   async function dataLoader(fetch: typeof window.fetch, token: string | null, nextQuery: QueryParams) {
-    if (!token) throw new Error("Not authenticated");
-    const response = await adminCommands.listCategories(fetch, token, nextQuery);
+    const response = await adminCommands.listCategories(fetch, nextQuery);
     return toPagedListResult(response);
   }
 
   async function handleDeleteCategory(categoryId: string) {
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    await adminCommands.softDeleteCategory(categoryId, fetch, token);
+    await adminCommands.softDeleteCategory(categoryId, fetch);
     toastStore.push({ variant: "success", message: "Category deleted" });
   }
 
   async function handleBatchDelete(ids: string[]) {
-    const token = auth.getToken();
-    if (!token) throw new Error("Not authenticated");
-    const result = await adminCommands.batchDeleteCategories({ ids }, fetch, token);
+    const result = await adminCommands.batchDeleteCategories({ ids }, fetch);
     toastStore.push({
       variant: "success",
       message: `Deleted ${result.deleted} categor${result.deleted === 1 ? "y" : "ies"}`
@@ -104,9 +98,7 @@
       ? {
           enabled: true,
           handler: async (orderedIds: string[]) => {
-            const token = auth.getToken();
-            if (!token) throw new Error("Not authenticated");
-            await adminCommands.reorderCategories({ ids: orderedIds }, fetch, token);
+            await adminCommands.reorderCategories({ ids: orderedIds }, fetch);
           }
         }
       : undefined

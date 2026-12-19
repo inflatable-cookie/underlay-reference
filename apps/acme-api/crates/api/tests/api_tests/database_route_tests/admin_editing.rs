@@ -199,3 +199,105 @@ async fn editing_accepts_current_etags_and_rejects_previous_etags() {
 
     db.cleanup().await;
 }
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn category_status_round_trips_through_create_and_edit() {
+    let db = setup_test_db().await;
+    let (app, _admin_id) = admin_app(&db).await;
+
+    for initial_active in [true, false] {
+        let slug = format!("status-{}-{}", initial_active, Uuid::new_v4().simple());
+        let create_response = app
+            .clone()
+            .oneshot(
+                admin_request("/v1/admin/categories")
+                    .method(Method::POST)
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({
+                            "name": format!("Status {initial_active}"),
+                            "slug": slug,
+                            "is_active": initial_active,
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(create_response.status(), StatusCode::CREATED);
+        let created = json_body(create_response).await;
+        assert_eq!(created["data"]["is_active"], initial_active);
+
+        let category_id = created["data"]["id"].as_str().unwrap();
+        let detail_path = format!("/v1/admin/categories/{category_id}");
+
+        // Edit without toggling status preserves initial_active
+        let keep_response = app
+            .clone()
+            .oneshot(
+                admin_request(&detail_path)
+                    .method(Method::PATCH)
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({
+                            "name": format!("Status {initial_active} renamed"),
+                            "is_active": initial_active,
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(keep_response.status(), StatusCode::OK);
+        let kept = json_body(keep_response).await;
+        assert_eq!(kept["data"]["is_active"], initial_active);
+
+        // Toggle status to the opposite value
+        let toggled_active = !initial_active;
+        let toggle_response = app
+            .clone()
+            .oneshot(
+                admin_request(&detail_path)
+                    .method(Method::PATCH)
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({
+                            "is_active": toggled_active,
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(toggle_response.status(), StatusCode::OK);
+        let toggled = json_body(toggle_response).await;
+        assert_eq!(toggled["data"]["is_active"], toggled_active);
+
+        // Toggle back
+        let restore_response = app
+            .clone()
+            .oneshot(
+                admin_request(&detail_path)
+                    .method(Method::PATCH)
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({
+                            "is_active": initial_active,
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(restore_response.status(), StatusCode::OK);
+        let restored = json_body(restore_response).await;
+        assert_eq!(restored["data"]["is_active"], initial_active);
+    }
+
+    db.cleanup().await;
+}
