@@ -470,3 +470,67 @@ async fn credential_id_migration_renames_old_keys_and_stops_on_duplicates() {
     assert_eq!(found_id.into_inner(), first);
     db.cleanup().await;
 }
+
+const METADATA_KEY_MIGRATION: &str =
+    include_str!("../../../../migrations/202612190100__credential_metadata_keys.sql");
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn metadata_key_migration_renames_the_remaining_old_keys() {
+    let (service, pool, db) = test_service().await;
+    let user_id = service
+        .register(
+            &unique_email("metadata-keys"),
+            TEST_PASSWORD,
+            "Metadata Keys",
+        )
+        .await
+        .expect("register")
+        .user
+        .id
+        .into_inner();
+
+    sqlx::query(
+        "UPDATE auth.credentials SET metadata = $2 WHERE user_id = $1 AND type = 'password'",
+    )
+    .bind(user_id)
+    .bind(serde_json::json!({ "type": "password", "memoryKb": 65536 }))
+    .execute(&pool)
+    .await
+    .expect("old password key");
+    sqlx::query(
+        r#"
+        INSERT INTO auth.credentials (id, user_id, type, secret_encrypted, metadata)
+        VALUES ($1, $2, 'totp', '', '{"lastCounter": 7}'),
+               ($3, $2, 'oauth_google', '', '{"googleUserId": "old", "google_user_id": "new"}')
+        "#,
+    )
+    .bind(Uuid::new_v7().into_inner())
+    .bind(user_id)
+    .bind(Uuid::new_v7().into_inner())
+    .execute(&pool)
+    .await
+    .expect("other old keys");
+
+    sqlx::raw_sql(METADATA_KEY_MIGRATION)
+        .execute(&pool)
+        .await
+        .expect("migrate old keys");
+
+    let metadata: Vec<serde_json::Value> = sqlx::query_scalar(
+        "SELECT metadata FROM auth.credentials WHERE user_id = $1 ORDER BY type",
+    )
+    .bind(user_id)
+    .fetch_all(&pool)
+    .await
+    .expect("read metadata");
+    assert_eq!(
+        metadata,
+        [
+            serde_json::json!({ "googleUserId": "old", "google_user_id": "new" }),
+            serde_json::json!({ "type": "password", "memory_kb": 65536 }),
+            serde_json::json!({ "last_counter": 7 }),
+        ]
+    );
+    db.cleanup().await;
+}

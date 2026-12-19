@@ -17,7 +17,7 @@ fn main() {
         .expect("failed to hash password");
 
     // This is the JSON shape used in Underlay seed files and credential metadata.
-    let metadata = r#"{"type":"Password","algorithm":"argon2id","memoryKb":65536,"iterations":3,"parallelism":4}"#;
+    let metadata = r#"{"type":"password","algorithm":"argon2id","memory_kb":65536,"iterations":3,"parallelism":4}"#;
 
     println!("PASSWORD_HASH={}", hash);
     println!("PASSWORD_METADATA={}", metadata);
