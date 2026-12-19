@@ -398,7 +398,7 @@ effigy acme-front/qa
 effigy qa:workspace-shape
 ```
 
-### Underlay 0.18 deployment
+### Underlay 0.19 deployment
 
 Rust `rust-v0.19.0` and TypeScript `ts-v0.19.0` share config contract 3.0.
 The deprecated `PUBLIC_*` URL bridge is gone, leaving

@@ -16,8 +16,7 @@ or data-heavy ownership.
 
 Path references are repo-root-relative to the `underlay-reference`
 checkout. Classifications come from live `acme-admin` source inspection on
-2026-09-03. The workspace now resolves Underlay v0.18.5, Nightfire 0.7.1 (Rust
-crate remains `v0.7.0` to match Underlay), and public Poodle 0.6.2.
+2026-09-03. The workspace now resolves Underlay v0.19.0, Nightfire 0.7.2 (npm and Rust), and public Poodle 0.6.2.
 
 ## Downstream rule
 

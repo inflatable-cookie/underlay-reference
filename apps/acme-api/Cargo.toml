@@ -44,7 +44,7 @@ uuid = { version = "1", features = ["v7", "serde"] }
 # Database (optional for now)
 sqlx = { version = "0.9", default-features = true, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "migrate", "chrono", "json", "macros"] }
 
-# Nightfire rich-text and block model (released tag v0.7.0; replaces the
+# Nightfire rich-text and block model (released tag v0.7.2; replaces the
 # retired underlay-nightfire facade). Uses the same HTTPS source URL as
 # Underlay's own workspace so Cargo unifies it with the copy underlay-storage
 # pulls in through its `nightfire` feature. An ssh:// URL here builds two

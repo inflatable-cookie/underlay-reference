@@ -218,11 +218,11 @@ The reference template consumes Underlay from the released Git repository:
 underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.19.0" }
 # HTTPS, not ssh: Underlay's own workspace uses this URL, and Cargo builds two
 # copies of nightfire when the two sources differ.
-nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.0" }
+nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.2" }
 ```
 
 Nightfire resolves from the public npm registry in the range `>=0.7.2 <0.8`
-(currently `0.7.1`), ahead of the Rust crate pinned at `v0.7.0` to match Underlay.
+(currently `0.7.2`); the Rust crate is pinned to `v0.7.2` to match Underlay.
 Poodle core/Svelte packages resolve from the public npm registry at `0.6.2`.
 
 The Rust toolchain is pinned to `1.100.0` (with `rustfmt` and `clippy`) by the
