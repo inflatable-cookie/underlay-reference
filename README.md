@@ -211,7 +211,7 @@ The reference template consumes Underlay from the released Git repository:
 
 ```json
 "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.18.5",
-"@inflatable-cookie/nightfire": ">=0.7.0 <0.8"
+"@inflatable-cookie/nightfire": ">=0.7.1 <0.8"
 ```
 
 ```toml
@@ -221,9 +221,9 @@ underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", t
 nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.0" }
 ```
 
-Nightfire resolves from the public npm registry in the range `>=0.7.0 <0.8`,
-matching Underlay's own dependency range. Poodle core/Svelte packages resolve
-from the public npm registry at `0.5.3`.
+Nightfire resolves from the public npm registry in the range `>=0.7.1 <0.8`
+(currently `0.7.1`), ahead of the Rust crate pinned at `v0.7.0` to match Underlay.
+Poodle core/Svelte packages resolve from the public npm registry at `0.6.2`.
 
 The Rust toolchain is pinned to `1.100.0` (with `rustfmt` and `clippy`) by the
 root `rust-toolchain.toml`. `rust-version` in `apps/acme-api/Cargo.toml` sets the
