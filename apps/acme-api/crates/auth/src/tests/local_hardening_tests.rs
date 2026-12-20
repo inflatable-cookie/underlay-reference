@@ -36,7 +36,7 @@ async fn refresh_replay_revokes_session_family() {
     let refreshed = service.refresh(&first_token).await.expect("first refresh");
     let current_token = refreshed.refresh_token.clone();
 
-    // Underlay 0.20.2 accepts the immediately previous refresh token inside
+    // Underlay 0.20.3 accepts the immediately previous refresh token inside
     // the replay window (10s default) and returns the current token.
     let window_replay = service
         .refresh(&first_token)
