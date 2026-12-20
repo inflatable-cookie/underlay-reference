@@ -242,7 +242,7 @@
     padding: 0.375rem 0.75rem;
     font-size: 0.875rem;
     background: var(--bg-muted, #f3f4f6);
-    border: 1px solid var(--underlay-color-border-subtle, #e5e7eb);
+    border: 1px solid var(--poodle-color-border-subtle);
     border-radius: 9999px;
     cursor: pointer;
     transition: all 0.15s ease;

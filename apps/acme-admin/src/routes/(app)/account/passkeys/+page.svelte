@@ -369,11 +369,11 @@ import {
   }
 
   .muted {
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
   }
 
   .hint {
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.85rem;
   }
 
@@ -397,7 +397,7 @@ import {
     padding: 0.75rem;
     border-radius: 0.5rem;
     background: rgba(0, 0, 0, 0.15);
-    border: 1px solid var(--underlay-color-border-subtle, rgba(255, 255, 255, 0.1));
+    border: 1px solid var(--poodle-color-border-subtle);
   }
 
   .passkey-item__row {
@@ -427,7 +427,7 @@ import {
     display: flex;
     gap: 1rem;
     flex-wrap: wrap;
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.85rem;
   }
 </style>

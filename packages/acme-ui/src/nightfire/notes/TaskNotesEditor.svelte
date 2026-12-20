@@ -56,6 +56,6 @@
   .hint {
     margin: 0;
     font-size: calc(1em * var(--underlay-font-scale-xs, 0.85));
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.7));
+    color: var(--poodle-color-text-secondary);
   }
 </style>

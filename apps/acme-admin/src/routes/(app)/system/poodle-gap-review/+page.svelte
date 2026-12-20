@@ -417,9 +417,9 @@ import {
   }
 
   .review-diagnostics-toolbar {
-    border: 1px solid var(--underlay-color-border-subtle, rgba(148, 163, 184, 0.25));
+    border: 1px solid var(--poodle-color-border-subtle);
     border-radius: var(--underlay-radius-sm, 0.45rem);
-    background: var(--underlay-color-surface-muted, rgba(15, 23, 42, 0.2));
+    background: var(--poodle-color-fill-rest);
     padding: 0.45rem 0.55rem;
     display: grid;
     gap: 0.4rem;
@@ -431,12 +431,12 @@ import {
     align-items: center;
     gap: 0.35rem;
     font-size: 0.76rem;
-    color: var(--underlay-color-text-muted, #94a3b8);
+    color: var(--poodle-color-text-secondary);
   }
 
   .review-diagnostics-toolbar__title {
     font-weight: 600;
-    color: var(--underlay-color-text, #e2e8f0);
+    color: var(--poodle-color-text-primary);
     margin-right: 0.15rem;
   }
 

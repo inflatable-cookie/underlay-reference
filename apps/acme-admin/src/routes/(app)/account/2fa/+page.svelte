@@ -232,11 +232,11 @@ import {
   }
 
   .muted {
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
   }
 
   .hint {
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.85rem;
   }
 
@@ -257,8 +257,8 @@ import {
     justify-content: center;
     padding: 1rem;
     border-radius: 1rem;
-    border: 1px solid var(--underlay-color-border-subtle, rgba(255, 255, 255, 0.1));
-    background: var(--underlay-color-surface-subtle, rgba(255, 255, 255, 0.03));
+    border: 1px solid var(--poodle-color-border-subtle);
+    background: var(--poodle-color-fill-rest);
   }
 
   .totp-setup__qr :global(svg) {
@@ -269,7 +269,7 @@ import {
   .totp-setup__qr-error {
     margin: 0;
     padding: 1rem;
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.9rem;
     text-align: center;
   }
@@ -286,14 +286,14 @@ import {
     padding: 0.75rem;
     border-radius: 0.75rem;
     background: rgba(15, 23, 42, 0.55);
-    border: 1px solid var(--underlay-color-border-subtle, rgba(255, 255, 255, 0.1));
+    border: 1px solid var(--poodle-color-border-subtle);
     overflow: auto;
     font-size: 0.85rem;
   }
 
   .totp-setup__hint {
     margin: 0.5rem 0 0;
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
     font-size: 0.85rem;
   }
 

@@ -499,7 +499,7 @@ import {
     width: 4.5rem;
     height: 4.5rem;
     border-radius: 50%;
-    background: var(--underlay-color-surface-hover, rgba(255, 255, 255, 0.08));
+    background: var(--poodle-color-fill-hover);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -516,7 +516,7 @@ import {
   .avatar-initials {
     font-size: 1.5rem;
     font-weight: 600;
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
   }
 
   .identity {
@@ -529,13 +529,13 @@ import {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
-    color: var(--underlay-color-text, #e5e7eb);
+    color: var(--poodle-color-text-primary);
   }
 
   .meta {
     margin: 0;
     font-size: 0.875rem;
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
   }
 
   .separator {
@@ -560,7 +560,7 @@ import {
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.85));
+    color: var(--poodle-color-text-secondary);
   }
 
   .account-detail-list {

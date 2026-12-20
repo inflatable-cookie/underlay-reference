@@ -154,7 +154,7 @@
   .hint {
     margin: 0;
     font-size: calc(1em * var(--underlay-font-scale-xs, 0.85));
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.7));
+    color: var(--poodle-color-text-secondary);
   }
 
   .items {
@@ -166,7 +166,7 @@
   .empty {
     margin: 0;
     padding: var(--underlay-space-3, 0.75rem);
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.7));
+    color: var(--poodle-color-text-secondary);
     font-style: italic;
   }
 
@@ -175,8 +175,8 @@
     align-items: center;
     gap: var(--underlay-space-2, 0.5rem);
     padding: var(--underlay-space-2, 0.5rem);
-    background: var(--underlay-color-surface-muted, rgba(255, 255, 255, 0.02));
-    border: 1px solid var(--underlay-color-border-subtle, rgba(148, 163, 184, 0.2));
+    background: var(--poodle-color-fill-rest);
+    border: 1px solid var(--poodle-color-border-subtle);
     border-radius: var(--underlay-radius-md, 0.5rem);
   }
 
@@ -184,7 +184,7 @@
     width: 1.25rem;
     height: 1.25rem;
     cursor: pointer;
-    accent-color: var(--underlay-color-primary, #3b82f6);
+    accent-color: var(--poodle-color-accent-base);
   }
 
   .item-controls {
@@ -195,16 +195,16 @@
 
   button {
     padding: var(--underlay-space-1, 0.25rem) var(--underlay-space-2, 0.5rem);
-    border: 1px solid var(--underlay-color-border, rgba(148, 163, 184, 0.35));
+    border: 1px solid var(--poodle-color-border-subtle);
     border-radius: var(--underlay-radius-sm, 0.25rem);
     background: transparent;
-    color: var(--underlay-color-text, #e5e7eb);
+    color: var(--poodle-color-text-primary);
     font-size: calc(1em * var(--underlay-font-scale-xxs, 0.75));
     cursor: pointer;
   }
 
   button:hover:not(:disabled) {
-    background: var(--underlay-color-field-bg, rgba(148, 163, 184, 0.08));
+    background: var(--poodle-color-background-surface);
   }
 
   button:disabled {
@@ -218,8 +218,8 @@
   }
 
   button.remove {
-    color: var(--underlay-color-danger, #ef4444);
-    border-color: var(--underlay-color-danger, #ef4444);
+    color: var(--poodle-color-status-danger);
+    border-color: var(--poodle-color-status-danger);
     font-size: 1rem;
     font-weight: bold;
     line-height: 1;
@@ -233,6 +233,6 @@
     align-self: flex-start;
     padding: var(--underlay-space-2, 0.5rem) var(--underlay-space-3, 0.75rem);
     border-radius: var(--underlay-radius-pill, 9999px);
-    border: 1px solid var(--underlay-color-border-strong, rgba(148, 163, 184, 0.5));
+    border: 1px solid var(--poodle-color-border-default);
   }
 </style>

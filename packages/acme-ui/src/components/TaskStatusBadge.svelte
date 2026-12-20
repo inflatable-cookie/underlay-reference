@@ -66,39 +66,39 @@
   /* Status variants */
   .pending {
     background: rgba(148, 163, 184, 0.15);
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.9));
+    color: var(--poodle-color-text-secondary);
   }
 
   .pending .indicator {
-    background: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.7));
+    background: var(--poodle-color-text-secondary);
   }
 
   .in_progress {
     background: rgba(59, 130, 246, 0.15);
-    color: var(--underlay-color-primary, #3b82f6);
+    color: var(--poodle-color-text-primary);
   }
 
   .in_progress .indicator {
-    background: var(--underlay-color-primary, #3b82f6);
+    background: var(--poodle-color-accent-base);
     animation: pulse 2s ease-in-out infinite;
   }
 
   .completed {
     background: rgba(34, 197, 94, 0.15);
-    color: var(--underlay-color-success, #22c55e);
+    color: var(--poodle-color-status-success);
   }
 
   .completed .indicator {
-    background: var(--underlay-color-success, #22c55e);
+    background: var(--poodle-color-status-success);
   }
 
   .cancelled {
     background: rgba(239, 68, 68, 0.15);
-    color: var(--underlay-color-danger, #ef4444);
+    color: var(--poodle-color-status-danger);
   }
 
   .cancelled .indicator {
-    background: var(--underlay-color-danger, #ef4444);
+    background: var(--poodle-color-status-danger);
   }
 
   @keyframes pulse {
