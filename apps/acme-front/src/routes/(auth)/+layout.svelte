@@ -20,8 +20,8 @@
   .auth-card {
     width: 100%;
     max-width: 24rem;
-    background: white;
-    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--poodle-color-background-elevated);
+    border: 1px solid var(--poodle-color-border-default);
     border-radius: 0.5rem;
     padding: 2rem;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);

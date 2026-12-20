@@ -226,7 +226,7 @@
   }
 
   button.remove:hover {
-    background: rgba(239, 68, 68, 0.1);
+    background: var(--poodle-color-status-dangerFill);
   }
 
   button.add {

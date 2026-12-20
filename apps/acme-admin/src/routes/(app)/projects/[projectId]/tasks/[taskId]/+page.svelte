@@ -317,7 +317,7 @@
   }
 
   .task-detail__project-link:hover {
-    color: color-mix(in srgb, white 12%, var(--poodle-color-accent-base));
+    color: var(--poodle-color-accent-hover);
     text-decoration: underline;
   }
 

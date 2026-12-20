@@ -379,7 +379,7 @@ import {
 
   .success {
     margin: 0.5rem 0;
-    color: #22c55e;
+    color: var(--poodle-color-status-success);
     font-size: 0.9rem;
   }
 
@@ -396,7 +396,7 @@ import {
   .passkey-item {
     padding: 0.75rem;
     border-radius: 0.5rem;
-    background: rgba(0, 0, 0, 0.15);
+    background: var(--poodle-color-fill-rest);
     border: 1px solid var(--poodle-color-border-subtle);
   }
 

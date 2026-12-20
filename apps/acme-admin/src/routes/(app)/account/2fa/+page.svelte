@@ -241,7 +241,7 @@ import {
   }
 
   .success-message {
-    color: #22c55e;
+    color: var(--poodle-color-status-success);
   }
 
   .totp-setup {
@@ -285,7 +285,7 @@ import {
     margin: 0.6rem 0 0;
     padding: 0.75rem;
     border-radius: 0.75rem;
-    background: rgba(15, 23, 42, 0.55);
+    background: var(--poodle-color-fill-rest);
     border: 1px solid var(--poodle-color-border-subtle);
     overflow: auto;
     font-size: 0.85rem;

@@ -314,7 +314,7 @@ import { auth } from "#lib/stores/auth.js";
   }
 
   .success-message {
-    color: #22c55e;
+    color: var(--poodle-color-status-success);
   }
 
   .switch-method {
