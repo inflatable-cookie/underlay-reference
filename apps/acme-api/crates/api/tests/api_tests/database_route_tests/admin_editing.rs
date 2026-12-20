@@ -301,3 +301,54 @@ async fn category_status_round_trips_through_create_and_edit() {
 
     db.cleanup().await;
 }
+
+/// Builds a project create body whose block `data` nests
+/// `$serde_json::private::RawValue` payloads (RUSTSEC-2026-0650).
+/// Depth 100 is about 127 KB, well under axum's default 2 MB body limit.
+fn nested_raw_value_project_body(layers: usize) -> String {
+    let mut nested = "1".to_string();
+    for _ in 0..layers {
+        let text = format!("{}{nested}{}", "[".repeat(120), "]".repeat(120))
+            .replace('\\', "\\u005c")
+            .replace('"', "\\u0022");
+        nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+    }
+    format!(
+        r#"{{"name":"Raw value probe","description":{{"schema":"acme:project/description@1","blocks":[{{"id":"project_raw_value_01","type":"notes.text","version":"initial","data":{nested}}}]}}}}"#
+    )
+}
+
+#[tokio::test]
+#[ignore = "requires disposable Postgres; run effigy dev:test"]
+async fn nested_raw_value_project_description_gets_an_ordinary_error() {
+    let db = setup_test_db().await;
+    let (app, _admin_id) = admin_app(&db).await;
+    let body = nested_raw_value_project_body(100);
+    assert!(
+        body.len() < 2 * 1024 * 1024,
+        "payload must fit the body limit"
+    );
+
+    let response = app
+        .clone()
+        .oneshot(
+            admin_request("/v1/admin/projects")
+                .method(Method::POST)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("route response body should be readable");
+    // Clean up before asserting so a failure does not leak the test database.
+    db.cleanup().await;
+    assert!(
+        status.is_client_error(),
+        "expected a client error, got {status}: {}",
+        String::from_utf8_lossy(&bytes)
+    );
+}
