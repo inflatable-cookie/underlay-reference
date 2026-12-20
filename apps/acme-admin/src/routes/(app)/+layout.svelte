@@ -22,11 +22,8 @@ import {
 	import { ErrorBoundary as AdminErrorBoundary } from "@inflatable-cookie/poodle-svelte";
 
 	// Configure global auth handlers for useAuthenticatedData.
-	// 401 refresh is owned by Underlay's SessionCoordinator inside HttpClient;
-	// returning null here prevents a duplicate refresh or post-replacement replay.
 	configureAuth({
 		getToken: () => auth.getToken(),
-		onRefresh: async () => null,
 		getAuthLoading: () => $authLoading,
 		getCurrentUser: () => $currentUser
 	});

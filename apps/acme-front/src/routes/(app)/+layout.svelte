@@ -8,11 +8,8 @@
   import LogOut from "lucide-svelte/icons/log-out";
   import User from "lucide-svelte/icons/user";
 
-  // 401 refresh is owned by Underlay's SessionCoordinator inside HttpClient;
-  // returning null here prevents a duplicate refresh or post-replacement replay.
   configureAuth({
     getToken: () => auth.getToken(),
-    onRefresh: async () => null,
     getAuthLoading: () => $authLoading,
     getCurrentUser: () => $currentUser
   });
