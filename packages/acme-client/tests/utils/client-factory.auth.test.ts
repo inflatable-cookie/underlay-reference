@@ -215,7 +215,7 @@ describe("session coordinator integration and 401 refresh", () => {
     expect(validation.valid).toBe(true);
   });
 
-  it.each([400, 401, 403])("signs out when refresh fails with %i", async (status) => {
+  it.each([400, 401, 403])("refresh refusal %i preserves the request error", async (status) => {
     const onLogout = vi.fn();
 
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -250,6 +250,8 @@ describe("session coordinator integration and 401 refresh", () => {
 
     await expect(adminCommands.listCategories(mockFetch)).rejects.toMatchObject({
       status: 401,
+      code: "auth.token_expired",
+      message: "Token expired",
     });
 
     expect(onLogout).toHaveBeenCalledTimes(1);
