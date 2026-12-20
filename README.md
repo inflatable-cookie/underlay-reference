@@ -83,6 +83,13 @@ effigy test acme-api
 `vitest`. The plan header reports `targets: 4`; read it rather than counting
 summary rows.
 
+The admin and front suites prepare their own public config. Under Vitest each
+app loads fixed stub values instead of the generated module, so `effigy test`
+works as the first command after `effigy workspace:js:prepare`, with
+`ENVIRONMENT` unset and no vault unlocked. Test runs never write
+`public-api.generated.ts`; dev, build and validate still generate it and still
+require `ENVIRONMENT`.
+
 The root plan contains this repository's catalogs only. Underlay and Poodle
 are released application dependencies, not sibling catalog checkouts.
 Database-backed Rust tests are marked ignored with a reason in normal QA.
