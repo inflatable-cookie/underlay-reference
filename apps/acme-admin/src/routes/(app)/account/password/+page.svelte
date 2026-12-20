@@ -310,7 +310,7 @@ import { auth } from "#lib/stores/auth.js";
   }
 
   .muted {
-    color: var(--underlay-color-text-muted, #9ca3af);
+    color: var(--poodle-color-text-secondary);
   }
 
   .success-message {

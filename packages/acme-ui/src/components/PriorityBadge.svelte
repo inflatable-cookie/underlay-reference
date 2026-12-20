@@ -72,12 +72,12 @@
   /* Priority variants */
   .low {
     background: rgba(148, 163, 184, 0.1);
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.8));
+    color: var(--poodle-color-text-secondary);
   }
 
   .medium {
     background: rgba(59, 130, 246, 0.1);
-    color: var(--underlay-color-primary, #3b82f6);
+    color: var(--poodle-color-text-primary);
   }
 
   .high {
@@ -87,7 +87,7 @@
 
   .urgent {
     background: rgba(239, 68, 68, 0.15);
-    color: var(--underlay-color-danger, #ef4444);
+    color: var(--poodle-color-status-danger);
     font-weight: 600;
   }
 

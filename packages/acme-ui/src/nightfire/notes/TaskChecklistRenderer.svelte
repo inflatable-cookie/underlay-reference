@@ -62,14 +62,14 @@
 
   .progress-bar {
     height: 6px;
-    background: var(--underlay-color-surface-muted, rgba(255, 255, 255, 0.1));
+    background: var(--poodle-color-fill-rest);
     border-radius: var(--underlay-radius-pill, 9999px);
     overflow: hidden;
   }
 
   .progress-fill {
     height: 100%;
-    background: var(--underlay-color-success, #22c55e);
+    background: var(--poodle-color-status-success);
     border-radius: var(--underlay-radius-pill, 9999px);
     transition: width 0.3s ease;
   }
@@ -77,7 +77,7 @@
   .progress-text {
     margin: 0;
     font-size: calc(1em * var(--underlay-font-scale-xs, 0.85));
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.7));
+    color: var(--poodle-color-text-secondary);
   }
 
   .checklist-items {
@@ -94,13 +94,13 @@
     align-items: flex-start;
     gap: var(--underlay-space-2, 0.5rem);
     padding: var(--underlay-space-2, 0.5rem);
-    background: var(--underlay-color-surface-muted, rgba(255, 255, 255, 0.02));
+    background: var(--poodle-color-fill-rest);
     border-radius: var(--underlay-radius-md, 0.5rem);
-    color: var(--underlay-color-text, #e5e7eb);
+    color: var(--poodle-color-text-primary);
   }
 
   .checklist-item.checked {
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.7));
+    color: var(--poodle-color-text-secondary);
   }
 
   .checklist-item.checked .item-text {
@@ -115,11 +115,11 @@
     align-items: center;
     justify-content: center;
     font-size: 0.875rem;
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.5));
+    color: var(--poodle-color-text-secondary);
   }
 
   .checklist-item.checked .check-icon {
-    color: var(--underlay-color-success, #22c55e);
+    color: var(--poodle-color-status-success);
   }
 
   .item-text {
@@ -129,7 +129,7 @@
 
   .empty {
     padding: var(--underlay-space-3, 0.75rem);
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.7));
+    color: var(--poodle-color-text-secondary);
     font-style: italic;
   }
 

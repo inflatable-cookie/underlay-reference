@@ -57,9 +57,9 @@
     flex-direction: column;
     gap: var(--underlay-space-2, 0.5rem);
     padding: var(--underlay-space-3, 0.75rem);
-    border: 1px solid var(--underlay-color-border-subtle, rgba(148, 163, 184, 0.2));
+    border: 1px solid var(--poodle-color-border-subtle);
     border-radius: var(--underlay-radius-md, 0.5rem);
-    background: var(--underlay-color-surface-muted, rgba(255, 255, 255, 0.02));
+    background: var(--poodle-color-fill-rest);
   }
 
   h4,
@@ -69,7 +69,7 @@
 
   .missing,
   .empty {
-    color: var(--underlay-color-text-muted, rgba(148, 163, 184, 0.7));
+    color: var(--poodle-color-text-secondary);
     font-style: italic;
   }
 
