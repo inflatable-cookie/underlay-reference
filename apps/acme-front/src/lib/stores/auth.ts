@@ -1,13 +1,14 @@
 /**
  * Client-side auth store for Acme Front SPA.
  *
- * This store wraps the api-client AuthManager and provides reactive auth state
- * for Svelte components.
+ * Wraps the api-client AuthManager (backed by Underlay's SessionCoordinator)
+ * and provides reactive auth state for Svelte components.
  */
 
 import { writable, derived, get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { browser } from '$app/env';
+import type { SessionCoordinator } from '@inflatable-cookie/underlay/client/session';
 import {
   createAuthManager,
 } from '@api-client/utils/auth-manager.js';
@@ -22,9 +23,11 @@ export interface AuthState {
   user: LoginUser | null;
   error: string | null;
   refreshRateLimited: boolean;
+  refreshFailed: boolean;
 }
 
 export interface AuthStore {
+  readonly session: SessionCoordinator<LoginResponse>;
   subscribe: (run: (state: AuthState) => void) => () => void;
   initialize: () => Promise<void>;
   retrySession: () => Promise<void>;
@@ -33,116 +36,67 @@ export interface AuthStore {
   logout: () => Promise<void>;
   getToken: () => string | null;
   setSession: (response: LoginResponse) => LoginUser;
-  getRefreshHandler: () => (fetchFn: typeof fetch) => Promise<string | null>;
 }
 
 function createAuthStore(): AuthStore {
-  const manager = createAuthManager({
-    useSessionCookieHint: true,
-    onLogout: () => {
-      if (browser) {
-        goto('/login');
-      }
-    }
-  });
-
   const state = writable<AuthState>({
     initialized: false,
     loading: false,
     user: null,
     error: null,
-    refreshRateLimited: false
+    refreshRateLimited: false,
+    refreshFailed: false
   });
 
-  async function refreshSession(fetchFn: typeof fetch, restore = false) {
-    const user = await (restore ? manager.initialize(fetchFn) : manager.refresh(fetchFn));
-    const { refreshRateLimited } = manager.getState();
-    state.update(s => ({
-      ...s,
-      initialized: true,
-      loading: false,
-      user: refreshRateLimited ? s.user : user,
-      refreshRateLimited
-    }));
-    return user ? manager.getToken() : null;
-  }
+  const manager = createAuthManager({
+    transport: 'cookie',
+    lockName: 'acme-front-auth-refresh',
+    useSessionCookieHint: true,
+    onLogout: () => {
+      if (browser) {
+        goto('/login');
+      }
+    },
+    onSessionReplaced: () => {
+      if (browser) {
+        window.location.reload();
+      }
+    }
+  });
+
+  manager.subscribe((next) => {
+    state.set(next);
+  });
 
   return {
+    session: manager.session,
     subscribe: state.subscribe,
 
     async initialize() {
       const current = get(state);
       if (current.initialized || current.loading) return;
 
-      state.update(s => ({ ...s, loading: true }));
-      await refreshSession(fetch, true);
+      await manager.initialize(fetch);
     },
 
     async retrySession() {
-      await refreshSession(fetch, !get(state).user);
+      if (!get(state).user) {
+        await manager.initialize(fetch);
+      } else {
+        await manager.refresh(fetch);
+      }
     },
 
     async login(email: string, password: string): Promise<LoginUser> {
-      state.update(s => ({ ...s, loading: true, error: null }));
-
-      try {
-        const user = await manager.login({ email, password }, fetch);
-        state.update(s => ({
-          ...s,
-          initialized: true,
-          loading: false,
-          user,
-          error: null,
-          refreshRateLimited: false
-        }));
-        return user;
-      } catch (e) {
-        const message = e instanceof Error ? e.message : 'Login failed';
-        state.update(s => ({ ...s, loading: false, error: message }));
-        throw e;
-      }
+      return await manager.login({ email, password }, fetch);
     },
 
     async register(email: string, password: string, displayName: string): Promise<LoginUser> {
-      state.update(s => ({ ...s, loading: true, error: null }));
-
-      try {
-        const user = await manager.register({ email, password, displayName }, fetch);
-        state.update(s => ({
-          ...s,
-          initialized: true,
-          loading: false,
-          user,
-          error: null,
-          refreshRateLimited: false
-        }));
-        return user;
-      } catch (e) {
-        const message = e instanceof Error ? e.message : 'Registration failed';
-        state.update(s => ({ ...s, loading: false, error: message }));
-        throw e;
-      }
+      return await manager.register({ email, password, displayName }, fetch);
     },
 
     async logout(): Promise<void> {
-      state.update(s => ({ ...s, loading: true }));
-
-      try {
-        await manager.logout(fetch);
-      } catch {
-        // Ignore errors - logout locally anyway
-      }
-
-      state.update(s => ({
-        ...s,
-        initialized: true,
-        loading: false,
-        user: null,
-        error: null,
-        refreshRateLimited: false
-      }));
-
-      await goto('/login');
+      await manager.logout(fetch);
     },
 
     getToken() {
@@ -150,20 +104,7 @@ function createAuthStore(): AuthStore {
     },
 
     setSession(response: LoginResponse): LoginUser {
-      const user = manager.setSession(response);
-      state.update(s => ({
-        ...s,
-        initialized: true,
-        loading: false,
-        user,
-        error: null,
-        refreshRateLimited: false
-      }));
-      return user;
-    },
-
-    getRefreshHandler() {
-      return refreshSession;
+      return manager.setSession(response);
     }
   };
 }

@@ -1,27 +1,22 @@
+import type { SessionCoordinator } from "@inflatable-cookie/underlay/client/session";
 import { HttpClient } from "./http-client.js";
-
-export interface AcmeClientAuthConfig {
-  getToken: () => Promise<string | null> | string | null;
-  onRefresh?: (fetchFn: typeof fetch) => Promise<string | null>;
-}
 
 export interface AcmeClientConfig {
   baseUrl: string;
   apiVersion: string;
-  auth?: AcmeClientAuthConfig;
 }
 
 export interface HttpClientOptions {
   fetchFn?: typeof fetch;
   accessToken?: string | null;
   credentials?: RequestCredentials;
-  onRefresh?: (fetchFn: typeof fetch) => Promise<string | null>;
   /**
-   * Set to false for unauthenticated/public auth endpoints (login, register,
-   * refresh, password reset, health) so they never attach the configured
-   * session token or trigger 401 refresh loops.
+   * Explicit session coordinator for this client (e.g. per-request on the
+   * server), or `false` to opt out of the browser-bound coordinator for
+   * unauthenticated/public endpoints (login, register, refresh, logout, CSRF,
+   * password reset, health).
    */
-  auth?: boolean;
+  session?: SessionCoordinator<any> | false;
   /**
    * Whether to enable CSRF protection for mutating requests.
    * Defaults to true when credentials are 'include'.
@@ -72,18 +67,9 @@ interface GuardedHttpClient {
 }
 
 let storedConfig: AcmeClientConfig | null = null;
-let storedAuth: AcmeClientAuthConfig | null = null;
-let sharedRefreshInFlight: Promise<string | null> | null = null;
 
 export function configureAcmeClient(config: AcmeClientConfig): void {
   storedConfig = config;
-  storedAuth = config.auth ?? null;
-  sharedRefreshInFlight = null;
-}
-
-export function configureAcmeClientAuth(auth: AcmeClientAuthConfig | null): void {
-  storedAuth = auth;
-  sharedRefreshInFlight = null;
 }
 
 function getConfig(): AcmeClientConfig {
@@ -99,45 +85,17 @@ export function getAcmeClientConfig(): AcmeClientConfig {
   return getConfig();
 }
 
-function runSharedRefresh(
-  refreshFn: (fetchFn: typeof fetch) => Promise<string | null>,
-  fetchFn: typeof fetch,
-): Promise<string | null> {
-  if (!sharedRefreshInFlight) {
-    sharedRefreshInFlight = Promise.resolve(refreshFn(fetchFn)).finally(() => {
-      sharedRefreshInFlight = null;
-    });
-  }
-  return sharedRefreshInFlight;
-}
-
 export function getHttpClient(options?: HttpClientOptions): HttpClient {
   const config = getConfig();
-  const useConfiguredAuth = options?.auth !== false;
-  const authConfig = useConfiguredAuth ? storedAuth : null;
-  const fetchFn = options?.fetchFn ?? fetch;
-
-  const getToken = authConfig
-    ? authConfig.getToken
-    : options?.accessToken
-      ? () => options.accessToken!
-      : undefined;
-
-  const refreshHandler =
-    options?.auth === false
-      ? undefined
-      : (options?.onRefresh ?? authConfig?.onRefresh);
 
   return new HttpClient({
     baseUrl: config.baseUrl,
     apiVersion: config.apiVersion,
     fetchFn: options?.fetchFn,
-    getToken,
+    accessToken: options?.accessToken,
     credentials: options?.credentials,
+    session: options?.session,
     enableCsrf: options?.enableCsrf,
-    onRefresh: refreshHandler
-      ? () => runSharedRefresh(refreshHandler, fetchFn)
-      : undefined,
   });
 }
 

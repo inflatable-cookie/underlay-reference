@@ -95,7 +95,7 @@ export async function passkeyLoginStart(
   payload: PasskeyLoginStartRequest,
   fetchFn: typeof fetch,
 ): Promise<PasskeyStartResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
+  const http = getHttpClient({ fetchFn, credentials: 'include', session: false });
   const response = await http.post<SingleResponse<PasskeyStartResponse>>("/v1/auth/passkeys/login/start", payload);
   return response.data;
 }
@@ -104,7 +104,7 @@ export async function passkeyLoginFinish(
   payload: PasskeyLoginFinishRequest,
   fetchFn: typeof fetch,
 ): Promise<LoginResponse> {
-  const http = getHttpClient({ fetchFn, credentials: 'include', auth: false });
+  const http = getHttpClient({ fetchFn, credentials: 'include', session: false });
   const response = await http.post<SingleResponse<LoginResponse>>("/v1/auth/passkeys/login/finish", payload);
   return response.data;
 }

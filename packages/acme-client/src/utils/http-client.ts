@@ -2,8 +2,8 @@ import {
   createHttpClient as createUnderlayHttpClient,
   type HttpClient as UnderlayHttpClient,
   type HttpClientOptions,
-  type RefreshContext,
 } from "@inflatable-cookie/underlay/client/http";
+import type { SessionCoordinator } from "@inflatable-cookie/underlay/client/session";
 import {
   UnderlayHttpError,
 } from "@inflatable-cookie/underlay/client/errors";
@@ -13,12 +13,22 @@ import { getCsrfHeaders, clearCsrfToken } from "./csrf-manager.js";
 export interface AcmeClientConfig {
   baseUrl: string;
   apiVersion: string;
-  getToken?: () => Promise<string | null> | string | null;
   timeoutMs?: number;
   maxRetries?: number;
   fetchFn?: typeof fetch;
   credentials?: RequestCredentials;
-  onRefresh?: () => Promise<string | null>;
+  /**
+   * Explicit session coordinator for this client (e.g. per-request on the
+   * server), or `false` to opt out of the browser-bound coordinator for
+   * public/auth endpoints.
+   */
+  session?: SessionCoordinator<any> | false;
+  /**
+   * Explicit per-call bearer token (for server/non-coordinator paths).
+   * When set, sends the Authorization header directly and opts out of the
+   * browser-bound session coordinator.
+   */
+  accessToken?: string | null;
   /**
    * Whether to automatically inject CSRF tokens for mutating requests.
    * Default: true when credentials are 'include'.
@@ -100,30 +110,21 @@ export class HttpClient {
   private enableCsrf: boolean;
 
   constructor(config: AcmeClientConfig) {
+    const defaultHeaders: Record<string, string> = {
+      "X-Api-Version": config.apiVersion,
+    };
+    if (config.accessToken) {
+      defaultHeaders.Authorization = `Bearer ${config.accessToken}`;
+    }
+
     const underlayOptions: HttpClientOptions = {
       baseUrl: config.baseUrl.replace(/\/+$/, ""),
-      defaultHeaders: {
-        "X-Api-Version": config.apiVersion,
-      },
+      defaultHeaders,
       fetch: config.fetchFn,
       timeoutMs: config.timeoutMs ?? 8000,
       maxRetries: config.maxRetries ?? 3,
       retryStatuses: [502, 503, 504],
-      auth: config.getToken
-        ? {
-            getAccessToken: config.getToken,
-            refresh: config.onRefresh
-              ? async (ctx: RefreshContext) => {
-                  const newToken = await config.onRefresh?.();
-                  if (newToken) {
-                    await ctx.setAccessToken(newToken);
-                    return { success: true, accessToken: newToken };
-                  }
-                  return { success: false };
-                }
-              : undefined,
-          }
-        : undefined,
+      session: config.accessToken ? false : config.session,
       credentials: config.credentials,
       debug: false,
     };

@@ -1,35 +1,14 @@
 /**
  * Client-side auth store for Acme Admin SPA.
  *
- * This store wraps the api-client AuthManager and provides reactive auth state
- * for Svelte components. It handles:
- * - Login/logout flows
- * - Session initialization from cookies
- * - Automatic token refresh
- * - Redirect on auth failure
- *
- * Usage:
- *   import { auth } from '#lib/stores/auth.js';
- *
- *   // In components
- *   {#if $auth.loading}
- *     <LoadingSpinner />
- *   {:else if $auth.user}
- *     <Dashboard user={$auth.user} />
- *   {:else}
- *     <LoginPage />
- *   {/if}
- *
- *   // Login
- *   await auth.login(email, password);
- *
- *   // Logout
- *   await auth.logout();
+ * Wraps the api-client AuthManager (backed by Underlay's SessionCoordinator)
+ * and provides reactive auth state for Svelte components.
  */
 
 import { writable, derived, get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { browser } from '$app/env';
+import type { SessionCoordinator } from '@inflatable-cookie/underlay/client/session';
 import {
   createAuthManager,
   type LoginUser,
@@ -46,9 +25,11 @@ export interface AuthState {
   /** Error message from last auth operation, or null. */
   error: string | null;
   refreshRateLimited: boolean;
+  refreshFailed: boolean;
 }
 
 export interface AuthStore {
+  readonly session: SessionCoordinator<LoginResponse>;
   subscribe: (run: (state: AuthState) => void) => () => void;
 
   /** Initialize auth state by checking for existing session. */
@@ -84,162 +65,86 @@ export interface AuthStore {
 
   /** Set session from an external login response (e.g., passkey login). */
   setSession: (response: LoginResponse) => LoginUser;
-
-  /**
-   * Get a refresh handler for use with HTTP clients.
-   * This allows automatic token refresh on 401 errors.
-   */
-  getRefreshHandler: () => (fetchFn: typeof fetch) => Promise<string | null>;
 }
 
 function createAuthStore(): AuthStore {
-  // Create auth manager with logout callback
-  const manager = createAuthManager({
-    useSessionCookieHint: true,
-    onLogout: () => {
-      if (browser) {
-        goto('/login');
-      }
-    }
-  });
-
-  // Internal state store
   const state = writable<AuthState>({
     initialized: false,
     loading: false,
     user: null,
     error: null,
-    refreshRateLimited: false
+    refreshRateLimited: false,
+    refreshFailed: false
   });
 
-  async function refreshSession(fetchFn: typeof fetch, restore = false) {
-    const user = await (restore ? manager.initialize(fetchFn) : manager.refresh(fetchFn));
-    const { refreshRateLimited } = manager.getState();
-    state.update(s => ({
-      ...s,
-      initialized: true,
-      loading: false,
-      user: refreshRateLimited ? s.user : user,
-      refreshRateLimited
-    }));
-    return user ? manager.getToken() : null;
-  }
+  const manager = createAuthManager({
+    transport: 'cookie',
+    lockName: 'acme-admin-auth-refresh',
+    useSessionCookieHint: true,
+    onLogout: () => {
+      if (browser) {
+        goto('/login');
+      }
+    },
+    onSessionReplaced: () => {
+      if (browser) {
+        window.location.reload();
+      }
+    }
+  });
+
+  manager.subscribe((next) => {
+    state.set(next);
+  });
 
   return {
+    session: manager.session,
     subscribe: state.subscribe,
 
     async initialize() {
       const current = get(state);
       if (current.initialized || current.loading) return;
 
-      state.update(s => ({ ...s, loading: true }));
-      await refreshSession(fetch, true);
+      await manager.initialize(fetch);
     },
 
     async retrySession() {
-      await refreshSession(fetch, !get(state).user);
+      if (!get(state).user) {
+        await manager.initialize(fetch);
+      } else {
+        await manager.refresh(fetch);
+      }
     },
 
     async login(email: string, password: string): Promise<LoginUser> {
-      state.update(s => ({ ...s, loading: true, error: null }));
-
-      try {
-        const user = await manager.login({ email, password }, fetch);
-        state.update(s => ({
-          ...s,
-          initialized: true,
-          loading: false,
-          user,
-          error: null,
-          refreshRateLimited: false
-        }));
-        return user;
-      } catch (e) {
-        const message = e instanceof Error ? e.message : 'Login failed';
-        state.update(s => ({ ...s, loading: false, error: message }));
-        throw e;
-      }
+      return await manager.login({ email, password }, fetch);
     },
 
     async loginStart(email: string, password: string) {
-      state.update(s => ({ ...s, loading: true, error: null }));
+      // Admin login enforces email fallback for users without 2FA
+      const result = await manager.loginStart({ email, password, enforceEmailFallback: true }, fetch);
 
-      try {
-        // Admin login enforces email fallback for users without 2FA
-        const result = await manager.loginStart({ email, password, enforceEmailFallback: true }, fetch);
-
-        if (result.session) {
-          // Login complete (no 2FA)
-          const user = result.session.user;
-          state.update(s => ({
-            ...s,
-            initialized: true,
-            loading: false,
-            user,
-            error: null,
-            refreshRateLimited: false
-          }));
-          return { requiresTwoFactor: false, user };
-        }
-
-        // 2FA required
-        state.update(s => ({ ...s, loading: false }));
-        return {
-          requiresTwoFactor: true,
-          isEmailVerification: result.isEmailVerification ?? false,
-          loginStateId: result.loginStateId ?? undefined
-        };
-      } catch (e) {
-        const message = e instanceof Error ? e.message : 'Login failed';
-        state.update(s => ({ ...s, loading: false, error: message }));
-        throw e;
+      if (result.session) {
+        return { requiresTwoFactor: false, user: result.session.user };
       }
+
+      return {
+        requiresTwoFactor: true,
+        isEmailVerification: result.isEmailVerification ?? false,
+        loginStateId: result.loginStateId ?? undefined
+      };
     },
 
     async loginFinish(loginStateId: string, code: string): Promise<LoginUser> {
-      state.update(s => ({ ...s, loading: true, error: null }));
-
-      try {
-        const user = await manager.loginFinish({ loginStateId, code }, fetch);
-        state.update(s => ({
-          ...s,
-          initialized: true,
-          loading: false,
-          user,
-          error: null,
-          refreshRateLimited: false
-        }));
-        return user;
-      } catch (e) {
-        const message = e instanceof Error ? e.message : 'Verification failed';
-        state.update(s => ({ ...s, loading: false, error: message }));
-        throw e;
-      }
+      return await manager.loginFinish({ loginStateId, code }, fetch);
     },
 
     async logout(): Promise<void> {
-      state.update(s => ({ ...s, loading: true }));
-
-      try {
-        await manager.logout(fetch);
-      } catch {
-        // Ignore errors - logout locally anyway
-      }
-
-      state.update(s => ({
-        ...s,
-        initialized: true,
-        loading: false,
-        user: null,
-        error: null,
-        refreshRateLimited: false
-      }));
-
-      await goto('/login');
+      await manager.logout(fetch);
     },
 
     getTokenProvider() {
-      return manager.getTokenProvider(fetch);
+      return manager.getTokenProvider();
     },
 
     getToken() {
@@ -247,20 +152,7 @@ function createAuthStore(): AuthStore {
     },
 
     setSession(response: LoginResponse): LoginUser {
-      const user = manager.setSession(response);
-      state.update(s => ({
-        ...s,
-        initialized: true,
-        loading: false,
-        user,
-        error: null,
-        refreshRateLimited: false
-      }));
-      return user;
-    },
-
-    getRefreshHandler() {
-      return refreshSession;
+      return manager.setSession(response);
     }
   };
 }

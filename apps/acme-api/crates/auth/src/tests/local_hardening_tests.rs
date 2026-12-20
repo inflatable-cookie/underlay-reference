@@ -36,7 +36,22 @@ async fn refresh_replay_revokes_session_family() {
     let refreshed = service.refresh(&first_token).await.expect("first refresh");
     let current_token = refreshed.refresh_token.clone();
 
-    // Replaying the superseded token must be rejected...
+    // Underlay 0.20.1 accepts the immediately previous refresh token inside
+    // the replay window (10s default) and returns the current token.
+    let window_replay = service
+        .refresh(&first_token)
+        .await
+        .expect("previous token accepted inside replay window");
+    assert_eq!(window_replay.refresh_token, current_token);
+
+    // Rotate once more so first_token is older than one version.
+    let rotated = service
+        .refresh(&current_token)
+        .await
+        .expect("second refresh");
+    let latest_token = rotated.refresh_token.clone();
+
+    // Replaying a token older than one version must be rejected...
     let replay_err = service
         .refresh(&first_token)
         .await
@@ -52,7 +67,7 @@ async fn refresh_replay_revokes_session_family() {
     // ...and must revoke the whole session family: the freshest token from
     // the legitimate rotation chain is now unusable too.
     let family_err = service
-        .refresh(&current_token)
+        .refresh(&latest_token)
         .await
         .expect_err("session family must be revoked after replay");
     assert!(

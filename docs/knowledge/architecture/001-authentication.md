@@ -2,9 +2,9 @@
 
 This page describes how the Acme reference app wires authentication. Underlay
 owns the shared authentication and session behavior; see its [authentication
-guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.0/docs/guides/060-authentication.md),
-[session management guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.0/docs/guides/065-session-management.md),
-and [security guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.0/docs/guides/068-security.md).
+guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.1/docs/guides/060-authentication.md),
+[session management guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.1/docs/guides/065-session-management.md),
+and [security guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.1/docs/guides/068-security.md).
 
 ## Acme integration
 
@@ -17,13 +17,16 @@ in [`local/mod.rs`](../../../apps/acme-api/crates/auth/src/local/mod.rs).
 
 The app supports password registration and login, TOTP and email-code
 verification, passkey login and management, password reset, and session
-revocation. Underlay's [auth UI guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.0/docs/guides/062-auth-ui-components.md)
+revocation. Underlay's [auth UI guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.1/docs/guides/062-auth-ui-components.md)
 covers shared UI behavior.
 
 ## Sessions and refresh
 
-Refresh tokens rotate on use. Replaying a superseded token is rejected and
-revokes that session family, as covered by the
+Refresh tokens rotate on use. Inside Underlay's replay window (10 seconds by
+default), the immediately previous refresh token is accepted and answered with
+the current refresh token so concurrent tabs and reloads do not sign the user
+out. Replaying a token older than one version, or after the window closes, is
+rejected and revokes that session family, as covered by the
 [`refresh_replay_revokes_session_family` test](../../../apps/acme-api/crates/auth/src/tests/local_hardening_tests.rs).
 
 The API builds a session fingerprint from the resolved client IP and
@@ -35,17 +38,32 @@ and [`rate_limit.rs`](../../../apps/acme-api/crates/auth/src/local/rate_limit.rs
 
 ## Browser tokens
 
-Login and refresh responses return the access token in the response body. The
-reference client keeps it in an in-memory token store and sends it as a Bearer
-token. The API sets the refresh token in the configured HttpOnly cookie; a
-caller can request the refresh token in the response body with
-`X-Auth-Token-Mode: body`. The `logged_in` cookie is only a browser startup
-hint, not an authentication credential. Cookie policy is configured through
-Underlay's `AuthCookieConfig`; the API integration is in
+Login and refresh responses return the access token and `session_id` in the
+response body. In the browser, each app binds Underlay's
+`SessionCoordinator` (`@inflatable-cookie/underlay/client/session`) to the API
+origin in `hooks.client.ts`, with an app-specific Web Locks name
+(`acme-admin-auth-refresh`, `acme-front-auth-refresh`). The coordinator keeps
+the access token in memory, shares one refresh per page and across tabs, and
+sends it as a Bearer token. Login, register, refresh, logout, CSRF, and public
+clients opt out with `session: false`. Server rendering never binds a global
+coordinator.
+
+Only HTTP 400, 401, or 403 from refresh ends the session. Network errors, 5xx
+responses, and 429 rate limits preserve the session; a 429 displays the retry
+notice, and transient failures during startup restoration keep initialization
+pending with a retry notice instead of redirecting to `/login` so **Retry
+session** runs restoration again. When refresh returns a different `session_id`
+from the current session, the coordinator rejects waiting requests without
+replaying them and reloads the page so it displays the replacement user.
+
+The API sets the refresh token in the configured HttpOnly cookie; a caller can
+request the refresh token in the response body with `X-Auth-Token-Mode: body`.
+The `logged_in` cookie is only a browser startup hint, not an authentication
+credential. Cookie policy is configured through Underlay's `AuthCookieConfig`;
+the API integration is in
 [`auth/mod.rs`](../../../apps/acme-api/crates/api/src/routes/shared/auth/mod.rs)
-and the client behavior is in
-[`auth-manager.ts`](../../../packages/acme-client/src/utils/auth-manager.ts)
-and [`token-store.ts`](../../../packages/acme-client/src/utils/token-store.ts).
+and the client wrapper is in
+[`auth-manager.ts`](../../../packages/acme-client/src/utils/auth-manager.ts).
 
 ## API surface and JSON
 
@@ -73,7 +91,7 @@ strength analyzer supplies the remaining rules, and
 `GET /v1/auth/password/requirements` returns them to clients. See
 [`config/default.toml`](../../../config/default.toml),
 [`dto/auth.rs`](../../../apps/acme-api/crates/api/src/dto/auth.rs), and the
-Underlay [security guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.0/docs/guides/068-security.md).
+Underlay [security guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.1/docs/guides/068-security.md).
 
 Default hourly rate limits are:
 
@@ -100,7 +118,7 @@ logins and lasts 15 minutes by default. These values are configured alongside
 the hourly limits.
 
 Failed login and lockout signals are recorded in `auth.login_attempts` and
-evaluated with Underlay's [auth security alerting](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.0/docs/guides/081-auth-security-alerting.md)
+evaluated with Underlay's [auth security alerting](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.1/docs/guides/081-auth-security-alerting.md)
 helpers. Acme persists emitted events in `auth.security_alert_events`.
 
 ## Auth tables
