@@ -347,7 +347,7 @@
   .empty-tasks {
     text-align: center;
     padding: 2rem;
-    color: var(--text-secondary, #6b7280);
+    color: var(--poodle-color-text-secondary);
   }
 
   .task-list {
@@ -364,13 +364,13 @@
     align-items: flex-start;
     gap: 0.75rem;
     padding: 0.75rem;
-    background: var(--bg-muted, #f9fafb);
+    background: var(--poodle-color-fill-rest);
     border-radius: 0.375rem;
     transition: background 0.15s;
   }
 
   .task-item:hover {
-    background: var(--bg-hover, #f3f4f6);
+    background: var(--poodle-color-fill-hover);
   }
 
   .task-item.completed {
@@ -387,13 +387,13 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: var(--primary-color, #2563eb);
+    color: var(--poodle-color-accent-base);
   }
 
   .checkbox-empty {
     width: 20px;
     height: 20px;
-    border: 2px solid var(--border-color, #d1d5db);
+    border: 2px solid var(--poodle-color-border-strong);
     border-radius: 0.25rem;
   }
 
@@ -410,7 +410,7 @@
 
   .task-description {
     font-size: 0.875rem;
-    color: var(--text-secondary, #6b7280);
+    color: var(--poodle-color-text-secondary);
   }
 
   .task-meta {
@@ -424,7 +424,7 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: var(--text-secondary, #9ca3af);
+    color: var(--poodle-color-text-secondary);
     opacity: 0;
     transition: opacity 0.15s, color 0.15s;
   }
@@ -438,12 +438,12 @@
   }
 
   .delete-btn:hover {
-    color: var(--danger-color, #ef4444);
+    color: var(--poodle-color-status-danger);
   }
 
   .delete-btn:focus-visible {
     opacity: 1;
-    outline: 2px solid var(--primary-color, #2563eb);
+    outline: 2px solid var(--poodle-color-accent-focusRing);
     outline-offset: 2px;
     border-radius: 0.25rem;
   }

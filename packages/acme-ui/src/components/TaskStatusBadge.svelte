@@ -65,7 +65,7 @@
 
   /* Status variants */
   .pending {
-    background: rgba(148, 163, 184, 0.15);
+    background: var(--poodle-color-fill-rest);
     color: var(--poodle-color-text-secondary);
   }
 
@@ -74,7 +74,7 @@
   }
 
   .in_progress {
-    background: rgba(59, 130, 246, 0.15);
+    background: var(--poodle-color-select-accentSubtle);
     color: var(--poodle-color-text-primary);
   }
 
@@ -84,7 +84,7 @@
   }
 
   .completed {
-    background: rgba(34, 197, 94, 0.15);
+    background: var(--poodle-color-status-successFill);
     color: var(--poodle-color-status-success);
   }
 
@@ -93,7 +93,7 @@
   }
 
   .cancelled {
-    background: rgba(239, 68, 68, 0.15);
+    background: var(--poodle-color-status-dangerFill);
     color: var(--poodle-color-status-danger);
   }
 

@@ -293,7 +293,7 @@ import {
 
 	.admin-nav {
 		grid-area: nav;
-		border-right: 1px solid rgba(15, 23, 42, 0.9);
+		border-right: 1px solid var(--poodle-color-border-default);
 		padding: 1.1rem 0 1.1rem 0.9rem;
 		background-color: var(--admin-color-surface-subtle);
 		overflow: hidden;
@@ -361,9 +361,9 @@ import {
 		width: 55px;
 		padding: 0;
 		border: none;
-		border-left: 1px solid rgba(15, 23, 42, 0.9);
-		border-right: 1px solid rgba(15, 23, 42, 0.9);
-		background: #0b0d11;
+		border-left: 1px solid var(--poodle-color-border-default);
+		border-right: 1px solid var(--poodle-color-border-default);
+		background: var(--poodle-color-background-panel);
 		color: var(--admin-color-text-muted);
 		cursor: pointer;
 		z-index: 70;
@@ -376,7 +376,7 @@ import {
 	}
 
 	.admin-context-panel__toggle-strip:hover {
-		background: rgba(148, 163, 184, 0.12);
+		background: var(--poodle-color-fill-hover);
 		color: var(--admin-color-text);
 	}
 
@@ -435,7 +435,7 @@ import {
 	}
 
 	.admin-context-panel__close:hover {
-		background: rgba(148, 163, 184, 0.16);
+		background: var(--poodle-color-fill-hover);
 		color: var(--admin-color-text);
 	}
 
@@ -464,10 +464,10 @@ import {
 		height: 100vh;
 		margin: 0;
 		padding: 0;
-		border: 1px solid rgba(15, 23, 42, 0.9);
+		border: 1px solid var(--poodle-color-border-default);
 		border-right: none;
 		border-radius: 0;
-		background: #0b0d11;
+		background: var(--poodle-color-background-panel);
 		box-shadow: -8px 0 24px rgba(0, 0, 0, 0.3);
 		overflow: hidden;
 	}
@@ -571,7 +571,7 @@ import {
 		}
 
 		.admin-mobile-header__icon-btn:hover {
-			background: rgba(148, 163, 184, 0.16);
+			background: var(--poodle-color-fill-hover);
 		}
 
 		.admin-mobile-header__icon-btn:focus-visible {
@@ -609,7 +609,7 @@ import {
 
 		:global(.drawer[data-edge="right"] .drawer__backdrop) {
 			top: 3.5rem;
-			background: rgba(0, 0, 0, 0.5);
+			background: var(--poodle-color-background-overlay);
 		}
 
 		:global(.drawer[data-edge="right"] .drawer__surface) {
@@ -638,7 +638,7 @@ import {
 		}
 
 		.admin-context-panel__close:hover {
-			background: rgba(148, 163, 184, 0.16);
+			background: var(--poodle-color-fill-hover);
 			color: var(--admin-color-text);
 		}
 

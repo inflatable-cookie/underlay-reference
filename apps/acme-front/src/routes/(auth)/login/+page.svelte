@@ -101,6 +101,6 @@
     margin: 1rem 0 0;
     font-size: 0.875rem;
     text-align: center;
-    color: var(--text-secondary, #6b7280);
+    color: var(--poodle-color-text-secondary);
   }
 </style>

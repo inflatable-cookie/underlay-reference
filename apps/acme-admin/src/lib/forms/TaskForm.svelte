@@ -241,7 +241,7 @@
     gap: 0.375rem;
     padding: 0.375rem 0.75rem;
     font-size: 0.875rem;
-    background: var(--bg-muted, #f3f4f6);
+    background: var(--poodle-color-fill-rest);
     border: 1px solid var(--poodle-color-border-subtle);
     border-radius: 9999px;
     cursor: pointer;
@@ -249,11 +249,11 @@
   }
 
   .task-form__label-chip:hover {
-    background: var(--bg-hover, #e5e7eb);
+    background: var(--poodle-color-fill-hover);
   }
 
   .task-form__label-chip.selected {
-    background: color-mix(in srgb, var(--label-color) 15%, white);
+    background: color-mix(in srgb, var(--label-color) 15%, var(--poodle-color-background-surface));
     border-color: var(--label-color);
   }
 

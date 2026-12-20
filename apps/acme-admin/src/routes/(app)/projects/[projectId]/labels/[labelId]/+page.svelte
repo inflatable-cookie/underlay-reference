@@ -122,7 +122,7 @@
     width: 1rem;
     height: 1rem;
     border-radius: 0.25rem;
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--poodle-color-border-subtle);
   }
 
   .color-value {

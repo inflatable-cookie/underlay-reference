@@ -71,22 +71,22 @@
 
   /* Priority variants */
   .low {
-    background: rgba(148, 163, 184, 0.1);
+    background: var(--poodle-color-fill-rest);
     color: var(--poodle-color-text-secondary);
   }
 
   .medium {
-    background: rgba(59, 130, 246, 0.1);
+    background: var(--poodle-color-select-accentSubtle);
     color: var(--poodle-color-text-primary);
   }
 
   .high {
-    background: rgba(249, 115, 22, 0.15);
-    color: #f97316;
+    background: var(--poodle-color-status-warningFill);
+    color: var(--poodle-color-status-warning);
   }
 
   .urgent {
-    background: rgba(239, 68, 68, 0.15);
+    background: var(--poodle-color-status-dangerFill);
     color: var(--poodle-color-status-danger);
     font-weight: 600;
   }

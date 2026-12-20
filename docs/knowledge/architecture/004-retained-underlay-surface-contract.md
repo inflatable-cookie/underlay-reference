@@ -27,8 +27,9 @@ checkout. Classifications come from live `acme-admin` source inspection on
   the surface: the structural shell and the workflow-heavy or data-heavy
   template and runtime stacks.
 - App styles read colour from Poodle tokens (`--poodle-color-*`), not
-  `--underlay-color-*`. The admin theme keeps defining the Underlay names only
-  until Underlay 0.21.0 stops reading them.
+  `--underlay-color-*`, with no fixed fallbacks. User-chosen data colours and
+  decorative shadows or overlays are exempt. The admin theme keeps defining the
+  Underlay names only until Underlay 0.21.0 stops reading them.
 - Reference-app composition and diagnostic surfaces are app-local; do not
   copy them into downstream apps.
 - Do not migrate group-four candidates downstream by default. They wait for
