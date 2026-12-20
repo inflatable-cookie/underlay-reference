@@ -351,9 +351,10 @@ a deployed build also needs that environment's overlay.
 Tests do not use the generated file. Each app commits
 `src/lib/config/public-api.generated-stub.ts` with fixed non-secret values
 (URLs mirroring `config/effigy.toml`, `apiVersion` from
-`config/default.toml`). Under Vitest — gated on the `VITEST` env var and the
-`test` mode — each `vite.config.ts` loads the stub for its own CSP values and
-redirects app-code imports of the generated module to it, because Vite's
+`config/default.toml`). Under Vitest — gated on the `VITEST` env var, the
+`test` mode, and the `serve` command — each `vite.config.ts` loads the stub
+for its own CSP values and redirects app-code imports of the generated module
+to it, because Vite's
 `resolve.alias` skips the relative specifier `public-api.ts` uses. A test run
 therefore needs no `ENVIRONMENT`, vault secret, or prior generation, and
 never writes `public-api.generated.ts`, so the file dev and build load stays

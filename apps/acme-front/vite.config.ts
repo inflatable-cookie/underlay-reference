@@ -31,10 +31,10 @@ function resolveAllowedHosts(): string[] {
 // Tests use the committed stub instead of the generated module: no
 // ENVIRONMENT, vault secret, or prior `config:generate` run is needed, a test
 // run never writes the generated file dev and build load, and parallel test
-// suites cannot clash over rewritten values. The gate is Vitest's env plus
-// its `test` mode, so a leaked VITEST cannot stub a build. Dev and build
-// still load the generated file, so they keep requiring ENVIRONMENT through
-// `config:generate`.
+// suites cannot clash over rewritten values. The gate is Vitest's env, its
+// `test` mode, and the `serve` command, so a leaked VITEST cannot stub a
+// build. Dev and build still load the generated file, so they keep requiring
+// ENVIRONMENT through `config:generate`.
 const testPublicApiConfigPath = fileURLToPath(
   new URL("./src/lib/config/public-api.generated-stub.ts", import.meta.url),
 );
@@ -101,8 +101,9 @@ function singlePoodleSvelteBuildCheck(): PluginOption {
   };
 }
 
-export default defineConfig(async ({ mode }) => {
-  const isTestRun = process.env.VITEST === "true" && mode === "test";
+export default defineConfig(async ({ command, mode }) => {
+  const isTestRun =
+    process.env.VITEST === "true" && mode === "test" && command === "serve";
   const publicApiConfig = await loadPublicApiConfig(isTestRun);
 
   return {
