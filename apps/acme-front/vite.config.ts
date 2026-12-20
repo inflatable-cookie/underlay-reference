@@ -31,10 +31,10 @@ function resolveAllowedHosts(): string[] {
 // Tests use the committed stub instead of the generated module: no
 // ENVIRONMENT, vault secret, or prior `config:generate` run is needed, a test
 // run never writes the generated file dev and build load, and parallel test
-// suites cannot clash over rewritten values. Dev and build still load the
-// generated file, so they keep requiring ENVIRONMENT through
+// suites cannot clash over rewritten values. The gate is Vitest's env plus
+// its `test` mode, so a leaked VITEST cannot stub a build. Dev and build
+// still load the generated file, so they keep requiring ENVIRONMENT through
 // `config:generate`.
-const isTestRun = process.env.VITEST === "true";
 const testPublicApiConfigPath = fileURLToPath(
   new URL("./src/lib/config/public-api.generated-stub.ts", import.meta.url),
 );
@@ -43,7 +43,7 @@ const generatedPublicApiConfigUrl = new URL(
   import.meta.url,
 ).href;
 
-async function loadPublicApiConfig() {
+async function loadPublicApiConfig(isTestRun: boolean) {
   if (isTestRun) return testPublicApiConfig;
   // A variable specifier keeps the config bundler from resolving (and
   // failing on) this import before the test-mode branch above can skip it.
@@ -101,8 +101,9 @@ function singlePoodleSvelteBuildCheck(): PluginOption {
   };
 }
 
-export default defineConfig(async () => {
-  const publicApiConfig = await loadPublicApiConfig();
+export default defineConfig(async ({ mode }) => {
+  const isTestRun = process.env.VITEST === "true" && mode === "test";
+  const publicApiConfig = await loadPublicApiConfig(isTestRun);
 
   return {
     plugins: [
@@ -162,9 +163,9 @@ export default defineConfig(async () => {
       chunkSizeWarningLimit: 1200,
     },
     resolve: {
-      alias: [
-        { find: "@api-client", replacement: apiClientSrc },
-      ],
+      alias: {
+        "@api-client": apiClientSrc,
+      },
       dedupe: ["@inflatable-cookie/underlay"],
     },
     optimizeDeps: {
