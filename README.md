@@ -78,16 +78,10 @@ effigy test
 effigy test acme-api
 ```
 
-`effigy test` runs three targets: `acme-api` on the configured `rust` suite
-(`oxide test --workspace`), and `acme-admin` and `acme-client` on `vitest`.
-
-`acme-front` appears in the plan's target summary with `available-suites:
-vitest` but no default suite and `command: <none>`. That is deliberate —
-`apps/acme-front/effigy.toml` sets `[test.suites.vitest] default = false`, so
-its currently empty suite does not fail the root `test` / `validate` / `qa`
-sequences. Run it explicitly with `effigy acme-front/test` once it has tests.
-The plan header reports `targets: 3` for that reason; read it rather than
-counting summary rows.
+`effigy test` runs four targets: `acme-api` on the configured `rust` suite
+(`oxide test --workspace`), and `acme-admin`, `acme-client` and `acme-front` on
+`vitest`. The plan header reports `targets: 4`; read it rather than counting
+summary rows.
 
 The root plan contains this repository's catalogs only. Underlay and Poodle
 are released application dependencies, not sibling catalog checkouts.

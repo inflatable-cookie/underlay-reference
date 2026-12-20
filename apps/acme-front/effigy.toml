@@ -10,11 +10,8 @@ js = "bun"
 [task_defaults]
 run_in = "host"
 
-# Front has no tests yet. Vitest is on-demand so the empty suite does not
-# fail root `effigy test` / `validate` / `qa` sequences.
 [test.suites.vitest]
 run = "bun x vitest run"
-default = false
 
 [tasks.dev]
 run = [
