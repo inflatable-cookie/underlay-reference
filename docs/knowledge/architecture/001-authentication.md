@@ -2,9 +2,9 @@
 
 This page describes how the Acme reference app wires authentication. Underlay
 owns the shared authentication and session behavior; see its [authentication
-guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.3/docs/guides/060-authentication.md),
-[session management guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.3/docs/guides/065-session-management.md),
-and [security guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.3/docs/guides/068-security.md).
+guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.21.0/docs/guides/060-authentication.md),
+[session management guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.21.0/docs/guides/065-session-management.md),
+and [security guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.21.0/docs/guides/068-security.md).
 
 ## Acme integration
 
@@ -17,7 +17,7 @@ in [`local/mod.rs`](../../../apps/acme-api/crates/auth/src/local/mod.rs).
 
 The app supports password registration and login, TOTP and email-code
 verification, passkey login and management, password reset, and session
-revocation. Underlay's [auth UI guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.3/docs/guides/062-auth-ui-components.md)
+revocation. Underlay's [auth UI guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.21.0/docs/guides/062-auth-ui-components.md)
 covers shared UI behavior.
 
 ## Sessions and refresh
@@ -91,7 +91,7 @@ strength analyzer supplies the remaining rules, and
 `GET /v1/auth/password/requirements` returns them to clients. See
 [`config/default.toml`](../../../config/default.toml),
 [`dto/auth.rs`](../../../apps/acme-api/crates/api/src/dto/auth.rs), and the
-Underlay [security guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.3/docs/guides/068-security.md).
+Underlay [security guide](https://github.com/inflatable-cookie/underlay/blob/rust-v0.21.0/docs/guides/068-security.md).
 
 Default hourly rate limits are:
 
@@ -118,7 +118,7 @@ logins and lasts 15 minutes by default. These values are configured alongside
 the hourly limits.
 
 Failed login and lockout signals are recorded in `auth.login_attempts` and
-evaluated with Underlay's [auth security alerting](https://github.com/inflatable-cookie/underlay/blob/rust-v0.20.3/docs/guides/081-auth-security-alerting.md)
+evaluated with Underlay's [auth security alerting](https://github.com/inflatable-cookie/underlay/blob/rust-v0.21.0/docs/guides/081-auth-security-alerting.md)
 helpers. Acme persists emitted events in `auth.security_alert_events`.
 
 ## Auth tables

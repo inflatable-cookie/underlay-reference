@@ -69,7 +69,7 @@
   .logo {
     font-size: 1.25rem;
     font-weight: 700;
-    color: var(--poodle-color-accent-base);
+    color: var(--poodle-color-accent-text);
     text-decoration: none;
   }
 

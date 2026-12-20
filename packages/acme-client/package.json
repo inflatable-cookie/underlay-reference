@@ -10,8 +10,8 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "dependencies": {
-    "@inflatable-cookie/nightfire": ">=0.7.3 <0.8",
-    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.20.3",
+    "@inflatable-cookie/nightfire": ">=0.7.4 <0.8",
+    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.21.0",
     "@inflatable-cookie/poodle-core": "0.6.6",
     "@inflatable-cookie/poodle-svelte": "0.6.6"
   },

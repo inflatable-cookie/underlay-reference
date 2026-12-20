@@ -67,51 +67,7 @@
 		--admin-color-info: var(--poodle-color-accent-base);
 		--admin-color-info-subtle: color-mix(in srgb, var(--admin-color-info) 18%, transparent);
 
-		/* Underlay token mappings */
-		--underlay-color-bg-surface: var(--admin-color-surface);
-		--underlay-color-text: var(--admin-color-text);
-		--underlay-color-surface: var(--admin-color-surface-card);
-		--underlay-color-surface-muted: var(--admin-color-surface-card);
-		--underlay-color-surface-subtle: var(--admin-color-surface-subtle);
-		--underlay-color-surface-hover: var(--admin-color-surface-subtle);
-		--underlay-color-on-surface: var(--admin-color-text);
-		--underlay-color-primary: var(--admin-color-accent);
-		--underlay-color-primary-strong: color-mix(in srgb, var(--admin-color-accent) 82%, black);
-		--underlay-color-primary-subtle: color-mix(in srgb, var(--admin-color-accent) 18%, transparent);
-		--underlay-color-accent: var(--admin-color-accent);
-		--underlay-color-button-neutral-bg: var(--admin-color-surface-subtle);
-		--underlay-color-button-neutral-hover: color-mix(in srgb, var(--admin-color-surface-subtle) 92%, white);
-		--underlay-color-on-primary: #ffffff;
-		--underlay-color-border: var(--admin-color-border-subtle);
-		--underlay-color-border-subtle: var(--admin-color-border-subtle);
-		--underlay-color-border-strong: var(--admin-color-border-strong);
-		--underlay-color-border-hover: var(--admin-color-border-strong);
-		--underlay-color-popover-bg: var(--admin-color-surface-card);
-		--underlay-color-success: var(--admin-color-success);
-		--underlay-color-warning: var(--admin-color-warning);
-		--underlay-color-danger: var(--admin-color-danger);
-		--underlay-color-error: var(--admin-color-danger);
-		--underlay-shadow-popover: var(--poodle-shadow-lg);
-		--underlay-color-field-bg: var(--poodle-color-background-surface);
-		--underlay-color-text-secondary: var(--poodle-color-text-secondary);
-		--underlay-color-text-muted: var(--admin-color-text-muted);
-		--underlay-color-surface-raised: var(--admin-color-surface-subtle);
-
-		/* DataTable specific tokens */
-		--underlay-table-border: 1px solid var(--admin-color-border-subtle);
-		--underlay-table-header-bg: var(--admin-color-surface-subtle);
-		--underlay-table-row-hover: color-mix(in srgb, var(--poodle-color-text-secondary) 6%, transparent);
-		--underlay-table-row-selected: color-mix(in srgb, var(--admin-color-accent) 12%, transparent);
-		--underlay-table-stripe: var(--admin-color-surface-subtle);
-		--color-surface: var(--admin-color-surface-card);
-		--color-border: var(--admin-color-border-subtle);
-		--color-text: var(--admin-color-text);
-		--color-text-muted: var(--underlay-color-text-muted);
-		--color-primary: var(--admin-color-accent);
-		--color-danger: var(--admin-color-danger);
-		--radius-lg: 0.5rem;
-		--radius-md: 0.375rem;
-		--radius-sm: 0.25rem;
+		--color-text-muted: var(--admin-color-text-muted);
 	}
 
 	:global(.admin-theme-shell) {
