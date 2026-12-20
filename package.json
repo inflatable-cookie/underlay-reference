@@ -10,8 +10,8 @@
     "packages/acme-ui"
   ],
   "devDependencies": {
-    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.20.2",
-    "@inflatable-cookie/nightfire": ">=0.7.2 <0.8",
+    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.20.3",
+    "@inflatable-cookie/nightfire": ">=0.7.3 <0.8",
     "@inflatable-cookie/poodle-core": "0.6.5",
     "@inflatable-cookie/poodle-svelte": "0.6.5"
   }
