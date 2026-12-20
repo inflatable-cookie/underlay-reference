@@ -27,7 +27,7 @@ export async function changePasswordWithVerification(
 export async function passwordRequirements(
   fetchFn: typeof fetch,
 ): Promise<PasswordRequirements> {
-  const http = getHttpClient({ fetchFn, auth: false });
+  const http = getHttpClient({ fetchFn, session: false });
   const response = await http.get<SingleResponse<PasswordRequirements>>("/v1/auth/password/requirements");
   return response.data;
 }
@@ -42,7 +42,7 @@ export async function requestPasswordReset(
   payload: PasswordResetRequestRequest,
   fetchFn: typeof fetch,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, auth: false });
+  const http = getHttpClient({ fetchFn, session: false });
   await http.post<void>("/v1/auth/password/reset/request", payload);
 }
 
@@ -55,7 +55,7 @@ export async function verifyPasswordReset(
   payload: PasswordResetVerifyRequest,
   fetchFn: typeof fetch,
 ): Promise<PasswordResetVerifyResponse> {
-  const http = getHttpClient({ fetchFn, auth: false });
+  const http = getHttpClient({ fetchFn, session: false });
   const response = await http.post<SingleResponse<PasswordResetVerifyResponse>>(
     "/v1/auth/password/reset/verify",
     payload
@@ -72,6 +72,6 @@ export async function completePasswordReset(
   payload: PasswordResetCompleteRequest,
   fetchFn: typeof fetch,
 ): Promise<void> {
-  const http = getHttpClient({ fetchFn, auth: false });
+  const http = getHttpClient({ fetchFn, session: false });
   await http.post<void>("/v1/auth/password/reset/complete", payload);
 }

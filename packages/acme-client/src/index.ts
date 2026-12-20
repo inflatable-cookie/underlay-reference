@@ -150,22 +150,17 @@ export {
 // Client factory (for apps to configure)
 export {
   configureAcmeClient,
-  configureAcmeClientAuth,
+  getAcmeClientConfig,
   getHttpClient,
   getAdminHttpClient,
   getFrontHttpClient,
   getSharedHttpClient,
 } from "./utils/client-factory.js";
 export type {
-  AcmeClientAuthConfig,
   AcmeClientConfig,
   HttpClientOptions,
   Audience,
 } from "./utils/client-factory.js";
-
-// Token store
-export { createTokenStore, tokenStore } from "./utils/token-store.js";
-export type { TokenStore, TokenState } from "./utils/token-store.js";
 
 // CSRF protection
 export {

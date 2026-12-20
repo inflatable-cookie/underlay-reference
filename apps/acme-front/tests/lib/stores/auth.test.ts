@@ -14,9 +14,17 @@ type LoginResponse = {
 	user: LoginUser;
 };
 
+type AuthState = {
+	initialized: boolean;
+	loading: boolean;
+	user: LoginUser | null;
+	error: string | null;
+	refreshRateLimited: boolean;
+};
+
 const gotoMock = vi.fn(async () => undefined);
 
-function createManager(overrides: Partial<Record<string, unknown>> = {}) {
+function createManager(options: { onLogout?: () => void; onSessionReplaced?: () => void } = {}) {
 	const user: LoginUser = {
 		userId: "user_1",
 		email: "user@example.com",
@@ -24,20 +32,56 @@ function createManager(overrides: Partial<Record<string, unknown>> = {}) {
 		roles: ["user"]
 	};
 
+	let state: AuthState = {
+		initialized: false,
+		loading: false,
+		user: null,
+		error: null,
+		refreshRateLimited: false
+	};
+	const listeners = new Set<(next: AuthState) => void>();
+	const emit = (patch: Partial<AuthState>) => {
+		state = { ...state, ...patch };
+		for (const listener of listeners) {
+			listener({ ...state });
+		}
+	};
+
 	return {
-		initialize: vi.fn(async () => null),
-		login: vi.fn(async () => user),
-		register: vi.fn(async () => user),
-		logout: vi.fn(async () => undefined),
+		session: {} as Record<string, unknown>,
+		subscribe: vi.fn((listener: (next: AuthState) => void) => {
+			listeners.add(listener);
+			listener({ ...state });
+			return () => listeners.delete(listener);
+		}),
+		initialize: vi.fn(async () => {
+			emit({ initialized: true, loading: false });
+			return null;
+		}),
+		login: vi.fn(async () => {
+			emit({ initialized: true, loading: false, user, error: null, refreshRateLimited: false });
+			return user;
+		}),
+		register: vi.fn(async () => {
+			emit({ initialized: true, loading: false, user, error: null, refreshRateLimited: false });
+			return user;
+		}),
+		logout: vi.fn(async () => {
+			emit({ initialized: true, loading: false, user: null, error: null, refreshRateLimited: false });
+			options.onLogout?.();
+		}),
 		getToken: vi.fn(() => "access_123"),
-		setSession: vi.fn((response: LoginResponse) => response.user),
-		refresh: vi.fn(async () => user),
-		...overrides
+		setSession: vi.fn((response: LoginResponse) => {
+			emit({ initialized: true, loading: false, user: response.user, error: null, refreshRateLimited: false });
+			return response.user;
+		}),
+		refresh: vi.fn(async () => user)
 	};
 }
 
-async function loadStore(overrides: Partial<Record<string, unknown>> = {}) {
-	const manager = createManager(overrides);
+async function loadStore() {
+	let capturedOptions: { onLogout?: () => void; onSessionReplaced?: () => void } = {};
+	let manager = createManager();
 
 	vi.doMock("$app/navigation", () => ({
 		goto: gotoMock
@@ -45,8 +89,12 @@ async function loadStore(overrides: Partial<Record<string, unknown>> = {}) {
 	vi.doMock("$app/env", () => ({
 		browser: true
 	}));
-	vi.doMock("@api-client", () => ({
-		createAuthManager: vi.fn(() => manager)
+	vi.doMock("@api-client/utils/auth-manager.js", () => ({
+		createAuthManager: vi.fn((options: { onLogout?: () => void; onSessionReplaced?: () => void }) => {
+			capturedOptions = options;
+			manager = createManager(options);
+			return manager;
+		})
 	}));
 
 	const module = await import("../../../src/lib/stores/auth");
@@ -55,7 +103,8 @@ async function loadStore(overrides: Partial<Record<string, unknown>> = {}) {
 		auth: module.auth,
 		currentUser: module.currentUser,
 		authLoading: module.authLoading,
-		manager
+		manager,
+		capturedOptions
 	};
 }
 

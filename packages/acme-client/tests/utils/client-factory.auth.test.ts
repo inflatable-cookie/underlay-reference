@@ -1,11 +1,19 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UnderlayHttpError } from "@inflatable-cookie/underlay/client/errors";
+import {
+  configureSessionCoordinator,
+  getSessionCoordinator,
+} from "@inflatable-cookie/underlay/client/session";
 
 import {
   configureAcmeClient,
-  configureAcmeClientAuth,
   createAuthManager,
   adminCommands,
+  authCommands,
+  healthCommands,
+  getCsrfToken,
+  clearCsrfToken,
+  getHttpClient,
 } from "../../src/index.js";
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -18,46 +26,41 @@ function jsonResponse(body: unknown, status = 200, headers: Record<string, strin
   });
 }
 
-function makeUser() {
+function makeUser(overrides: Partial<{ user_id: string; email: string; display_name: string; roles: string[] }> = {}) {
   return {
-    id: "01900000-0000-7000-8000-000000000001",
+    user_id: "01900000-0000-7000-8000-000000000001",
     email: "admin@acme.test",
     display_name: "Admin",
-    role: "admin",
+    roles: ["admin"],
+    ...overrides,
   };
 }
 
-describe("client-factory configured auth and 401 refresh", () => {
+function makeLoginUser(overrides: Partial<{ userId: string; email: string; displayName: string; roles: string[] }> = {}) {
+  return {
+    userId: "01900000-0000-7000-8000-000000000001",
+    email: "admin@acme.test",
+    displayName: "Admin",
+    roles: ["admin"],
+    ...overrides,
+  };
+}
+
+describe("session coordinator integration and 401 refresh", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", {});
+    clearCsrfToken();
+  });
+
   afterEach(() => {
-    configureAcmeClientAuth(null);
+    vi.stubGlobal("window", {});
+    configureSessionCoordinator(null);
+    vi.unstubAllGlobals();
+    clearCsrfToken();
   });
 
   it("refreshes an expired token once and retries the command", async () => {
     const onLogout = vi.fn();
-    const auth = createAuthManager({ onLogout });
-    auth.setSession({
-      accessToken: "expired-token",
-      refreshToken: "refresh-1",
-      user: {
-        id: "01900000-0000-7000-8000-000000000001",
-        email: "admin@acme.test",
-        displayName: "Admin",
-        role: "admin",
-      },
-    });
-
-    configureAcmeClient({
-      baseUrl: "https://api.acme.test",
-      apiVersion: "1",
-      auth: {
-        getToken: () => auth.getToken(),
-        onRefresh: async (fetchFn) => {
-          const user = await auth.refresh(fetchFn);
-          return user ? auth.getToken() : null;
-        },
-      },
-    });
-
     let refreshCalls = 0;
     const authHeaders: Array<string | null> = [];
 
@@ -72,6 +75,7 @@ describe("client-factory configured auth and 401 refresh", () => {
         refreshCalls += 1;
         return jsonResponse({
           data: {
+            session_id: "sess-1",
             access_token: "fresh-token",
             refresh_token: "refresh-2",
             user: makeUser(),
@@ -109,6 +113,24 @@ describe("client-factory configured auth and 401 refresh", () => {
       throw new Error(`Unexpected URL: ${url}`);
     }) as unknown as typeof fetch;
 
+    const auth = createAuthManager({
+      transport: "body",
+      onLogout,
+      fetchFn: mockFetch,
+    });
+    auth.setSession({
+      sessionId: "sess-1",
+      accessToken: "expired-token",
+      refreshToken: "refresh-1",
+      user: makeLoginUser(),
+    });
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
+
     const result = await adminCommands.updateCategoryWithEtag(
       "cat-1",
       { name: "Updated", isActive: true },
@@ -124,26 +146,26 @@ describe("client-factory configured auth and 401 refresh", () => {
   });
 
   it("shares a single refresh across parallel 401s", async () => {
-    let currentToken = "stale-token";
     let refreshCalls = 0;
-
-    configureAcmeClient({
-      baseUrl: "https://api.acme.test",
-      apiVersion: "1",
-      auth: {
-        getToken: () => currentToken,
-        onRefresh: async () => {
-          refreshCalls += 1;
-          await new Promise((resolve) => setTimeout(resolve, 20));
-          currentToken = "rotated-token";
-          return currentToken;
-        },
-      },
-    });
 
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
       const authHeader = new Headers(init?.headers).get("Authorization");
+
+      if (url.endsWith("/v1/auth/csrf-token")) {
+        return jsonResponse({ data: { csrf_token: "csrf-1" } });
+      }
+      if (url.endsWith("/v1/auth/refresh")) {
+        refreshCalls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return jsonResponse({
+          data: {
+            session_id: "sess-1",
+            access_token: "rotated-token",
+            user: makeUser(),
+          },
+        });
+      }
 
       if (authHeader === "Bearer stale-token") {
         return jsonResponse(
@@ -165,6 +187,19 @@ describe("client-factory configured auth and 401 refresh", () => {
       throw new Error(`Unexpected URL: ${url}`);
     }) as unknown as typeof fetch;
 
+    const auth = createAuthManager({ fetchFn: mockFetch });
+    auth.setSession({
+      sessionId: "sess-1",
+      accessToken: "stale-token",
+      user: makeLoginUser(),
+    });
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
+
     const [categories, projects, validation] = await Promise.all([
       adminCommands.listCategories(mockFetch),
       adminCommands.listProjects(mockFetch),
@@ -180,31 +215,8 @@ describe("client-factory configured auth and 401 refresh", () => {
     expect(validation.valid).toBe(true);
   });
 
-  it("signs out when refresh fails with 401", async () => {
+  it.each([400, 401, 403])("signs out when refresh fails with %i", async (status) => {
     const onLogout = vi.fn();
-    const auth = createAuthManager({ onLogout });
-    auth.setSession({
-      accessToken: "expired-token",
-      refreshToken: "revoked-refresh",
-      user: {
-        id: "01900000-0000-7000-8000-000000000001",
-        email: "admin@acme.test",
-        displayName: "Admin",
-        role: "admin",
-      },
-    });
-
-    configureAcmeClient({
-      baseUrl: "https://api.acme.test",
-      apiVersion: "1",
-      auth: {
-        getToken: () => auth.getToken(),
-        onRefresh: async (fetchFn) => {
-          const user = await auth.refresh(fetchFn);
-          return user ? auth.getToken() : null;
-        },
-      },
-    });
 
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -213,8 +225,8 @@ describe("client-factory configured auth and 401 refresh", () => {
       }
       if (url.endsWith("/v1/auth/refresh")) {
         return jsonResponse(
-          { error: { code: "auth.session_expired", message: "Session expired" } },
-          401,
+          { error: { code: "auth.session_expired", message: "Session ended" } },
+          status,
         );
       }
       return jsonResponse(
@@ -222,6 +234,19 @@ describe("client-factory configured auth and 401 refresh", () => {
         401,
       );
     }) as unknown as typeof fetch;
+
+    const auth = createAuthManager({ onLogout, fetchFn: mockFetch });
+    auth.setSession({
+      sessionId: "sess-1",
+      accessToken: "expired-token",
+      user: makeLoginUser(),
+    });
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
 
     await expect(adminCommands.listCategories(mockFetch)).rejects.toMatchObject({
       status: 401,
@@ -233,78 +258,331 @@ describe("client-factory configured auth and 401 refresh", () => {
     expect(auth.getState().refreshRateLimited).toBe(false);
   });
 
-  it("does not sign out when refresh is rate-limited with 429", async () => {
+  it("keeps the session on network error and 503, then recovers on the next request", async () => {
     const onLogout = vi.fn();
-    const auth = createAuthManager({ onLogout });
+    let refreshAttempt = 0;
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const authHeader = new Headers(init?.headers).get("Authorization");
+
+      if (url.endsWith("/v1/auth/csrf-token")) {
+        return jsonResponse({ data: { csrf_token: "csrf-1" } });
+      }
+      if (url.endsWith("/v1/auth/refresh")) {
+        refreshAttempt += 1;
+        if (refreshAttempt === 1) {
+          throw new TypeError("Failed to fetch");
+        }
+        if (refreshAttempt === 2) {
+          return jsonResponse(
+            { error: { code: "service_unavailable", message: "Temporarily unavailable" } },
+            503,
+          );
+        }
+        return jsonResponse({
+          data: {
+            session_id: "sess-1",
+            access_token: "recovered-token",
+            user: makeUser(),
+          },
+        });
+      }
+      if (authHeader === "Bearer expired-token") {
+        return jsonResponse(
+          { error: { code: "auth.token_expired", message: "Token expired" } },
+          401,
+        );
+      }
+      return jsonResponse({ data: [], total: 0, has_more: false });
+    }) as unknown as typeof fetch;
+
+    const auth = createAuthManager({ onLogout, fetchFn: mockFetch });
     auth.setSession({
+      sessionId: "sess-1",
       accessToken: "expired-token",
-      refreshToken: "refresh-1",
-      user: {
-        id: "01900000-0000-7000-8000-000000000001",
-        email: "admin@acme.test",
-        displayName: "Admin",
-        role: "admin",
-      },
+      user: makeLoginUser(),
     });
 
     configureAcmeClient({
       baseUrl: "https://api.acme.test",
       apiVersion: "1",
-      auth: {
-        getToken: () => auth.getToken(),
-        onRefresh: async (fetchFn) => {
-          const user = await auth.refresh(fetchFn);
-          return user ? auth.getToken() : null;
-        },
-      },
     });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
 
-    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+    // Network error keeps session
+    await expect(adminCommands.listCategories(mockFetch)).rejects.toBeDefined();
+    expect(onLogout).not.toHaveBeenCalled();
+    expect(auth.getToken()).toBe("expired-token");
+    expect(auth.getState().user?.email).toBe("admin@acme.test");
+    expect(auth.getState().refreshRateLimited).toBe(false);
+
+    // 503 keeps session
+    await expect(adminCommands.listCategories(mockFetch)).rejects.toMatchObject({ status: 503 });
+    expect(onLogout).not.toHaveBeenCalled();
+    expect(auth.getToken()).toBe("expired-token");
+    expect(auth.getState().user?.email).toBe("admin@acme.test");
+    expect(auth.getState().refreshRateLimited).toBe(false);
+
+    // Next request recovers
+    const res = await adminCommands.listCategories(mockFetch);
+    expect(res.data).toEqual([]);
+    expect(auth.getToken()).toBe("recovered-token");
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it("does not sign out when refresh is rate-limited with 429 and updates subscribers", async () => {
+    const onLogout = vi.fn();
+    let rateLimited = true;
+    const seenRateLimited: boolean[] = [];
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
+      const authHeader = new Headers(init?.headers).get("Authorization");
+
       if (url.endsWith("/v1/auth/csrf-token")) {
         return jsonResponse({ data: { csrf_token: "csrf-1" } });
       }
       if (url.endsWith("/v1/auth/refresh")) {
+        if (rateLimited) {
+          return jsonResponse(
+            { error: { code: "auth.rate_limited", message: "Too many requests" } },
+            429,
+          );
+        }
+        return jsonResponse({
+          data: {
+            session_id: "sess-1",
+            access_token: "fresh-token",
+            user: makeUser(),
+          },
+        });
+      }
+      if (authHeader === "Bearer expired-token") {
         return jsonResponse(
-          { error: { code: "rate_limited", message: "Too many requests" } },
-          429,
+          { error: { code: "auth.token_expired", message: "Token expired" } },
+          401,
         );
       }
-      return jsonResponse(
-        { error: { code: "auth.token_expired", message: "Token expired" } },
-        401,
-      );
+      return jsonResponse({ data: [], total: 0, has_more: false });
     }) as unknown as typeof fetch;
 
+    const auth = createAuthManager({ onLogout, fetchFn: mockFetch });
+    auth.subscribe((s) => seenRateLimited.push(s.refreshRateLimited));
+    auth.setSession({
+      sessionId: "sess-1",
+      accessToken: "expired-token",
+      user: makeLoginUser(),
+    });
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
+
     await expect(adminCommands.listCategories(mockFetch)).rejects.toMatchObject({
-      status: 401,
+      status: 429,
     });
 
     expect(onLogout).not.toHaveBeenCalled();
     expect(auth.getToken()).toBe("expired-token");
     expect(auth.getState().user?.email).toBe("admin@acme.test");
     expect(auth.getState().refreshRateLimited).toBe(true);
+    expect(seenRateLimited).toContain(true);
+
+    // Later refresh clears rate-limited flag
+    rateLimited = false;
+    const recovered = await auth.refresh(mockFetch);
+    expect(recovered?.email).toBe("admin@acme.test");
+    expect(auth.getState().refreshRateLimited).toBe(false);
+    expect(auth.getToken()).toBe("fresh-token");
   });
 
-  it("surfaces 412 conflict after refreshing an expired token on a stale edit", async () => {
-    let currentToken = "expired-token";
-    let refreshCalls = 0;
+  it("rejects the request without replaying and calls onSessionReplaced when another session replaces it", async () => {
+    const onSessionReplaced = vi.fn();
+    let saveAttempts = 0;
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const authHeader = new Headers(init?.headers).get("Authorization");
+
+      if (url.endsWith("/v1/auth/csrf-token")) {
+        return jsonResponse({ data: { csrf_token: "csrf-1" } });
+      }
+      if (url.endsWith("/v1/auth/refresh")) {
+        return jsonResponse({
+          data: {
+            session_id: "sess-user-2",
+            access_token: "user-2-token",
+            user: makeUser({
+              user_id: "01900000-0000-7000-8000-000000000002",
+              email: "other@acme.test",
+              display_name: "Other User",
+            }),
+          },
+        });
+      }
+      if (url.endsWith("/v1/admin/categories/cat-1")) {
+        saveAttempts += 1;
+        if (authHeader === "Bearer user-1-token") {
+          return jsonResponse(
+            { error: { code: "auth.token_expired", message: "Token expired" } },
+            401,
+          );
+        }
+        return jsonResponse({ data: { id: "cat-1" } });
+      }
+
+      throw new Error(`Unexpected URL: ${url}`);
+    }) as unknown as typeof fetch;
+
+    const auth = createAuthManager({ onSessionReplaced, fetchFn: mockFetch });
+    auth.setSession({
+      sessionId: "sess-user-1",
+      accessToken: "user-1-token",
+      user: makeLoginUser(),
+    });
 
     configureAcmeClient({
       baseUrl: "https://api.acme.test",
       apiVersion: "1",
-      auth: {
-        getToken: () => currentToken,
-        onRefresh: async () => {
-          refreshCalls += 1;
-          currentToken = "fresh-token";
-          return currentToken;
-        },
-      },
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
+
+    await expect(
+      adminCommands.updateCategoryWithEtag(
+        "cat-1",
+        { name: "Should not save as user 2", isActive: true },
+        mockFetch,
+      ),
+    ).rejects.toMatchObject({ status: 401 });
+
+    // Only the initial attempt ran — never replayed with user-2-token!
+    expect(saveAttempts).toBe(1);
+    expect(onSessionReplaced).toHaveBeenCalledTimes(1);
+    expect(onSessionReplaced.mock.calls[0]?.[0]).toMatchObject({
+      previousSessionId: "sess-user-1",
+      sessionId: "sess-user-2",
+    });
+  });
+
+  it("opts login, refresh, logout, csrf, and public health clients out of the session coordinator", async () => {
+    const authHeaders: Record<string, string | null> = {};
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const pathname = new URL(url).pathname;
+      authHeaders[pathname] = new Headers(init?.headers).get("Authorization");
+
+      if (pathname === "/v1/auth/csrf-token") {
+        return jsonResponse({ data: { csrf_token: "csrf-1" } });
+      }
+      if (pathname === "/v1/auth/login" || pathname === "/v1/auth/refresh") {
+        return jsonResponse({
+          data: {
+            session_id: "sess-1",
+            access_token: "fresh-token",
+            user: makeUser(),
+          },
+        });
+      }
+      if (pathname === "/v1/auth/logout") {
+        return new Response(null, { status: 204 });
+      }
+      if (pathname === "/v1/health") {
+        return jsonResponse({ status: "ok" });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    }) as unknown as typeof fetch;
+
+    const auth = createAuthManager({ fetchFn: mockFetch });
+    auth.setSession({
+      sessionId: "sess-1",
+      accessToken: "bound-token",
+      user: makeLoginUser(),
     });
 
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
+
+    await getCsrfToken(mockFetch);
+    await authCommands.login({ email: "a@b.test", password: "password123456" }, mockFetch);
+    await authCommands.refresh({ refreshToken: "" }, mockFetch);
+    await authCommands.logout({ refreshToken: "" }, mockFetch);
+    await healthCommands.health(mockFetch);
+
+    expect(authHeaders["/v1/auth/csrf-token"]).toBeNull();
+    expect(authHeaders["/v1/auth/login"]).toBeNull();
+    expect(authHeaders["/v1/auth/refresh"]).toBeNull();
+    expect(authHeaders["/v1/auth/logout"]).toBeNull();
+    expect(authHeaders["/v1/health"]).toBeNull();
+  });
+
+  it("never shares the session coordinator during SSR or with unbound origins", async () => {
+    const auth = createAuthManager();
+    auth.setSession({
+      sessionId: "sess-1",
+      accessToken: "bound-token",
+      user: makeLoginUser(),
+    });
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
+
+    // Unbound origin does not receive coordinator token
+    expect(getSessionCoordinator("https://other.example")).toBeNull();
+
+    // Explicit per-call accessToken bypasses coordinator
+    let seenAuthHeader: string | null = null;
     const mockFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      seenAuthHeader = new Headers(init?.headers).get("Authorization");
+      return jsonResponse({ data: [] });
+    }) as unknown as typeof fetch;
+
+    const explicitClient = getHttpClient({ fetchFn: mockFetch, accessToken: "per-request-token" });
+    await explicitClient.get("/v1/items");
+    expect(seenAuthHeader).toBe("Bearer per-request-token");
+
+    // SSR: without window, coordinator binding throws and getter returns null
+    vi.unstubAllGlobals();
+    expect(getSessionCoordinator("https://api.acme.test")).toBeNull();
+    expect(() =>
+      configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] }),
+    ).toThrow(/SSR/);
+
+    seenAuthHeader = null;
+    const ssrClient = getHttpClient({ fetchFn: mockFetch });
+    await ssrClient.get("/v1/items");
+    expect(seenAuthHeader).toBeNull();
+  });
+
+  it("surfaces 412 conflict after refreshing an expired token on a stale edit", async () => {
+    let refreshCalls = 0;
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
       const authHeader = new Headers(init?.headers).get("Authorization");
+
+      if (url.endsWith("/v1/auth/csrf-token")) {
+        return jsonResponse({ data: { csrf_token: "csrf-1" } });
+      }
+      if (url.endsWith("/v1/auth/refresh")) {
+        refreshCalls += 1;
+        return jsonResponse({
+          data: {
+            session_id: "sess-1",
+            access_token: "fresh-token",
+            user: makeUser(),
+          },
+        });
+      }
       if (authHeader === "Bearer expired-token") {
         return jsonResponse(
           { error: { code: "auth.token_expired", message: "Token expired" } },
@@ -316,6 +594,19 @@ describe("client-factory configured auth and 401 refresh", () => {
         412,
       );
     }) as unknown as typeof fetch;
+
+    const auth = createAuthManager({ fetchFn: mockFetch });
+    auth.setSession({
+      sessionId: "sess-1",
+      accessToken: "expired-token",
+      user: makeLoginUser(),
+    });
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
 
     let caught: unknown;
     try {
