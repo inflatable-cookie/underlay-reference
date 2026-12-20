@@ -387,7 +387,7 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: var(--poodle-color-accent-base);
+    color: var(--poodle-color-accent-text);
   }
 
   .checkbox-empty {

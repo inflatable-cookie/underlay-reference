@@ -312,7 +312,7 @@
   }
 
   .task-detail__project-link {
-    color: var(--poodle-color-accent-base);
+    color: var(--poodle-color-accent-text);
     text-decoration: none;
   }
 

@@ -16,7 +16,7 @@ or data-heavy ownership.
 
 Path references are repo-root-relative to the `underlay-reference`
 checkout. Classifications come from live `acme-admin` source inspection on
-2026-09-03. The workspace now resolves Underlay v0.20.3, Nightfire 0.7.3 (npm) with the Rust crate pinned to v0.7.2 to match Underlay, and public Poodle 0.6.6.
+2026-09-03. The workspace now resolves Underlay v0.21.0, Nightfire 0.7.4 (npm) with the Rust crate pinned to v0.7.2 to match Underlay, and public Poodle 0.6.6.
 
 ## Downstream rule
 
@@ -28,8 +28,9 @@ checkout. Classifications come from live `acme-admin` source inspection on
   template and runtime stacks.
 - App styles read colour from Poodle tokens (`--poodle-color-*`), not
   `--underlay-color-*`, with no fixed fallbacks. User-chosen data colours and
-  decorative shadows or overlays are exempt. The admin theme keeps defining the
-  Underlay names only until Underlay 0.21.0 stops reading them.
+  decorative shadows or overlays are exempt. The admin theme defines no
+  `--underlay-color-*` names: Underlay 0.21.0 components read each colour with
+  its Poodle default, so the theme drives them directly.
 - Reference-app composition and diagnostic surfaces are app-local; do not
   copy them into downstream apps.
 - Do not migrate group-four candidates downstream by default. They wait for
