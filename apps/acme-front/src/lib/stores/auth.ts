@@ -23,6 +23,7 @@ export interface AuthState {
   user: LoginUser | null;
   error: string | null;
   refreshRateLimited: boolean;
+  refreshFailed: boolean;
 }
 
 export interface AuthStore {
@@ -43,7 +44,8 @@ function createAuthStore(): AuthStore {
     loading: false,
     user: null,
     error: null,
-    refreshRateLimited: false
+    refreshRateLimited: false,
+    refreshFailed: false
   });
 
   const manager = createAuthManager({

@@ -1,7 +1,13 @@
 <script lang="ts">
   import { Button } from "@inflatable-cookie/poodle-svelte";
 
-  let { onRetry }: { onRetry: () => Promise<void> } = $props();
+  let {
+    onRetry,
+    message = "Too many session refresh attempts. Wait up to an hour and try again.",
+  }: {
+    onRetry: () => Promise<void>;
+    message?: string;
+  } = $props();
   let retrying = $state(false);
 
   async function retry() {
@@ -15,7 +21,7 @@
 </script>
 
 <div class="notice">
-  <p role="status">Too many session refresh attempts. Wait up to an hour and try again.</p>
+  <p role="status">{message}</p>
   <Button type="button" disabled={retrying} onClick={retry}>Retry session</Button>
 </div>
 

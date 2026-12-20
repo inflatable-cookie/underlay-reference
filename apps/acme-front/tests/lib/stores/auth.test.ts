@@ -20,6 +20,7 @@ type AuthState = {
 	user: LoginUser | null;
 	error: string | null;
 	refreshRateLimited: boolean;
+	refreshFailed: boolean;
 };
 
 const gotoMock = vi.fn(async () => undefined);
@@ -37,7 +38,8 @@ function createManager(options: { onLogout?: () => void; onSessionReplaced?: () 
 		loading: false,
 		user: null,
 		error: null,
-		refreshRateLimited: false
+		refreshRateLimited: false,
+		refreshFailed: false
 	};
 	const listeners = new Set<(next: AuthState) => void>();
 	const emit = (patch: Partial<AuthState>) => {
@@ -55,24 +57,24 @@ function createManager(options: { onLogout?: () => void; onSessionReplaced?: () 
 			return () => listeners.delete(listener);
 		}),
 		initialize: vi.fn(async () => {
-			emit({ initialized: true, loading: false });
+			emit({ initialized: true, loading: false, refreshRateLimited: false, refreshFailed: false });
 			return null;
 		}),
 		login: vi.fn(async () => {
-			emit({ initialized: true, loading: false, user, error: null, refreshRateLimited: false });
+			emit({ initialized: true, loading: false, user, error: null, refreshRateLimited: false, refreshFailed: false });
 			return user;
 		}),
 		register: vi.fn(async () => {
-			emit({ initialized: true, loading: false, user, error: null, refreshRateLimited: false });
+			emit({ initialized: true, loading: false, user, error: null, refreshRateLimited: false, refreshFailed: false });
 			return user;
 		}),
 		logout: vi.fn(async () => {
-			emit({ initialized: true, loading: false, user: null, error: null, refreshRateLimited: false });
+			emit({ initialized: true, loading: false, user: null, error: null, refreshRateLimited: false, refreshFailed: false });
 			options.onLogout?.();
 		}),
 		getToken: vi.fn(() => "access_123"),
 		setSession: vi.fn((response: LoginResponse) => {
-			emit({ initialized: true, loading: false, user: response.user, error: null, refreshRateLimited: false });
+			emit({ initialized: true, loading: false, user: response.user, error: null, refreshRateLimited: false, refreshFailed: false });
 			return response.user;
 		}),
 		refresh: vi.fn(async () => user)
@@ -146,5 +148,14 @@ describe("auth store", () => {
 		expect(manager.logout).toHaveBeenCalledWith(expect.any(Function));
 		expect(get(currentUser)).toBeNull();
 		expect(gotoMock).toHaveBeenCalledWith("/login");
+	});
+
+	it("retries session restoration through initialize when no user is loaded", async () => {
+		const { auth, manager } = await loadStore();
+
+		await auth.retrySession();
+
+		expect(manager.initialize).toHaveBeenCalledWith(expect.any(Function));
+		expect(manager.refresh).not.toHaveBeenCalled();
 	});
 });

@@ -50,9 +50,11 @@ coordinator.
 
 Only HTTP 400, 401, or 403 from refresh ends the session. Network errors, 5xx
 responses, and 429 rate limits preserve the session; a 429 displays the retry
-notice. When refresh returns a different `session_id` from the current session,
-the coordinator rejects waiting requests without replaying them and reloads the
-page so it displays the replacement user.
+notice, and transient failures during startup restoration keep initialization
+pending with a retry notice instead of redirecting to `/login` so **Retry
+session** runs restoration again. When refresh returns a different `session_id`
+from the current session, the coordinator rejects waiting requests without
+replaying them and reloads the page so it displays the replacement user.
 
 The API sets the refresh token in the configured HttpOnly cookie; a caller can
 request the refresh token in the response body with `X-Auth-Token-Mode: body`.

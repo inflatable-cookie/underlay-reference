@@ -26,8 +26,13 @@
 >
 	{#if $auth.refreshRateLimited}
 		<SessionRefreshNotice onRetry={auth.retrySession} />
+	{:else if $auth.refreshFailed && !$auth.user}
+		<SessionRefreshNotice
+			message="Could not restore your session due to a temporary error. Please try again."
+			onRetry={auth.retrySession}
+		/>
 	{/if}
-	{#if !$auth.refreshRateLimited || $auth.user}
+	{#if (!$auth.refreshRateLimited && !$auth.refreshFailed) || $auth.user}
 		{@render children()}
 	{/if}
 </div>

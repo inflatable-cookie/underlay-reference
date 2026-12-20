@@ -25,7 +25,7 @@
 
   // Redirect to login if not authenticated
   $effect(() => {
-    if (!$authLoading && !$currentUser && !$auth.refreshRateLimited) {
+    if (!$authLoading && !$currentUser && !$auth.refreshRateLimited && !$auth.refreshFailed) {
       goto("/login");
     }
   });

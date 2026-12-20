@@ -64,6 +64,8 @@ export interface AuthState {
 	error: string | null;
 	/** True when the last temporary refresh failure was HTTP 429. */
 	refreshRateLimited: boolean;
+	/** True when a non-429 temporary failure (network error or 5xx) blocked session restoration. */
+	refreshFailed: boolean;
 }
 
 /** Auth manager interface. */
@@ -156,6 +158,7 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 		user: null,
 		error: null,
 		refreshRateLimited: false,
+		refreshFailed: false,
 	};
 
 	const listeners = new Set<(next: AuthState) => void>();
@@ -205,6 +208,7 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 				user: null,
 				error: null,
 				refreshRateLimited: false,
+				refreshFailed: false,
 			});
 			config.onLogout?.(event);
 		},
@@ -216,6 +220,7 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 				user: event.result.user,
 				error: null,
 				refreshRateLimited: false,
+				refreshFailed: false,
 			});
 			config.onSessionReplaced?.(event);
 		},
@@ -236,6 +241,7 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 			user,
 			error: null,
 			refreshRateLimited: false,
+			refreshFailed: false,
 		});
 		return user;
 	}
@@ -245,13 +251,19 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 			case "success":
 			case "replaced":
 				return applyUserSession(outcome.result.user);
-			case "temporary":
+			case "temporary": {
+				const pendingRestore = state.user === null;
 				setState({
-					initialized: true,
+					// Keep restoration retryable when no user has been loaded yet so
+					// Retry session (via initialize) sends another refresh and layouts
+					// do not redirect an active session to /login.
+					initialized: !pendingRestore,
 					loading: false,
 					refreshRateLimited: outcome.rateLimited,
+					refreshFailed: pendingRestore && !outcome.rateLimited,
 				});
 				return null;
+			}
 			case "revoked":
 				setState({
 					initialized: true,
@@ -259,6 +271,7 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 					user: null,
 					error: null,
 					refreshRateLimited: false,
+					refreshFailed: false,
 				});
 				return null;
 			case "stale":
@@ -308,7 +321,12 @@ export function createAuthManager(config: AuthManagerConfig = {}): AuthManager {
 				!session.getRefreshToken() &&
 				!hasSessionCookieHint()
 			) {
-				setState({ initialized: true, loading: false, refreshRateLimited: false });
+				setState({
+					initialized: true,
+					loading: false,
+					refreshRateLimited: false,
+					refreshFailed: false,
+				});
 				return null;
 			}
 

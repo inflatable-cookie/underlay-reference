@@ -624,4 +624,153 @@ describe("session coordinator integration and 401 refresh", () => {
     expect(caught).toBeInstanceOf(UnderlayHttpError);
     expect((caught as UnderlayHttpError).status).toBe(412);
   });
+
+  it("allows startup initialization to retry after 429 until it succeeds", async () => {
+    const onLogout = vi.fn();
+    let refreshCalls = 0;
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/v1/auth/csrf-token")) {
+        return jsonResponse({ data: { csrf_token: "csrf-1" } });
+      }
+      if (url.endsWith("/v1/auth/refresh")) {
+        refreshCalls += 1;
+        if (refreshCalls === 1) {
+          return jsonResponse(
+            { error: { code: "auth.rate_limited", message: "Too many requests" } },
+            429,
+          );
+        }
+        return jsonResponse({
+          data: {
+            session_id: "sess-1",
+            access_token: "restored-token",
+            user: makeUser(),
+          },
+        });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    }) as unknown as typeof fetch;
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+
+    const auth = createAuthManager({ onLogout, fetchFn: mockFetch });
+    const firstAttempt = await auth.initialize(mockFetch);
+
+    expect(firstAttempt).toBeNull();
+    expect(refreshCalls).toBe(1);
+    expect(auth.getState()).toMatchObject({
+      initialized: false,
+      loading: false,
+      user: null,
+      refreshRateLimited: true,
+      refreshFailed: false,
+    });
+    expect(onLogout).not.toHaveBeenCalled();
+
+    const retryAttempt = await auth.initialize(mockFetch);
+
+    expect(retryAttempt?.email).toBe("admin@acme.test");
+    expect(refreshCalls).toBe(2);
+    expect(auth.getState()).toMatchObject({
+      initialized: true,
+      loading: false,
+      refreshRateLimited: false,
+      refreshFailed: false,
+    });
+    expect(auth.getToken()).toBe("restored-token");
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it("allows startup initialization to retry after network error and 503, and settles on 401", async () => {
+    const onLogout = vi.fn();
+    let refreshCalls = 0;
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/v1/auth/csrf-token")) {
+        return jsonResponse({ data: { csrf_token: "csrf-1" } });
+      }
+      if (url.endsWith("/v1/auth/refresh")) {
+        refreshCalls += 1;
+        if (refreshCalls === 1) {
+          throw new TypeError("Failed to fetch");
+        }
+        if (refreshCalls === 2) {
+          return jsonResponse(
+            { error: { code: "service_unavailable", message: "Down" } },
+            503,
+          );
+        }
+        if (refreshCalls === 3) {
+          return jsonResponse({
+            data: {
+              session_id: "sess-1",
+              access_token: "restored-token",
+              user: makeUser(),
+            },
+          });
+        }
+        return jsonResponse(
+          { error: { code: "auth.session_expired", message: "Expired" } },
+          401,
+        );
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    }) as unknown as typeof fetch;
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+
+    const auth = createAuthManager({ onLogout, fetchFn: mockFetch });
+
+    expect(await auth.initialize(mockFetch)).toBeNull();
+    expect(auth.getState()).toMatchObject({
+      initialized: false,
+      loading: false,
+      user: null,
+      refreshRateLimited: false,
+      refreshFailed: true,
+    });
+
+    expect(await auth.initialize(mockFetch)).toBeNull();
+    expect(auth.getState()).toMatchObject({
+      initialized: false,
+      loading: false,
+      user: null,
+      refreshRateLimited: false,
+      refreshFailed: true,
+    });
+
+    const recovered = await auth.initialize(mockFetch);
+    expect(recovered?.email).toBe("admin@acme.test");
+    expect(refreshCalls).toBe(3);
+    expect(auth.getState()).toMatchObject({
+      initialized: true,
+      loading: false,
+      refreshRateLimited: false,
+      refreshFailed: false,
+    });
+    expect(auth.getToken()).toBe("restored-token");
+    expect(onLogout).not.toHaveBeenCalled();
+
+    // A fresh manager hitting 401 on startup settles as initialized with no retry flag.
+    const revokedAuth = createAuthManager({ onLogout, fetchFn: mockFetch });
+    expect(await revokedAuth.initialize(mockFetch)).toBeNull();
+    expect(revokedAuth.getState()).toMatchObject({
+      initialized: true,
+      loading: false,
+      user: null,
+      refreshRateLimited: false,
+      refreshFailed: false,
+    });
+    expect(refreshCalls).toBe(4);
+    expect(onLogout).not.toHaveBeenCalled();
+  });
 });
