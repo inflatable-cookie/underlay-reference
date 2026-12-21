@@ -45,8 +45,17 @@
     return normalizeTask(await adminCommands.getScheduledTask(id, fetch));
   }
 
-  async function jobRunsLoader(task: SystemScheduledTaskDetailItem, fetch: typeof globalThis.fetch, token: string) {
-    const jobs = await adminCommands.listJobs(fetch, { jobType: task.jobType, limit: 50 });
+  async function jobRunsLoader(
+    task: SystemScheduledTaskDetailItem,
+    fetch: typeof globalThis.fetch,
+    token: string,
+    pagination?: { page: number; limit: number }
+  ) {
+    const jobs = await adminCommands.listJobs(fetch, {
+      jobType: task.jobType,
+      page: pagination?.page ?? 1,
+      limit: pagination?.limit ?? 50
+    });
     return { data: jobs.data.map(normalizeJob), total: jobs.total, hasMore: jobs.hasMore };
   }
 
@@ -64,6 +73,7 @@
   id={taskId}
   {dataLoader}
   {jobRunsLoader}
+  jobRunsPageSize={50}
   {toggleAction}
   {triggerAction}
 />

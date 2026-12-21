@@ -54,14 +54,14 @@ sqlx = { version = "0.9", default-features = true, features = ["runtime-tokio", 
 # so a different tag will not compile. The Rust code is the same in both.
 nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.2" }
 
-# Underlay crates (pinned to the rust-v0.21.4 release tag)
-underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.4" }
-underlay-http = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", features = ["config", "error-logging", "tracing"], tag = "rust-v0.21.4" }
-underlay-storage = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", features = ["blob", "config", "local", "media", "nightfire", "object-keys", "renditions", "s3"], tag = "rust-v0.21.4" }
-underlay-auth = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.4" }
-underlay-config = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.4" }
-underlay-db = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", features = ["audit", "config", "security-alerts"], tag = "rust-v0.21.4" }
-underlay-devtools = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.4" }
-underlay-email = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", features = ["templates"], tag = "rust-v0.21.4" }
-underlay-jobs = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.4" }
-underlay-testing = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.4" }
+# Underlay crates (pinned to the rust-v0.21.5 release tag)
+underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.5" }
+underlay-http = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", features = ["config", "error-logging", "tracing"], tag = "rust-v0.21.5" }
+underlay-storage = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", features = ["blob", "config", "local", "media", "nightfire", "object-keys", "renditions", "s3"], tag = "rust-v0.21.5" }
+underlay-auth = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.5" }
+underlay-config = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.5" }
+underlay-db = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", features = ["audit", "config", "security-alerts"], tag = "rust-v0.21.5" }
+underlay-devtools = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.5" }
+underlay-email = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", features = ["templates"], tag = "rust-v0.21.5" }
+underlay-jobs = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.5" }
+underlay-testing = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.5" }

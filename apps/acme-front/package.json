@@ -22,7 +22,7 @@
     "@inflatable-cookie/nightfire": ">=0.7.8 <0.8",
     "@inflatable-cookie/poodle-core": "0.8.3",
     "@inflatable-cookie/poodle-svelte": "0.8.3",
-    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.21.4",
+    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.21.5",
     "acme-client": "workspace:*",
     "lucide-svelte": "^1.0.1"
   },

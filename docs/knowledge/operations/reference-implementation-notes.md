@@ -416,7 +416,7 @@ effigy qa:workspace-shape
 
 ### Underlay deployment
 
-Rust `rust-v0.21.4` and TypeScript `ts-v0.21.4` share config contract 3.0.
+Rust `rust-v0.21.5` and TypeScript `ts-v0.21.5` share config contract 3.0.
 The acme-client clears its cached CSRF token after a 401 or
 `403 auth.csrf.invalid`, so Underlay's one retry of a CSRF-refused refresh
 fetches a fresh token. Other 403 responses keep the cached token.
