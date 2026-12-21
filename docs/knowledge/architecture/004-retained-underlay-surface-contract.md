@@ -2,7 +2,7 @@
 
 Status: active
 Owner: repo maintainers
-Updated: 2026-10-07
+Updated: 2026-12-21
 Governing refs: [product-guardrails.md](product-guardrails.md), [working-rules.md](../contracts/working-rules.md)
 
 ## Purpose
@@ -16,7 +16,7 @@ or data-heavy ownership.
 
 Path references are repo-root-relative to the `underlay-reference`
 checkout. Classifications come from live `acme-admin` source inspection on
-2026-09-03. The workspace now resolves Underlay v0.21.0, Nightfire 0.7.4 (npm) with the Rust crate pinned to v0.7.2 to match Underlay, and public Poodle 0.6.6.
+2026-09-03. The workspace now resolves Underlay v0.21.1, Nightfire 0.7.5 (npm) with the Rust crate pinned to v0.7.2 to match Underlay, and public Poodle 0.7.0.
 
 ## Downstream rule
 
@@ -29,7 +29,7 @@ checkout. Classifications come from live `acme-admin` source inspection on
 - App styles read colour from Poodle tokens (`--poodle-color-*`), not
   `--underlay-color-*`, with no fixed fallbacks. User-chosen data colours and
   decorative shadows or overlays are exempt. The admin theme defines no
-  `--underlay-color-*` names: Underlay 0.21.0 components read each colour with
+  `--underlay-color-*` names: Underlay 0.21.1 components read each colour with
   its Poodle default, so the theme drives them directly.
 - Reference-app composition and diagnostic surfaces are app-local; do not
   copy them into downstream apps.
