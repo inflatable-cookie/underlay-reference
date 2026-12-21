@@ -34,7 +34,7 @@ function resolveAllowedHosts(): string[] {
 // suites cannot clash over rewritten values. The gate is Vitest's env, its
 // `test` mode, and the `serve` command, so a leaked VITEST cannot stub a
 // build. Dev and build still load the generated file, so they keep requiring
-// the selected environment through `config:generate`.
+// `ENVIRONMENT` through `config:generate`.
 const testPublicApiConfigPath = fileURLToPath(
   new URL("./src/lib/config/public-api.generated-stub.ts", import.meta.url),
 );
