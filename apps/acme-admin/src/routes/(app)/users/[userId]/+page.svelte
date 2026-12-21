@@ -263,7 +263,7 @@
     {@const currentDetailUser = user}
     <PoodleMenu items={getUserMenuItems(currentDetailUser)} ariaLabel="User actions" placement="bottom-end" onAction={(value) => handleUserMenuAction(currentDetailUser, value)}>
       {#snippet trigger()}
-        <PoodleIconButton icon="ellipsis" ariaLabel="User actions" />
+        <PoodleIconButton icon="ellipsis" variant="ghost" ariaLabel="User actions" />
       {/snippet}
     </PoodleMenu>
   {/if}

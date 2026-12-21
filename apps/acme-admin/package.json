@@ -9,10 +9,10 @@
   },
   "dependencies": {
     "@acme/ui": "workspace:*",
-    "@inflatable-cookie/nightfire": ">=0.7.5 <0.8",
-    "@inflatable-cookie/poodle-core": "0.7.1",
-    "@inflatable-cookie/poodle-svelte": "0.7.1",
-    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.21.2",
+    "@inflatable-cookie/nightfire": ">=0.7.6 <0.8",
+    "@inflatable-cookie/poodle-core": "0.8.0",
+    "@inflatable-cookie/poodle-svelte": "0.8.0",
+    "@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.21.3",
     "acme-client": "workspace:*",
     "bits-ui": "^2.18.1",
     "lucide-svelte": "^1.0.1"
