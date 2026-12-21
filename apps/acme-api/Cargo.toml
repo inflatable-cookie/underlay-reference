@@ -50,7 +50,7 @@ sqlx = { version = "0.9", default-features = true, features = ["runtime-tokio", 
 # pulls in through its `nightfire` feature. An ssh:// URL here builds two
 # distinct `nightfire` crates and fails type-checking.
 # The Rust tag stays at v0.7.2 while npm resolves @inflatable-cookie/nightfire
-# >=0.7.7 <0.8: Underlay uses v0.7.2 and shares Nightfire types with this app,
+# >=0.7.8 <0.8: Underlay uses v0.7.2 and shares Nightfire types with this app,
 # so a different tag will not compile. The Rust code is the same in both.
 nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.2" }
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MarkdownEditor } from "@inflatable-cookie/poodle-svelte/markdown";
+  import { MarkdownEditorSurface } from "@inflatable-cookie/nightfire/markdown";
 
   type TaskNotesBlock = {
     type: string;
@@ -39,10 +39,11 @@
     Add notes to this task using markdown formatting.
   </p>
 
-  <MarkdownEditor
+  <MarkdownEditorSurface
     placeholder="Write your notes here..."
     value={content}
-    onValueChange={handleChange}
+    onChange={handleChange}
+    showPreview={false}
   />
 </div>
 
