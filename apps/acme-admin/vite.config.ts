@@ -198,6 +198,7 @@ export default defineConfig(async ({ command, mode }) => {
         "@inflatable-cookie/underlay/runtime",
         "@inflatable-cookie/underlay/styles",
         "@inflatable-cookie/underlay/client",
+        "@inflatable-cookie/nightfire",
       ],
     },
     ssr: {
