@@ -261,7 +261,7 @@ import {
         <div class="account-detail-card">
           <h3 class="account-detail-title">Locale</h3>
           <div class="account-detail-list">
-            <PoodleDetailItem presentation="surface" label="Time Zone" value={profile.timeZone ?? "—"} />
+            <PoodleDetailItem presentation="surface" label="Time zone" value={profile.timeZone ?? "—"} />
             <PoodleDetailItem presentation="surface" label="Language" value={profile.language ?? "—"} />
             <PoodleDetailItem presentation="surface" label="Country" value={profile.countryCode ?? "—"} />
             <PoodleDetailItem presentation="surface" label="Currency" value={profile.currencyPreference ?? "—"} />
@@ -273,9 +273,9 @@ import {
         <div class="account-detail-card">
           <h3 class="account-detail-title">Communication</h3>
           <div class="account-detail-list">
-            <PoodleDetailItem presentation="surface" label="Marketing Emails" value={profile.emailMarketingOptIn ? "Yes" : "No"} />
-            <PoodleDetailItem presentation="surface" label="Transactional Emails" value={profile.emailTransactionalOptIn ? "Yes" : "No"} />
-            <PoodleDetailItem presentation="surface" label="Email Frequency" value={profile.emailFrequency ? `${profile.emailFrequency.charAt(0).toUpperCase()}${profile.emailFrequency.slice(1)}` : "—"} />
+            <PoodleDetailItem presentation="surface" label="Marketing emails" value={profile.emailMarketingOptIn ? "Yes" : "No"} />
+            <PoodleDetailItem presentation="surface" label="Transactional emails" value={profile.emailTransactionalOptIn ? "Yes" : "No"} />
+            <PoodleDetailItem presentation="surface" label="Email frequency" value={profile.emailFrequency ? `${profile.emailFrequency.charAt(0).toUpperCase()}${profile.emailFrequency.slice(1)}` : "—"} />
           </div>
         </div>
       </PoodleCard>
@@ -303,7 +303,7 @@ import {
     >
         <PoodleFieldSet legend="Identity">
           <div class="account-form-grid account-form-grid--two">
-            <PoodleField id="account-full-name" label="Full Name" hint="Your full name as you wish to be known">
+            <PoodleField id="account-full-name" label="Full name" hint="Your full name as you wish to be known">
               {#snippet control({ describedBy })}
                 <PoodleTextInput
                   id="account-full-name"
@@ -316,7 +316,7 @@ import {
                 />
               {/snippet}
             </PoodleField>
-            <PoodleField id="account-display-name" label="Display Name" hint="Short name shown in the UI">
+            <PoodleField id="account-display-name" label="Display name" hint="Short name shown in the UI">
               {#snippet control({ describedBy })}
                 <PoodleTextInput
                   id="account-display-name"
@@ -332,9 +332,9 @@ import {
           </div>
         </PoodleFieldSet>
 
-        <PoodleFieldSet legend="Locale & Region">
+        <PoodleFieldSet legend="Locale & region">
           <div class="account-form-grid account-form-grid--two">
-            <PoodleField id="account-time-zone" label="Time Zone">
+            <PoodleField id="account-time-zone" label="Time zone">
               {#snippet control({ describedBy })}
                 <div class="timezone-field">
                   <PoodleSelect
@@ -411,9 +411,9 @@ import {
           </div>
         </PoodleFieldSet>
 
-        <PoodleFieldSet legend="Communication Preferences">
+        <PoodleFieldSet legend="Communication preferences">
           <div class="account-form-grid account-form-grid--three">
-            <PoodleField id="account-email-frequency" label="Email Frequency">
+            <PoodleField id="account-email-frequency" label="Email frequency">
               {#snippet control({ describedBy })}
                 <PoodleSelect
                   id="account-email-frequency"
@@ -425,7 +425,7 @@ import {
                 />
               {/snippet}
             </PoodleField>
-            <PoodleField id="account-marketing-emails" label="Marketing Emails">
+            <PoodleField id="account-marketing-emails" label="Marketing emails">
               {#snippet control({ describedBy })}
                 <div class="account-switch-row">
                   <span class="account-switch-label">No</span>
@@ -441,7 +441,7 @@ import {
                 </div>
               {/snippet}
             </PoodleField>
-            <PoodleField id="account-transactional-emails" label="Transactional Emails">
+            <PoodleField id="account-transactional-emails" label="Transactional emails">
               {#snippet control({ describedBy })}
                 <div class="account-switch-row">
                   <span class="account-switch-label">No</span>
@@ -558,8 +558,6 @@ import {
     margin: 0;
     font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--poodle-color-text-secondary);
   }
 

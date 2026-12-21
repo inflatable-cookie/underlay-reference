@@ -34,8 +34,8 @@ package edges use `workspace:*`. `apps/acme-api` is Rust-only and keeps its own
 app-local Cargo workspace, so it is not a JavaScript workspace member.
 
 Committed application dependencies resolve Underlay from Git, not from sibling
-source paths, pinned to the released Underlay tags (`rust-v0.21.1` for Cargo
-and `ts-v0.21.1` for npm).
+source paths, pinned to the released Underlay tags (`rust-v0.21.2` for Cargo
+and `ts-v0.21.2` for npm).
 
 ## Documentation Authority
 
@@ -211,12 +211,12 @@ Bootstrap notes:
 The reference template consumes Underlay from the released Git repository:
 
 ```json
-"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.21.1",
+"@inflatable-cookie/underlay": "git+ssh://git@github.com/inflatable-cookie/underlay.git#ts-v0.21.2",
 "@inflatable-cookie/nightfire": ">=0.7.5 <0.8"
 ```
 
 ```toml
-underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.1" }
+underlay-core = { git = "ssh://git@github.com/inflatable-cookie/underlay.git", tag = "rust-v0.21.2" }
 # HTTPS, not ssh: Underlay's own workspace uses this URL, and Cargo builds two
 # copies of nightfire when the two sources differ.
 nightfire = { git = "https://github.com/inflatable-cookie/nightfire.git", tag = "v0.7.2" }
@@ -226,7 +226,7 @@ Nightfire resolves from the public npm registry in the range `>=0.7.5 <0.8`
 (currently `0.7.5`). The Rust crate stays pinned to `v0.7.2`: Underlay uses
 that tag and shares Nightfire types with this app, so a different tag will
 not compile. The Rust code is the same in `0.7.2` and npm `0.7.5`.
-Poodle core/Svelte packages resolve from the public npm registry at `0.7.0`.
+Poodle core/Svelte packages resolve from the public npm registry at `0.7.1`.
 
 The Rust toolchain is pinned to `1.100.0` (with `rustfmt` and `clippy`) by the
 root `rust-toolchain.toml`. `rust-version` in `apps/acme-api/Cargo.toml` sets the
@@ -470,7 +470,7 @@ Cargo locks narrowly.
 ## Environment Variables
 
 Config is Underlay's canonical schema, loaded by `underlay-config`
-([contract 031](https://github.com/inflatable-cookie/underlay/blob/ts-v0.21.1/docs/knowledge/contracts/031-config-and-secrets.md)).
+([contract 031](https://github.com/inflatable-cookie/underlay/blob/ts-v0.21.2/docs/knowledge/contracts/031-config-and-secrets.md)).
 Later layers win:
 
 1. `config/default.toml` (committed, environment-neutral)

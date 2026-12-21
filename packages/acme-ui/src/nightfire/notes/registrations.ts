@@ -80,15 +80,15 @@ export const PROJECT_DESCRIPTION_SCHEMA: SchemaDefinition = {
 };
 
 export const TASK_NOTES_LABELS: NotesBlockLabels = {
-  markdown: "Rich Text Notes",
+  markdown: "Rich text notes",
   checklist: "Checklist",
-  gallery: "Image Gallery",
+  gallery: "Image gallery",
 };
 
 export const PROJECT_DESCRIPTION_LABELS: NotesBlockLabels = {
-  markdown: "Rich Text",
+  markdown: "Rich text",
   checklist: "Checklist",
-  gallery: "Image Gallery",
+  gallery: "Image gallery",
 };
 
 function validateMarkdownBlock(block: unknown): unknown {

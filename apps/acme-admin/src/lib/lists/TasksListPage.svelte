@@ -196,7 +196,7 @@
 
 {#snippet statusDialog({ ids, onSubmit, onCancel }: { ids: string[]; onSubmit: (values: Record<string, unknown>) => void; onCancel: () => void })}
   <div class="tasks-list-page__status-dialog">
-    <Field id="batch-status" label="New Status">
+    <Field id="batch-status" label="New status">
       <Select
         id="batch-status"
         value={statusValue}

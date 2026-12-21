@@ -236,7 +236,7 @@
         columns={2}
         items={[
           {
-            label: "Due Date",
+            label: "Due date",
             value: dueDateSnippet,
             layout: "stacked",
             presentation: "surface"
