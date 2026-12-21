@@ -226,7 +226,7 @@ Nightfire resolves from the public npm registry in the range `>=0.7.7 <0.8`
 (currently `0.7.7`). The Rust crate stays pinned to `v0.7.2`: Underlay uses
 that tag and shares Nightfire types with this app, so a different tag will
 not compile. The Rust code is the same in `0.7.2` and npm `0.7.7`.
-Poodle core/Svelte packages resolve from the public npm registry at `0.8.1`.
+Poodle core/Svelte packages resolve from the public npm registry at `0.8.2`.
 
 The Rust toolchain is pinned to `1.100.0` (with `rustfmt` and `clippy`) by the
 root `rust-toolchain.toml`. `rust-version` in `apps/acme-api/Cargo.toml` sets the
