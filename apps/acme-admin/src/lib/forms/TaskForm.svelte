@@ -108,7 +108,7 @@
 
 <Field
   id={`task-${mode}-notes`}
-  label="Rich Notes"
+  label="Rich notes"
   error={errors?.notes ?? null}
   validationState={validationState(errors?.notes)}
 >
@@ -163,7 +163,7 @@
 
 <Field
   id={`task-${mode}-due-date`}
-  label="Due Date"
+  label="Due date"
   error={errors?.dueDate ?? null}
   validationState={validationState(errors?.dueDate)}
 >

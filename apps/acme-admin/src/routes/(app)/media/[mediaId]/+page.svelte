@@ -409,7 +409,7 @@ import { browser } from "$app/env";
         columns={2}
         items={[
           {
-            label: "Original Filename",
+            label: "Original filename",
             value: originalFilenameSnippet,
             layout: "stacked",
             presentation: "surface"
@@ -417,13 +417,13 @@ import { browser } from "$app/env";
           ...(media?.currentVersion
             ? [
                 {
-                  label: "File Size",
+                  label: "File size",
                   value: fileSizeSnippet,
                   layout: "stacked" as const,
                   presentation: "surface" as const
                 },
                 {
-                  label: "MIME Type",
+                  label: "MIME type",
                   value: mimeTypeSnippet,
                   layout: "stacked" as const,
                   presentation: "surface" as const
@@ -437,7 +437,7 @@ import { browser } from "$app/env";
             presentation: "surface"
           },
           {
-            label: "Last Updated",
+            label: "Last updated",
             value: updatedSnippet,
             layout: "stacked",
             presentation: "surface"

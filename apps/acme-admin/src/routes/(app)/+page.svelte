@@ -60,7 +60,7 @@
 	subtitle="Platform overview and key metrics"
 	sections={[
 		{ id: "metrics", content: metricsSectionSnippet },
-		{ id: "activity", title: "Recent Activity", content: activitySectionSnippet }
+		{ id: "activity", title: "Recent activity", content: activitySectionSnippet }
 	]}
 />
 

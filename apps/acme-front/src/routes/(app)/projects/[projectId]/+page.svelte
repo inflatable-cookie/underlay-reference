@@ -255,7 +255,7 @@
       }}
     >
       <div class="dialog-fields">
-        <Field id="front-task-title" label="Task Title" required>
+        <Field id="front-task-title" label="Task title" required>
           {#snippet control({ describedBy })}
             <TextInput
               id="front-task-title"

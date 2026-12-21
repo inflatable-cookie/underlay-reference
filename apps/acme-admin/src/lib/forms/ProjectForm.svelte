@@ -218,7 +218,7 @@ import {
     </Field>
 </FieldSet>
 
-<FieldSet legend="Basic Information">
+<FieldSet legend="Basic information">
     <Field
       id="project-name"
       label="Name"

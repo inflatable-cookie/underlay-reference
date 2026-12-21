@@ -179,7 +179,7 @@
       }}
     >
       <div class="dialog-fields">
-        <Field id="front-project-name" label="Project Name" required>
+        <Field id="front-project-name" label="Project name" required>
           {#snippet control({ describedBy })}
             <TextInput
               id="front-project-name"

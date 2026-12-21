@@ -161,7 +161,7 @@ import {
   }
 </script>
 
-<FieldSet legend="Basic Information" columns={2}>
+<FieldSet legend="Basic information" columns={2}>
     <Field
       id="category-name"
       label="Name"
@@ -238,7 +238,7 @@ import {
     </Field>
 </FieldSet>
 
-<FieldSet legend="Display Settings" columns={2}>
+<FieldSet legend="Display settings" columns={2}>
     <Field
       id="category-color"
       label="Color"
