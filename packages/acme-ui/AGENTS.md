@@ -30,7 +30,7 @@ path.
 Use `../../docs/` as the reference-app docs authority. Do not create package-local planning or report docs.
 
 - `../../docs/knowledge/operations/reference-implementation-notes.md`
-- <https://github.com/inflatable-cookie/underlay/blob/ts-v0.21.4/docs/guides/090-ui-kit.md>
+- <https://github.com/inflatable-cookie/underlay/blob/ts-v0.21.5/docs/guides/090-ui-kit.md>
 
 ## Internal Writing Style
 
