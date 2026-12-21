@@ -145,6 +145,95 @@ describe("session coordinator integration and 401 refresh", () => {
     expect(onLogout).not.toHaveBeenCalled();
   });
 
+  it("fetches a fresh CSRF token after a refresh refusal and keeps it for other 403s", async () => {
+    const onLogout = vi.fn();
+    let csrfTokenCalls = 0;
+    let refreshCalls = 0;
+    const refreshCsrfTokens: Array<string | null> = [];
+    const otherRequestCsrfTokens: Array<string | null> = [];
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const headers = new Headers(init?.headers);
+
+      if (url.endsWith("/v1/auth/csrf-token")) {
+        csrfTokenCalls += 1;
+        return jsonResponse({ data: { csrf_token: `csrf-${csrfTokenCalls}` } });
+      }
+      if (url.endsWith("/v1/auth/refresh")) {
+        refreshCalls += 1;
+        refreshCsrfTokens.push(headers.get("X-CSRF-Token"));
+        if (refreshCalls === 1) {
+          return jsonResponse(
+            { error: { code: "auth.csrf.invalid", message: "Invalid CSRF token" } },
+            403,
+          );
+        }
+        return jsonResponse({
+          data: {
+            session_id: "sess-1",
+            access_token: "fresh-token",
+            user: makeUser(),
+          },
+        });
+      }
+      if (url.endsWith("/v1/authenticated-resource")) {
+        if (headers.get("Authorization") === "Bearer expired-token") {
+          return jsonResponse(
+            { error: { code: "auth.token_expired", message: "Token expired" } },
+            401,
+          );
+        }
+        return jsonResponse({ data: { ok: true } });
+      }
+      if (url.endsWith("/v1/forbidden")) {
+        otherRequestCsrfTokens.push(headers.get("X-CSRF-Token"));
+        return jsonResponse(
+          { error: { code: "auth.permission_denied", message: "Forbidden" } },
+          403,
+        );
+      }
+      if (url.endsWith("/v1/items")) {
+        otherRequestCsrfTokens.push(headers.get("X-CSRF-Token"));
+        return jsonResponse({ data: { ok: true } });
+      }
+
+      throw new Error(`Unexpected URL: ${url}`);
+    }) as unknown as typeof fetch;
+
+    const auth = createAuthManager({ onLogout, fetchFn: mockFetch });
+    auth.setSession({
+      sessionId: "sess-1",
+      accessToken: "expired-token",
+      user: makeLoginUser(),
+    });
+
+    configureAcmeClient({
+      baseUrl: "https://api.acme.test",
+      apiVersion: "1",
+    });
+    configureSessionCoordinator(auth.session, { origins: ["https://api.acme.test"] });
+
+    const client = getHttpClient({ fetchFn: mockFetch, credentials: "include" });
+    await expect(client.get("/v1/authenticated-resource")).resolves.toEqual({ data: { ok: true } });
+
+    expect(refreshCsrfTokens).toEqual(["csrf-1", "csrf-2"]);
+    expect(csrfTokenCalls).toBe(2);
+    expect(refreshCalls).toBe(2);
+    expect(auth.getToken()).toBe("fresh-token");
+    expect(auth.getState().user?.email).toBe("admin@acme.test");
+    expect(onLogout).not.toHaveBeenCalled();
+
+    await expect(client.post("/v1/forbidden", {})).rejects.toMatchObject({
+      status: 403,
+      code: "auth.permission_denied",
+    });
+    await expect(client.post("/v1/items", {})).resolves.toEqual({ data: { ok: true } });
+
+    expect(otherRequestCsrfTokens).toEqual(["csrf-2", "csrf-2"]);
+    expect(csrfTokenCalls).toBe(2);
+  });
+
   it("shares a single refresh across parallel 401s", async () => {
     let refreshCalls = 0;
 
