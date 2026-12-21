@@ -3,10 +3,9 @@ import {
   type HttpClient as UnderlayHttpClient,
   type HttpClientOptions,
 } from "@inflatable-cookie/underlay/client/http";
+import { isCsrfInvalidError } from "@inflatable-cookie/underlay/client/session";
 import type { SessionCoordinator } from "@inflatable-cookie/underlay/client/session";
-import {
-  UnderlayHttpError,
-} from "@inflatable-cookie/underlay/client/errors";
+import { UnderlayHttpError } from "@inflatable-cookie/underlay/client/errors";
 
 import { getCsrfHeaders, clearCsrfToken } from "./csrf-manager.js";
 
@@ -135,6 +134,15 @@ export class HttpClient {
     this.enableCsrf = config.enableCsrf ?? (config.credentials === "include");
   }
 
+  private clearCsrfTokenOnError(error: unknown): void {
+    if (
+      (error instanceof UnderlayHttpError && error.status === 401) ||
+      isCsrfInvalidError(error)
+    ) {
+      clearCsrfToken();
+    }
+  }
+
   async get<T>(path: string, headers?: Record<string, string>): Promise<T> {
     const response = await this.underlayClient.get<unknown>(path, headers);
     return toCamelCaseValue(response) as T;
@@ -165,10 +173,7 @@ export class HttpClient {
       );
       return toCamelCaseValue(response) as T;
     } catch (error) {
-      // Clear CSRF token on auth errors (session might be invalid)
-      if (error instanceof UnderlayHttpError && error.status === 401) {
-        clearCsrfToken();
-      }
+      this.clearCsrfTokenOnError(error);
       throw error;
     }
   }
@@ -185,9 +190,7 @@ export class HttpClient {
       );
       return toCamelCaseValue(response) as T;
     } catch (error) {
-      if (error instanceof UnderlayHttpError && error.status === 401) {
-        clearCsrfToken();
-      }
+      this.clearCsrfTokenOnError(error);
       throw error;
     }
   }
@@ -213,9 +216,7 @@ export class HttpClient {
         body: response.body ? (toCamelCaseValue(response.body) as T) : null,
       };
     } catch (error) {
-      if (error instanceof UnderlayHttpError && error.status === 401) {
-        clearCsrfToken();
-      }
+      this.clearCsrfTokenOnError(error);
       throw error;
     }
   }
@@ -232,9 +233,7 @@ export class HttpClient {
       );
       return toCamelCaseValue(response) as T;
     } catch (error) {
-      if (error instanceof UnderlayHttpError && error.status === 401) {
-        clearCsrfToken();
-      }
+      this.clearCsrfTokenOnError(error);
       throw error;
     }
   }
@@ -260,9 +259,7 @@ export class HttpClient {
         body: response.body ? (toCamelCaseValue(response.body) as T) : null,
       };
     } catch (error) {
-      if (error instanceof UnderlayHttpError && error.status === 401) {
-        clearCsrfToken();
-      }
+      this.clearCsrfTokenOnError(error);
       throw error;
     }
   }
@@ -275,9 +272,7 @@ export class HttpClient {
       const response = await this.underlayClient.delete<unknown>(path, mergedHeaders);
       return toCamelCaseValue(response) as T;
     } catch (error) {
-      if (error instanceof UnderlayHttpError && error.status === 401) {
-        clearCsrfToken();
-      }
+      this.clearCsrfTokenOnError(error);
       throw error;
     }
   }
